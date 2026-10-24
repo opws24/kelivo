@@ -52,13 +52,14 @@ Map<String, dynamic> _openAiPreset() => {
   ],
   'prompt_order': [
     {
-      'character_id': 100001,
+      'character_id': 100000,
       'order': [
         {'identifier': 'main', 'enabled': false},
+        {'identifier': 'chatHistory', 'enabled': false},
       ],
     },
     {
-      'character_id': 100000,
+      'character_id': 100001,
       'order': [
         {'identifier': 'main', 'enabled': true},
         {'identifier': 'jailbreak', 'enabled': false},
@@ -116,6 +117,28 @@ void main() {
     final json = _openAiPreset();
     json['prompt_order'] = {
       '100000': [
+        {'identifier': 'chatHistory', 'enabled': true},
+        {'identifier': 'main', 'enabled': true},
+      ],
+    };
+
+    final preset = parsePresetJson(json);
+    final main = preset.prompts.firstWhere((p) => p.identifier == 'main');
+    final history = preset.prompts.firstWhere(
+      (p) => p.identifier == 'chatHistory',
+    );
+
+    expect(history.order, 0);
+    expect(main.order, 1);
+  });
+
+  test('prefers the 100001 order in the map form', () {
+    final json = _openAiPreset();
+    json['prompt_order'] = {
+      '100000': [
+        {'identifier': 'main', 'enabled': true},
+      ],
+      '100001': [
         {'identifier': 'chatHistory', 'enabled': true},
         {'identifier': 'main', 'enabled': true},
       ],

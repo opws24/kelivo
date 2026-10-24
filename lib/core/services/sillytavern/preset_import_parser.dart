@@ -500,13 +500,19 @@ void _applyPromptOrder(
 List<Map<String, dynamic>>? _promptOrderEntries(Object? raw) {
   if (raw is List) {
     Map<String, dynamic>? selected;
-    for (final entry in raw) {
-      if (entry is! Map) continue;
-      final map = _asMap(entry);
-      if (_asInt(map['character_id']) == 100000) {
-        selected = map;
-        break;
+    // SillyTavern's Chat Completion prompt manager uses the global dummy id
+    // 100001. Presets also carry a 100000 list (the PromptManager default),
+    // which can be partial or stale; prefer the one ST actually renders.
+    for (final characterId in const [100001, 100000]) {
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        final map = _asMap(entry);
+        if (_asInt(map['character_id']) == characterId) {
+          selected = map;
+          break;
+        }
       }
+      if (selected != null) break;
     }
     selected ??= raw.whereType<Map>().isEmpty
         ? null
@@ -522,7 +528,10 @@ List<Map<String, dynamic>>? _promptOrderEntries(Object? raw) {
   }
   if (raw is Map) {
     final map = _asMap(raw);
-    final section = map['100000'] ?? (map.isEmpty ? null : map.values.first);
+    final section =
+        map['100001'] ??
+        map['100000'] ??
+        (map.isEmpty ? null : map.values.first);
     if (section is List) {
       return [
         for (final entry in section)

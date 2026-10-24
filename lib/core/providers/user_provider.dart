@@ -10,6 +10,11 @@ class UserProvider extends ChangeNotifier {
   static const String _prefsAvatarTypeKey =
       'avatar_type'; // emoji | url | file | null
   static const String _prefsAvatarValueKey = 'avatar_value';
+  static const String _prefsPersonaDescriptionKey =
+      'user_persona_description_v1';
+  static const String _prefsPersonaPositionKey = 'user_persona_position_v1';
+  static const String _prefsPersonaDepthKey = 'user_persona_depth_v1';
+  static const String _prefsPersonaRoleKey = 'user_persona_role_v1';
 
   final BusinessPreferences preferences;
   String _name = 'User';
@@ -20,6 +25,16 @@ class UserProvider extends ChangeNotifier {
   String? _avatarValue;
   String? get avatarType => _avatarType;
   String? get avatarValue => _avatarValue;
+
+  String _personaDescription = '';
+  int _personaPosition = 0;
+  int _personaDepth = 2;
+  int _personaRole = 0;
+
+  String get personaDescription => _personaDescription;
+  int get personaPosition => _personaPosition;
+  int get personaDepth => _personaDepth;
+  int get personaRole => _personaRole;
 
   UserProvider({required this.preferences}) {
     _load();
@@ -33,6 +48,11 @@ class UserProvider extends ChangeNotifier {
       _hasSavedName = true;
       notifyListeners();
     }
+    _personaDescription =
+        preferences.getString(_prefsPersonaDescriptionKey) ?? '';
+    _personaPosition = preferences.getInt(_prefsPersonaPositionKey) ?? 0;
+    _personaDepth = preferences.getInt(_prefsPersonaDepthKey) ?? 2;
+    _personaRole = preferences.getInt(_prefsPersonaRoleKey) ?? 0;
     _avatarType = preferences.getString(_prefsAvatarTypeKey);
     final rawAvatar = preferences.getString(_prefsAvatarValueKey);
     _avatarValue = rawAvatar == null
@@ -153,5 +173,29 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
     await preferences.remove(_prefsAvatarTypeKey);
     await preferences.remove(_prefsAvatarValueKey);
+  }
+
+  Future<void> setPersona({
+    required String description,
+    int position = 0,
+    int depth = 2,
+    int role = 0,
+  }) async {
+    _personaDescription = description.trim();
+    _personaPosition = position;
+    _personaDepth = depth;
+    _personaRole = role;
+    notifyListeners();
+    if (_personaDescription.isEmpty) {
+      await preferences.remove(_prefsPersonaDescriptionKey);
+    } else {
+      await preferences.setString(
+        _prefsPersonaDescriptionKey,
+        _personaDescription,
+      );
+    }
+    await preferences.setInt(_prefsPersonaPositionKey, _personaPosition);
+    await preferences.setInt(_prefsPersonaDepthKey, _personaDepth);
+    await preferences.setInt(_prefsPersonaRoleKey, _personaRole);
   }
 }

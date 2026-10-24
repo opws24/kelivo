@@ -5,6 +5,7 @@ import 'package:Kelivo/theme/app_font_weights.dart';
 import '../../../core/models/memory_entry.dart';
 import '../../../core/models/user_profile_field.dart';
 import '../../../core/providers/memory_provider_v2.dart';
+import '../../../core/providers/user_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_form_text_field.dart';
@@ -13,6 +14,7 @@ import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../utils/platform_utils.dart';
+import '../utils/persona_import_flow.dart';
 import '../widgets/memory_ui.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
@@ -39,6 +41,20 @@ class UserProfilePage extends StatelessWidget {
           ),
         ),
         title: Text(l10n.userProfilePageTitle),
+        actions: [
+          Tooltip(
+            message: l10n.personaImportTitle,
+            child: IosIconButton(
+              icon: Lucide.FileUp,
+              color: cs.onSurface,
+              size: 22,
+              minSize: 44,
+              semanticLabel: l10n.personaImportTitle,
+              onTap: () => importPersonaFromFile(context),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: const UserProfileContent(),
     );
@@ -167,6 +183,7 @@ class _UserProfileContentState extends State<UserProfileContent> {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final fields = context.watch<MemoryProviderV2>().profileFields;
+    final persona = context.watch<UserProvider?>()?.personaDescription ?? '';
     final byKey = {for (final f in fields) f.key: f};
     final customKeys = fields
         .map((f) => f.key)
@@ -195,6 +212,15 @@ class _UserProfileContentState extends State<UserProfileContent> {
     return ListView(
       padding: widget.padding ?? const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        sectionCard([
+          _ProfileRow(
+            title: l10n.personaImportTitle,
+            value: persona.isEmpty ? null : persona,
+            emptyLabel: l10n.userProfileEmptyValue,
+            onTap: () => importPersonaFromFile(context),
+          ),
+        ]),
+        const SizedBox(height: 18),
         sectionCard([
           for (final key in UserProfileField.knownKeys)
             _ProfileRow(

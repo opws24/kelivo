@@ -10921,6 +10921,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get characterImportLorebookCount => '世界书条目';
+
+  @override
+  String get personaImportTitle => '用户人设';
+
+  @override
+  String get personaImportPick => '选择人设';
+
+  @override
+  String get personaImportFailed => '这个文件里没有用户人设。';
+
+  @override
+  String get personaImportSuccess => '人设已导入';
+
+  @override
+  String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -21766,6 +21781,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get characterImportLorebookCount => '世界书条目';
+
+  @override
+  String get personaImportTitle => '用户人设';
+
+  @override
+  String get personaImportPick => '选择人设';
+
+  @override
+  String get personaImportFailed => '这个文件里没有用户人设。';
+
+  @override
+  String get personaImportSuccess => '人设已导入';
+
+  @override
+  String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -32690,4 +32720,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get characterImportLorebookCount => '世界書條目';
+
+  @override
+  String get personaImportTitle => '使用者人設';
+
+  @override
+  String get personaImportPick => '選擇人設';
+
+  @override
+  String get personaImportFailed => '這個檔案裡沒有使用者人設。';
+
+  @override
+  String get personaImportSuccess => '人設已匯入';
+
+  @override
+  String get personaImportAvatarHint => '人設頭像不會自動匯入，請在檔案裡設定。';
 }

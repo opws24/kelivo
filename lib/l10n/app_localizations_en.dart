@@ -11404,4 +11404,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterImportLorebookCount => '世界书条目';
+
+  @override
+  String get personaImportTitle => '用户人设';
+
+  @override
+  String get personaImportPick => '选择人设';
+
+  @override
+  String get personaImportFailed => '这个文件里没有用户人设。';
+
+  @override
+  String get personaImportSuccess => '人设已导入';
+
+  @override
+  String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
 }

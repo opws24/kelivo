@@ -4143,5 +4143,10 @@
   "characterImportGreeting": "開場白",
   "characterImportAlternateGreetings": "備用開場白",
   "characterImportRegexCount": "正則腳本",
-  "characterImportLorebookCount": "世界書條目"
+  "characterImportLorebookCount": "世界書條目",
+  "personaImportTitle": "使用者人設",
+  "personaImportPick": "選擇人設",
+  "personaImportFailed": "這個檔案裡沒有使用者人設。",
+  "personaImportSuccess": "人設已匯入",
+  "personaImportAvatarHint": "人設頭像不會自動匯入，請在檔案裡設定。"
 }

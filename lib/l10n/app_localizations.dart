@@ -20522,6 +20522,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'世界书条目'**
   String get characterImportLorebookCount;
+
+  /// No description provided for @personaImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'用户人设'**
+  String get personaImportTitle;
+
+  /// No description provided for @personaImportPick.
+  ///
+  /// In en, this message translates to:
+  /// **'选择人设'**
+  String get personaImportPick;
+
+  /// No description provided for @personaImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'这个文件里没有用户人设。'**
+  String get personaImportFailed;
+
+  /// No description provided for @personaImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'人设已导入'**
+  String get personaImportSuccess;
+
+  /// No description provided for @personaImportAvatarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'人设头像不会自动导入，请在档案里设置。'**
+  String get personaImportAvatarHint;
 }
 
 class _AppLocalizationsDelegate

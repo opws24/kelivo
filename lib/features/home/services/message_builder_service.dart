@@ -2261,6 +2261,13 @@ class MessageBuilderService {
     } catch (_) {}
   }
 
+  void appendToSystemMessage(
+    List<Map<String, dynamic>> apiMessages,
+    String content,
+  ) {
+    _appendToSystemMessage(apiMessages, content);
+  }
+
   /// Helper to append content to the system message (or create one if missing).
   void _appendToSystemMessage(
     List<Map<String, dynamic>> apiMessages,

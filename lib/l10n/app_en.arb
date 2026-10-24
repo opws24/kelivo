@@ -5094,5 +5094,10 @@
   "characterImportGreeting": "开场白",
   "characterImportAlternateGreetings": "备用开场白",
   "characterImportRegexCount": "正则脚本",
-  "characterImportLorebookCount": "世界书条目"
+  "characterImportLorebookCount": "世界书条目",
+  "personaImportTitle": "用户人设",
+  "personaImportPick": "选择人设",
+  "personaImportFailed": "这个文件里没有用户人设。",
+  "personaImportSuccess": "人设已导入",
+  "personaImportAvatarHint": "人设头像不会自动导入，请在档案里设置。"
 }

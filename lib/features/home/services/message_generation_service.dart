@@ -9,6 +9,7 @@ import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/generation_sampling.dart';
 import '../../../core/models/preset/chat_preset.dart';
+import '../../../core/models/preset/preset_prompt_block.dart';
 import '../../../core/models/skills_binding.dart';
 import '../../../core/providers/preset_provider.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -152,13 +153,15 @@ class MessageGenerationService {
     return null;
   }
 
-  String _userName() {
+  UserProvider? _user() {
     try {
-      return contextProvider.read<UserProvider>().name;
+      return contextProvider.read<UserProvider>();
     } catch (_) {
-      return '';
+      return null;
     }
   }
+
+  String _userName() => _user()?.name ?? '';
 
   /// Prepare API messages with all injections applied.
   /// [requiredAttachmentMessageId] identifies a new submission; retries and
@@ -243,8 +246,8 @@ class MessageGenerationService {
           characterPersonality: assistant?.characterCard?.personality ?? '',
           characterScenario: assistant?.characterCard?.scenario ?? '',
           characterMesExample: assistant?.characterCard?.mesExample ?? '',
-          exampleSeparator:
-              preset.contextTemplate?.exampleSeparator ?? '',
+          personaDescription: _user()?.personaDescription ?? '',
+          exampleSeparator: preset.contextTemplate?.exampleSeparator ?? '',
           transform: (text) => messageBuilderService.applyPromptPlaceholders(
             text,
             assistant,
@@ -262,6 +265,22 @@ class MessageGenerationService {
       }
     } else {
       messageBuilderService.injectSystemPrompt(apiMessages, assistant, modelId);
+    }
+
+    final user = _user();
+    final persona = user?.personaDescription.trim() ?? '';
+    final presetHandlesPersona =
+        preset?.enabledPrompts.any(
+          (block) => block.marker == PresetPromptMarker.personaDescription,
+        ) ??
+        false;
+    if (persona.isNotEmpty &&
+        !presetHandlesPersona &&
+        (user?.personaPosition ?? 0) != 9) {
+      messageBuilderService.appendToSystemMessage(
+        apiMessages,
+        '<user_persona>\n$persona\n</user_persona>',
+      );
     }
 
     // Inject prompts first so WorldBook can scan the full untrimmed history

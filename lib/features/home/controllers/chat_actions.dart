@@ -2037,7 +2037,10 @@ class ChatActions {
       ctx.config.id,
       explicitType: ctx.config.providerType,
     );
-    if (kind != ProviderKind.openai) return ctx.extraBody;
+    // Responses bodies do not accept the chat-completion penalty fields.
+    if (kind != ProviderKind.openai || ctx.config.useResponseApi == true) {
+      return ctx.extraBody;
+    }
     final merged = <String, dynamic>{...?ctx.extraBody};
     if (sampling.frequencyPenalty != null) {
       merged['frequency_penalty'] = sampling.frequencyPenalty;
@@ -2047,7 +2050,6 @@ class ChatActions {
     }
     if (sampling.seed != null) merged['seed'] = sampling.seed;
     if (sampling.stop.isNotEmpty) merged['stop'] = sampling.stop;
-    if (sampling.topK != null) merged['top_k'] = sampling.topK;
     return merged.isEmpty ? null : merged;
   }
 

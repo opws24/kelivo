@@ -54,6 +54,9 @@ class StMacroRenderer {
     out = out.replaceAll('<USER>', context.userName);
     out = out.replaceAll(RegExp(r'\{\{trim\}\}', caseSensitive: false), '');
     out = out.replaceAll(_dynamicMacro, '');
+    // Unknown macros have no runtime value here; leaving the literal braces in
+    // the prompt would confuse the model.
+    out = out.replaceAll(RegExp(r'\{\{[^{}]*\}\}'), '');
     return out;
   }
 

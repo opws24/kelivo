@@ -1952,9 +1952,11 @@ class _HomePageState extends State<HomePage>
     PresetProvider? presetProvider;
     try {
       presetProvider = context.read<PresetProvider>();
+      await presetProvider.loaded;
     } catch (_) {
       presetProvider = null;
     }
+    if (!mounted) return;
     final globalPresetId = presetProvider?.activePresetId;
     final effective = presetProvider?.byId(
       PresetBinding.resolvePresetId(

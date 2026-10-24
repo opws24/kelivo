@@ -132,7 +132,10 @@ class MessageGenerationService {
     return budget >= 1024;
   }
 
-  ChatPreset? _resolvePreset(Assistant? assistant, Conversation? conversation) {
+  Future<ChatPreset?> _resolvePreset(
+    Assistant? assistant,
+    Conversation? conversation,
+  ) async {
     PresetProvider? provider;
     try {
       provider = contextProvider.read<PresetProvider?>();
@@ -140,6 +143,9 @@ class MessageGenerationService {
       provider = null;
     }
     if (provider == null) return null;
+    // The provider is created lazily; the first generation after a cold start
+    // must wait for the stored presets instead of silently sending none.
+    await provider.loaded;
     final extras = conversation?.extras ?? const <String, dynamic>{};
     final id = PresetBinding.resolvePresetId(
       assistant: assistant,
@@ -229,7 +235,7 @@ class MessageGenerationService {
     // Render the bound SillyTavern preset into the leading system message and
     // pre/post-history blocks. When the preset has no leading content, fall
     // back to the assistant's own system prompt.
-    final preset = _resolvePreset(assistant, currentConversation);
+    final preset = await _resolvePreset(assistant, currentConversation);
     final sampling = PresetGenerationResolver.resolve(
       assistant: assistant,
       preset: preset,

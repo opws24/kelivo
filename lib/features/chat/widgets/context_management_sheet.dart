@@ -8,18 +8,22 @@ import '../../../shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
 
-/// Bottom sheet for mobile: compress context or clear context.
+/// Bottom sheet for mobile: set context floor, compress context, or clear.
 class ContextManagementSheet extends StatelessWidget {
   const ContextManagementSheet({
     super.key,
     this.onCompress,
     this.onClear,
     this.clearLabel,
+    this.floorLabel,
+    this.onSetFloor,
   });
 
   final VoidCallback? onCompress;
   final VoidCallback? onClear;
   final String? clearLabel;
+  final String? floorLabel;
+  final VoidCallback? onSetFloor;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,16 @@ class ContextManagementSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          _OptionRow(
+            icon: Lucide.Layers,
+            label: l10n.contextFloor,
+            description: floorLabel ?? l10n.contextFloorDesc,
+            onTap: () {
+              Haptics.light();
+              onSetFloor?.call();
+            },
+          ),
+          const SizedBox(height: 8),
           _OptionRow(
             icon: Lucide.package2,
             label: l10n.compressContext,

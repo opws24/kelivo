@@ -97,6 +97,7 @@ void main() {
       'chat_model_provider',
       'chat_model_id',
       'extras_json',
+      'context_floor',
     ]);
 
     final raw = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readOnly);
@@ -107,6 +108,7 @@ void main() {
       expect(rows.single['chat_model_provider'], isNull);
       expect(rows.single['chat_model_id'], isNull);
       expect(rows.single['extras_json'], '{}');
+      expect(rows.single['context_floor'], -1);
     } finally {
       raw.close();
     }
@@ -168,6 +170,91 @@ void main() {
       }
       // stepByStep does not create indexes automatically; prove the migration
       // step remembered to.
+      expect(
+        raw.select(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?;",
+          ['idx_extension_entities_kind_order'],
+        ),
+        hasLength(1),
+      );
+    } finally {
+      raw.close();
+    }
+  });
+
+  test('upgrades a custom "our v3" file (context_floor, no upstream v3)',
+      () async {
+    // The pre-1.2.6 custom build shipped context_floor as schema 3 but never
+    // carried upstream v3's extras_json / updated_at / sender_id /
+    // tombstone_rows / extension_entity_rows. Build exactly that shape by
+    // starting from stock schema 2 and adding only context_floor.
+    final file = databasePath();
+    final database = v2.DatabaseAtV2(NativeDatabase(file));
+    try {
+      await database.customStatement('PRAGMA user_version = 2;');
+      await database.customStatement(
+        'ALTER TABLE conversation_rows ADD COLUMN '
+        'context_floor INTEGER NOT NULL DEFAULT (-1) CHECK (context_floor >= -1);',
+      );
+      await database.customStatement(
+        'INSERT INTO conversation_rows '
+        '(id, title, created_at, updated_at, is_pinned, truncate_index, '
+        'version_selections_json, last_summarized_message_count, '
+        'chat_suggestions_json, last_memory_extracted_order, '
+        'chat_model_provider, chat_model_id, context_floor) '
+        "VALUES ('conv-3', 'Custom v3 chat', 1, 2, 0, -1, '{}', 0, '[]', "
+        "-1, 'provider-a', 'model-a', 199);",
+      );
+      await database.customStatement('PRAGMA user_version = 3;');
+    } finally {
+      await database.close();
+    }
+    final checkpoint = sqlite.sqlite3.open(file.path);
+    try {
+      checkpoint.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+      checkpoint.select('PRAGMA journal_mode = DELETE;');
+    } finally {
+      checkpoint.close();
+    }
+
+    final outcome = await SchemaMigrations.upgradeFileInPlace(file);
+
+    expect(outcome.fromVersion, 3);
+    expect(outcome.toVersion, AppDatabase.currentSchemaVersion);
+    expect(outcome.upgraded, isTrue);
+
+    final raw = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readOnly);
+    try {
+      // Column order matches a fresh v4 database: extras_json must land before
+      // context_floor (ChatDatabaseRepository validates order exactly).
+      expect(
+        raw
+            .select('PRAGMA table_info(conversation_rows);')
+            .map((row) => row['name'] as String)
+            .toList(),
+        [
+          'id', 'title', 'created_at', 'updated_at', 'is_pinned',
+          'assistant_id', 'truncate_index', 'version_selections_json',
+          'summary', 'last_summarized_message_count', 'chat_suggestions_json',
+          'injected_memory_hash', 'last_memory_extracted_order',
+          'chat_model_provider', 'chat_model_id', 'extras_json',
+          'context_floor',
+        ],
+      );
+      final conversation =
+          raw.select('SELECT * FROM conversation_rows;').single;
+      expect(conversation['id'], 'conv-3');
+      expect(conversation['extras_json'], '{}');
+      expect(conversation['context_floor'], 199);
+      for (final table in ['tombstone_rows', 'extension_entity_rows']) {
+        expect(
+          raw.select(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;",
+            [table],
+          ),
+          hasLength(1),
+        );
+      }
       expect(
         raw.select(
           "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?;",

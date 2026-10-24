@@ -84,6 +84,25 @@ class AssistantEntryActions {
     );
   }
 
+  static Future<void> _duplicateAssistantWithChatsFromMenu(
+    BuildContext context,
+    Assistant assistant,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final newId = await context
+        .read<AssistantProvider>()
+        .duplicateAssistantWithConversations(
+          assistant.id,
+          l10n: l10n,
+        );
+    if (!context.mounted || newId == null) return;
+    showAppSnackBar(
+      context,
+      message: l10n.assistantSettingsCopyWithChatsSuccess,
+      type: NotificationType.success,
+    );
+  }
+
   static Future<void> _showAssistantItemMenuDesktop({
     required BuildContext context,
     required Assistant assistant,
@@ -113,6 +132,14 @@ class AssistantEntryActions {
           onTap: () async {
             beforeAction?.call();
             await _duplicateAssistantFromMenu(context, assistant);
+          },
+        ),
+        DesktopContextMenuItem(
+          icon: Lucide.Copy,
+          label: l10n.assistantSettingsCopyWithChatsButton,
+          onTap: () async {
+            beforeAction?.call();
+            await _duplicateAssistantWithChatsFromMenu(context, assistant);
           },
         ),
         if (hasTag)
@@ -226,6 +253,17 @@ class AssistantEntryActions {
                   beforeAction?.call();
                   await _duplicateAssistantFromMenu(context, assistant);
                 }),
+                row(
+                  l10n.assistantSettingsCopyWithChatsButton,
+                  Lucide.Copy,
+                  () async {
+                    beforeAction?.call();
+                    await _duplicateAssistantWithChatsFromMenu(
+                      context,
+                      assistant,
+                    );
+                  },
+                ),
                 if (hasTag)
                   row(l10n.assistantTagsClearTag, Lucide.Eraser, () async {
                     beforeAction?.call();

@@ -154,6 +154,7 @@ class ChatInputBar extends StatefulWidget {
     this.onOpenWorldBook,
     this.onClearContext,
     this.onCompressContext,
+    this.onSetContextFloor,
     this.onLongPressLearning,
     this.learningModeActive = false,
     this.worldBookActive = false,
@@ -211,6 +212,7 @@ class ChatInputBar extends StatefulWidget {
   final VoidCallback? onOpenWorldBook;
   final VoidCallback? onClearContext;
   final VoidCallback? onCompressContext;
+  final VoidCallback? onSetContextFloor;
   final VoidCallback? onLongPressLearning;
   final bool learningModeActive;
   final bool worldBookActive;
@@ -2127,6 +2129,12 @@ class _ChatInputBarState extends State<ChatInputBar>
               context,
               anchorKey: _contextMgmtAnchorKey,
               items: [
+                if (widget.onSetContextFloor != null)
+                  DesktopContextMenuItem(
+                    icon: Lucide.Layers,
+                    label: l10n.contextFloor,
+                    onTap: lockTap(widget.onSetContextFloor),
+                  ),
                 if (widget.onCompressContext != null)
                   DesktopContextMenuItem(
                     icon: Lucide.package2,

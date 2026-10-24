@@ -110,7 +110,11 @@ extract_deb() {
       ls -la
       exit 1
     fi
-    tar xf "$data"
+    # Termux debs carry a `share/doc/.../copyright` symlink that GNU tar (and
+    # bsdtar) cannot create on Windows without symlink privileges; they log the
+    # error, extract everything else, and exit non-zero. Tolerate that here —
+    # the binaries we need are already on disk.
+    tar xf "$data" 2> >(grep -v 'Cannot create symlink\|Invalid argument' >&2) || true
   )
 }
 

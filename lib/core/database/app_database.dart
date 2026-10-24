@@ -77,6 +77,14 @@ class ConversationRows extends Table {
   // needs an index, foreign key, or CHECK must be promoted to a real column
   // in a later additive migration instead of living here forever.
   TextColumn get extrasJson => text().withDefault(const Constant('{}'))();
+  // v4: context floor — 0-based start index for generation context. Messages
+  // before it are skipped when building the API messages, so the prompt prefix
+  // stays byte-stable and keeps hitting the provider prompt cache as the
+  // conversation grows. -1 = disabled.
+  IntColumn get contextFloor => integer()
+      // ignore: recursive_getters
+      .check(contextFloor.isBiggerOrEqualValue(-1))
+      .withDefault(const Constant(-1))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -764,13 +772,14 @@ class AppDatabase extends _$AppDatabase {
   // per-conversation model override; schema 3 lays the extension groundwork
   // (extras_json columns, message updated_at/sender_id, tombstone_rows,
   // extension_entity_rows) so later features can ship without further
-  // migrations. Every version outside [publishedSchemaVersions] belongs to an
-  // unpublished or future format and is rejected.
-  static const currentSchemaVersion = 3;
+  // migrations; schema 4 adds the per-conversation context floor. Every
+  // version outside [publishedSchemaVersions] belongs to an unpublished or
+  // future format and is rejected.
+  static const currentSchemaVersion = 4;
 
   /// Every schema that has ever shipped. A file at any of these can be
   /// upgraded by `SchemaMigrations`; anything else is rejected outright.
-  static const publishedSchemaVersions = <int>{1, 2, 3};
+  static const publishedSchemaVersions = <int>{1, 2, 3, 4};
 
   /// Whether a live application connection may use a file as-is: either freshly
   /// created (0) or already at the current schema.
@@ -941,10 +950,93 @@ FROM probe;
         // stepByStep does not create new indexes automatically.
         await m.create(schema.idxExtensionEntitiesKindOrder);
       },
+      // Defensive: schema 3 was also shipped by an earlier custom build that
+      // carried context_floor but predated upstream v3's extras_json /
+      // updated_at / sender_id / tombstone_rows / extension_entity_rows. SQLite
+      // can only append columns, so that variant rebuilds conversation_rows to
+      // land extras_json before context_floor — ChatDatabaseRepository validates
+      // column order exactly, and a plain addColumn would append it after.
+      from3To4: (m, schema) async {
+        final conversationColumns = await _tableColumns(m, 'conversation_rows');
+        if (conversationColumns.contains('context_floor')) {
+          await m.database.customStatement(
+            'ALTER TABLE conversation_rows RENAME TO conversation_rows_v3;',
+          );
+          await m.createTable(schema.conversationRows);
+          await m.database.customStatement('''
+            INSERT INTO conversation_rows (
+              id, title, created_at, updated_at, is_pinned, assistant_id,
+              truncate_index, version_selections_json, summary,
+              last_summarized_message_count, chat_suggestions_json,
+              injected_memory_hash, last_memory_extracted_order,
+              chat_model_provider, chat_model_id, extras_json, context_floor
+            )
+            SELECT
+              id, title, created_at, updated_at, is_pinned, assistant_id,
+              truncate_index, version_selections_json, summary,
+              last_summarized_message_count, chat_suggestions_json,
+              injected_memory_hash, last_memory_extracted_order,
+              chat_model_provider, chat_model_id, '{}', context_floor
+            FROM conversation_rows_v3;
+          ''');
+          await m.database.customStatement('DROP TABLE conversation_rows_v3;');
+
+          final messageColumns = await _tableColumns(m, 'message_rows');
+          if (!messageColumns.contains('updated_at')) {
+            await m.addColumn(schema.messageRows, schema.messageRows.updatedAt);
+          }
+          if (!messageColumns.contains('sender_id')) {
+            await m.addColumn(schema.messageRows, schema.messageRows.senderId);
+          }
+          if (!messageColumns.contains('extras_json')) {
+            await m.addColumn(
+              schema.messageRows,
+              schema.messageRows.extrasJson,
+            );
+          }
+          final assetColumns = await _tableColumns(m, 'asset_rows');
+          if (!assetColumns.contains('extras_json')) {
+            await m.addColumn(schema.assetRows, schema.assetRows.extrasJson);
+          }
+        } else {
+          await m.addColumn(
+            schema.conversationRows,
+            schema.conversationRows.contextFloor,
+          );
+        }
+
+        // Upstream v3 introduced these; the custom variant predates them.
+        // createTable uses CREATE TABLE IF NOT EXISTS, so these are no-ops on
+        // a true upstream v3 database.
+        await m.createTable(schema.tombstoneRows);
+        await m.createTable(schema.extensionEntityRows);
+        if (!await _hasIndex(
+          m,
+          'extension_entity_rows',
+          'idx_extension_entities_kind_order',
+        )) {
+          await m.create(schema.idxExtensionEntitiesKindOrder);
+        }
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
       await customStatement('PRAGMA busy_timeout = 5000;');
     },
   );
+}
+
+/// Column names of [table] as currently stored, for defensive migrations that
+/// must tell a true upstream schema from an earlier custom build's variant.
+Future<Set<String>> _tableColumns(Migrator m, String table) async {
+  final rows = await m.database.customSelect('PRAGMA table_info("$table");').get();
+  return rows.map((row) => row.read<String>('name')).toSet();
+}
+
+/// Whether [index] exists on [table] as currently stored.
+Future<bool> _hasIndex(Migrator m, String table, String index) async {
+  final rows = await m.database
+      .customSelect('PRAGMA index_list("$table");')
+      .get();
+  return rows.any((row) => row.read<String>('name') == index);
 }

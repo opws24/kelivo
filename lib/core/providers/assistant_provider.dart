@@ -384,6 +384,25 @@ class AssistantProvider extends ChangeNotifier {
     return copy.id;
   }
 
+  /// Duplicate the assistant config AND every conversation it owns,
+  /// reassigning the conversation copies to the new assistant so the clone
+  /// arrives with its full chat history intact.
+  Future<String?> duplicateAssistantWithConversations(
+    String id, {
+    AppLocalizations? l10n,
+  }) async {
+    final newId = await duplicateAssistant(id, l10n: l10n);
+    if (newId == null) return null;
+    final service = chatService;
+    if (service != null) {
+      await service.duplicateConversationsForAssistant(
+        sourceAssistantId: id,
+        targetAssistantId: newId,
+      );
+    }
+    return newId;
+  }
+
   Future<void> updateAssistant(Assistant updated) async {
     final idx = _assistants.indexWhere((a) => a.id == updated.id);
     if (idx == -1) return;

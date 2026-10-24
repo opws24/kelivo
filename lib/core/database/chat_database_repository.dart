@@ -861,6 +861,7 @@ class ChatDatabaseRepository {
       'chat_model_provider',
       'chat_model_id',
       'extras_json',
+      'context_floor',
     ],
     'conversation_mcp_server_rows': ['conversation_id', 'server_id', 'ordinal'],
     'message_rows': [
@@ -4199,7 +4200,10 @@ class ChatDatabaseRepository {
     });
   }
 
-  Future<Conversation?> duplicateConversation(String sourceId) {
+  Future<Conversation?> duplicateConversation(
+    String sourceId, {
+    String? assistantId,
+  }) {
     return _db.transaction(() async {
       final sourceRow = await (_db.select(
         _db.conversationRows,
@@ -4232,6 +4236,7 @@ class ChatDatabaseRepository {
       final duplicatedAt = DateTime.now();
       final duplicate = source.copyWith(
         id: targetId,
+        assistantId: assistantId ?? source.assistantId,
         createdAt: duplicatedAt,
         updatedAt: duplicatedAt,
         messageIds: [
@@ -5348,7 +5353,8 @@ class ChatDatabaseRepository {
         .customSelect(
           'SELECT title, created_at, updated_at, is_pinned, assistant_id, '
           'truncate_index, version_selections_json, summary, '
-          'last_summarized_message_count, chat_suggestions_json '
+          'last_summarized_message_count, chat_suggestions_json, '
+          'context_floor '
           'FROM $schema.conversation_rows WHERE id = ?;',
           variables: [Variable<String>(id)],
         )
@@ -5624,13 +5630,13 @@ class ChatDatabaseRepository {
       'truncate_index, version_selections_json, summary, '
       'last_summarized_message_count, chat_suggestions_json, '
       'injected_memory_hash, last_memory_extracted_order, '
-      'chat_model_provider, chat_model_id, extras_json) '
+      'chat_model_provider, chat_model_id, extras_json, context_floor) '
       'SELECT ?, title, created_at, updated_at, is_pinned, assistant_id, '
       'truncate_index, ?, summary, '
       'last_summarized_message_count, chat_suggestions_json, '
       'NULL, COALESCE((SELECT MAX(message_order) '
       'FROM merge_source.message_rows WHERE conversation_id = ?), -1), '
-      'chat_model_provider, chat_model_id, extras_json '
+      'chat_model_provider, chat_model_id, extras_json, context_floor '
       'FROM merge_source.conversation_rows WHERE id = ?;',
       [targetId, jsonEncode(targetSelections), sourceId, sourceId],
     );
@@ -6781,6 +6787,7 @@ class ChatDatabaseRepository {
       lastMemoryExtractedOrder: row.lastMemoryExtractedOrder,
       chatModelProvider: row.chatModelProvider,
       chatModelId: row.chatModelId,
+      contextFloor: row.contextFloor,
       extras: _decodeExtrasJson(row.extrasJson),
     );
   }
@@ -6808,6 +6815,7 @@ class ChatDatabaseRepository {
       lastMemoryExtractedOrder: Value(conversation.lastMemoryExtractedOrder),
       chatModelProvider: Value(conversation.chatModelProvider),
       chatModelId: Value(conversation.chatModelId),
+      contextFloor: Value(conversation.contextFloor),
       extrasJson: Value(jsonEncode(conversation.extras)),
     );
   }

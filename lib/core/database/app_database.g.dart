@@ -193,6 +193,19 @@ class $ConversationRowsTable extends ConversationRows
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _contextFloorMeta = const VerificationMeta(
+    'contextFloor',
+  );
+  @override
+  late final GeneratedColumn<int> contextFloor = GeneratedColumn<int>(
+    'context_floor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(contextFloor).isBiggerOrEqualValue(-1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(-1),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -211,6 +224,7 @@ class $ConversationRowsTable extends ConversationRows
     chatModelProvider,
     chatModelId,
     extrasJson,
+    contextFloor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -336,6 +350,15 @@ class $ConversationRowsTable extends ConversationRows
         extrasJson.isAcceptableOrUnknown(data['extras_json']!, _extrasJsonMeta),
       );
     }
+    if (data.containsKey('context_floor')) {
+      context.handle(
+        _contextFloorMeta,
+        contextFloor.isAcceptableOrUnknown(
+          data['context_floor']!,
+          _contextFloorMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -413,6 +436,10 @@ class $ConversationRowsTable extends ConversationRows
         DriftSqlType.string,
         data['${effectivePrefix}extras_json'],
       )!,
+      contextFloor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}context_floor'],
+      )!,
     );
   }
 
@@ -444,6 +471,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   final String? chatModelProvider;
   final String? chatModelId;
   final String extrasJson;
+  final int contextFloor;
   const ConversationRow({
     required this.id,
     required this.title,
@@ -461,6 +489,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     this.chatModelProvider,
     this.chatModelId,
     required this.extrasJson,
+    required this.contextFloor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -503,6 +532,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       map['chat_model_id'] = Variable<String>(chatModelId);
     }
     map['extras_json'] = Variable<String>(extrasJson);
+    map['context_floor'] = Variable<int>(contextFloor);
     return map;
   }
 
@@ -534,6 +564,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ? const Value.absent()
           : Value(chatModelId),
       extrasJson: Value(extrasJson),
+      contextFloor: Value(contextFloor),
     );
   }
 
@@ -571,6 +602,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       ),
       chatModelId: serializer.fromJson<String?>(json['chatModelId']),
       extrasJson: serializer.fromJson<String>(json['extrasJson']),
+      contextFloor: serializer.fromJson<int>(json['contextFloor']),
     );
   }
   @override
@@ -597,6 +629,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       'chatModelProvider': serializer.toJson<String?>(chatModelProvider),
       'chatModelId': serializer.toJson<String?>(chatModelId),
       'extrasJson': serializer.toJson<String>(extrasJson),
+      'contextFloor': serializer.toJson<int>(contextFloor),
     };
   }
 
@@ -617,6 +650,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     Value<String?> chatModelProvider = const Value.absent(),
     Value<String?> chatModelId = const Value.absent(),
     String? extrasJson,
+    int? contextFloor,
   }) => ConversationRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -640,6 +674,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
         : this.chatModelProvider,
     chatModelId: chatModelId.present ? chatModelId.value : this.chatModelId,
     extrasJson: extrasJson ?? this.extrasJson,
+    contextFloor: contextFloor ?? this.contextFloor,
   );
   ConversationRow copyWithCompanion(ConversationRowsCompanion data) {
     return ConversationRow(
@@ -679,6 +714,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       extrasJson: data.extrasJson.present
           ? data.extrasJson.value
           : this.extrasJson,
+      contextFloor: data.contextFloor.present
+          ? data.contextFloor.value
+          : this.contextFloor,
     );
   }
 
@@ -700,7 +738,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ..write('lastMemoryExtractedOrder: $lastMemoryExtractedOrder, ')
           ..write('chatModelProvider: $chatModelProvider, ')
           ..write('chatModelId: $chatModelId, ')
-          ..write('extrasJson: $extrasJson')
+          ..write('extrasJson: $extrasJson, ')
+          ..write('contextFloor: $contextFloor')
           ..write(')'))
         .toString();
   }
@@ -723,6 +762,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     chatModelProvider,
     chatModelId,
     extrasJson,
+    contextFloor,
   );
   @override
   bool operator ==(Object other) =>
@@ -743,7 +783,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           other.lastMemoryExtractedOrder == this.lastMemoryExtractedOrder &&
           other.chatModelProvider == this.chatModelProvider &&
           other.chatModelId == this.chatModelId &&
-          other.extrasJson == this.extrasJson);
+          other.extrasJson == this.extrasJson &&
+          other.contextFloor == this.contextFloor);
 }
 
 class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
@@ -763,6 +804,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
   final Value<String?> chatModelProvider;
   final Value<String?> chatModelId;
   final Value<String> extrasJson;
+  final Value<int> contextFloor;
   final Value<int> rowid;
   const ConversationRowsCompanion({
     this.id = const Value.absent(),
@@ -781,6 +823,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
     this.chatModelProvider = const Value.absent(),
     this.chatModelId = const Value.absent(),
     this.extrasJson = const Value.absent(),
+    this.contextFloor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ConversationRowsCompanion.insert({
@@ -800,6 +843,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
     this.chatModelProvider = const Value.absent(),
     this.chatModelId = const Value.absent(),
     this.extrasJson = const Value.absent(),
+    this.contextFloor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -822,6 +866,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
     Expression<String>? chatModelProvider,
     Expression<String>? chatModelId,
     Expression<String>? extrasJson,
+    Expression<int>? contextFloor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -846,6 +891,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
       if (chatModelProvider != null) 'chat_model_provider': chatModelProvider,
       if (chatModelId != null) 'chat_model_id': chatModelId,
       if (extrasJson != null) 'extras_json': extrasJson,
+      if (contextFloor != null) 'context_floor': contextFloor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -867,6 +913,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
     Value<String?>? chatModelProvider,
     Value<String?>? chatModelId,
     Value<String>? extrasJson,
+    Value<int>? contextFloor,
     Value<int>? rowid,
   }) {
     return ConversationRowsCompanion(
@@ -889,6 +936,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
       chatModelProvider: chatModelProvider ?? this.chatModelProvider,
       chatModelId: chatModelId ?? this.chatModelId,
       extrasJson: extrasJson ?? this.extrasJson,
+      contextFloor: contextFloor ?? this.contextFloor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -956,6 +1004,9 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
     if (extrasJson.present) {
       map['extras_json'] = Variable<String>(extrasJson.value);
     }
+    if (contextFloor.present) {
+      map['context_floor'] = Variable<int>(contextFloor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -981,6 +1032,7 @@ class ConversationRowsCompanion extends UpdateCompanion<ConversationRow> {
           ..write('chatModelProvider: $chatModelProvider, ')
           ..write('chatModelId: $chatModelId, ')
           ..write('extrasJson: $extrasJson, ')
+          ..write('contextFloor: $contextFloor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12330,6 +12382,7 @@ typedef $$ConversationRowsTableCreateCompanionBuilder =
       Value<String?> chatModelProvider,
       Value<String?> chatModelId,
       Value<String> extrasJson,
+      Value<int> contextFloor,
       Value<int> rowid,
     });
 typedef $$ConversationRowsTableUpdateCompanionBuilder =
@@ -12350,6 +12403,7 @@ typedef $$ConversationRowsTableUpdateCompanionBuilder =
       Value<String?> chatModelProvider,
       Value<String?> chatModelId,
       Value<String> extrasJson,
+      Value<int> contextFloor,
       Value<int> rowid,
     });
 
@@ -12521,6 +12575,11 @@ class $$ConversationRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get contextFloor => $composableBuilder(
+    column: $table.contextFloor,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> messageRowsRefs(
     Expression<bool> Function($$MessageRowsTableFilterComposer f) f,
   ) {
@@ -12687,6 +12746,11 @@ class $$ConversationRowsTableOrderingComposer
     column: $table.extrasJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get contextFloor => $composableBuilder(
+    column: $table.contextFloor,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ConversationRowsTableAnnotationComposer
@@ -12763,6 +12827,11 @@ class $$ConversationRowsTableAnnotationComposer
 
   GeneratedColumn<String> get extrasJson => $composableBuilder(
     column: $table.extrasJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get contextFloor => $composableBuilder(
+    column: $table.contextFloor,
     builder: (column) => column,
   );
 
@@ -12895,6 +12964,7 @@ class $$ConversationRowsTableTableManager
                 Value<String?> chatModelProvider = const Value.absent(),
                 Value<String?> chatModelId = const Value.absent(),
                 Value<String> extrasJson = const Value.absent(),
+                Value<int> contextFloor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationRowsCompanion(
                 id: id,
@@ -12913,6 +12983,7 @@ class $$ConversationRowsTableTableManager
                 chatModelProvider: chatModelProvider,
                 chatModelId: chatModelId,
                 extrasJson: extrasJson,
+                contextFloor: contextFloor,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12933,6 +13004,7 @@ class $$ConversationRowsTableTableManager
                 Value<String?> chatModelProvider = const Value.absent(),
                 Value<String?> chatModelId = const Value.absent(),
                 Value<String> extrasJson = const Value.absent(),
+                Value<int> contextFloor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationRowsCompanion.insert(
                 id: id,
@@ -12951,12 +13023,13 @@ class $$ConversationRowsTableTableManager
                 chatModelProvider: chatModelProvider,
                 chatModelId: chatModelId,
                 extrasJson: extrasJson,
+                contextFloor: contextFloor,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ConversationRowsTable, ConversationRow>(table),
                   $$ConversationRowsTableReferences(db, table, e),
                 ),
               )
@@ -13828,7 +13901,7 @@ class $$MessageRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MessageRowsTable, MessageRow>(table),
                   $$MessageRowsTableReferences(db, table, e),
                 ),
               )
@@ -14189,7 +14262,10 @@ class $$ConversationMcpServerRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $ConversationMcpServerRowsTable,
+                    ConversationMcpServerRow
+                  >(table),
                   $$ConversationMcpServerRowsTableReferences(db, table, e),
                 ),
               )
@@ -14386,7 +14462,18 @@ class $$ChatStorageMetaRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ChatStorageMetaRowsTable, ChatStorageMetaRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ChatStorageMetaRowsTable,
+                    ChatStorageMetaRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -14653,7 +14740,16 @@ class $$MessagePartRowsTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MessagePartRowsTable, MessagePartRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MessagePartRowsTable,
+                    MessagePartRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -14890,7 +14986,18 @@ class $$ProviderArtifactRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ProviderArtifactRowsTable, ProviderArtifactRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProviderArtifactRowsTable,
+                    ProviderArtifactRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -15345,7 +15452,7 @@ class $$AssetRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$AssetRowsTable, AssetRow>(table),
                   $$AssetRowsTableReferences(db, table, e),
                 ),
               )
@@ -15741,7 +15848,7 @@ class $$MessageAssetRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MessageAssetRowsTable, MessageAssetRow>(table),
                   $$MessageAssetRowsTableReferences(db, table, e),
                 ),
               )
@@ -16059,7 +16166,7 @@ class $$AssetGcRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$AssetGcRowsTable, AssetGcRow>(table),
                   $$AssetGcRowsTableReferences(db, table, e),
                 ),
               )
@@ -16278,7 +16385,16 @@ class $$GcAuditRowsTableTableManager
                 completedAt: completedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$GcAuditRowsTable, GcAuditRow>(table),
+                  BaseReferences<_$AppDatabase, $GcAuditRowsTable, GcAuditRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -16499,7 +16615,10 @@ class $$AssetReferenceDirtyRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $AssetReferenceDirtyRowsTable,
+                    AssetReferenceDirtyRow
+                  >(table),
                   $$AssetReferenceDirtyRowsTableReferences(db, table, e),
                 ),
               )
@@ -16941,7 +17060,7 @@ class $$GenerationRunRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$GenerationRunRowsTable, GenerationRunRow>(table),
                   $$GenerationRunRowsTableReferences(db, table, e),
                 ),
               )
@@ -17165,7 +17284,16 @@ class $$AssistantRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AssistantRowsTable, AssistantRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssistantRowsTable,
+                    AssistantRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -17349,7 +17477,16 @@ class $$ProviderRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ProviderRowsTable, ProviderRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProviderRowsTable,
+                    ProviderRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -17540,7 +17677,16 @@ class $$ProviderGroupRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ProviderGroupRowsTable, ProviderGroupRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProviderGroupRowsTable,
+                    ProviderGroupRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -17726,7 +17872,16 @@ class $$McpServerRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$McpServerRowsTable, McpServerRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $McpServerRowsTable,
+                    McpServerRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -17908,7 +18063,16 @@ class $$WorldBookRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$WorldBookRowsTable, WorldBookRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WorldBookRowsTable,
+                    WorldBookRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18123,7 +18287,18 @@ class $$AssistantMemoryRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AssistantMemoryRowsTable, AssistantMemoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssistantMemoryRowsTable,
+                    AssistantMemoryRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18315,7 +18490,16 @@ class $$QuickPhraseRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$QuickPhraseRowsTable, QuickPhraseRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $QuickPhraseRowsTable,
+                    QuickPhraseRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18506,7 +18690,16 @@ class $$SearchServiceRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SearchServiceRowsTable, SearchServiceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SearchServiceRowsTable,
+                    SearchServiceRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18694,7 +18887,16 @@ class $$TtsServiceRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TtsServiceRowsTable, TtsServiceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TtsServiceRowsTable,
+                    TtsServiceRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18891,7 +19093,19 @@ class $$InstructionInjectionRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<
+                    $InstructionInjectionRowsTable,
+                    InstructionInjectionRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $InstructionInjectionRowsTable,
+                    InstructionInjectionRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19083,7 +19297,16 @@ class $$AssistantTagRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AssistantTagRowsTable, AssistantTagRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssistantTagRowsTable,
+                    AssistantTagRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19248,7 +19471,16 @@ class $$PreferenceRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PreferenceRowsTable, PreferenceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PreferenceRowsTable,
+                    PreferenceRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19600,7 +19832,16 @@ class $$MemoryEntryRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MemoryEntryRowsTable, MemoryEntryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MemoryEntryRowsTable,
+                    MemoryEntryRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19794,7 +20035,18 @@ class $$UserProfileFieldRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$UserProfileFieldRowsTable, UserProfileFieldRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UserProfileFieldRowsTable,
+                    UserProfileFieldRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20014,7 +20266,16 @@ class $$MessagePromptRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MessagePromptRowsTable, MessagePromptRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MessagePromptRowsTable,
+                    MessagePromptRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20200,7 +20461,16 @@ class $$TombstoneRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TombstoneRowsTable, TombstoneRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TombstoneRowsTable,
+                    TombstoneRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20432,7 +20702,18 @@ class $$ExtensionEntityRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ExtensionEntityRowsTable, ExtensionEntityRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExtensionEntityRowsTable,
+                    ExtensionEntityRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -208,18 +208,29 @@ class _AssistantCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             onPressed: (_) async {
               final assistantProvider = context.read<AssistantProvider>();
-              final newId = await assistantProvider.duplicateAssistant(
-                item.id,
-                l10n: l10n,
-              );
-              if (!context.mounted) return;
-              if (newId != null) {
-                showAppSnackBar(
-                  context,
-                  message: l10n.assistantSettingsCopySuccess,
-                  type: NotificationType.success,
+              final withChats = await _askDuplicateMode(context);
+              if (!context.mounted || withChats == null) return;
+              final String? newId;
+              if (withChats) {
+                newId = await assistantProvider
+                    .duplicateAssistantWithConversations(
+                      item.id,
+                      l10n: l10n,
+                    );
+              } else {
+                newId = await assistantProvider.duplicateAssistant(
+                  item.id,
+                  l10n: l10n,
                 );
               }
+              if (!context.mounted || newId == null) return;
+              showAppSnackBar(
+                context,
+                message: withChats
+                    ? l10n.assistantSettingsCopyWithChatsSuccess
+                    : l10n.assistantSettingsCopySuccess,
+                type: NotificationType.success,
+              );
             },
             child: Container(
               width: double.infinity,
@@ -527,6 +538,29 @@ Future<String?> _showAddAssistantSheet(BuildContext context) async {
   final trimmed = (result ?? '').trim();
   if (trimmed.isEmpty) return null;
   return trimmed;
+}
+
+/// Ask whether to duplicate the assistant alone or together with all of its
+/// conversations. `true` = assistant + chats, `false` = assistant only,
+/// `null` = dismissed.
+Future<bool?> _askDuplicateMode(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: Text(l10n.assistantSettingsCopyButton),
+      children: [
+        SimpleDialogOption(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.assistantSettingsCopyButton),
+        ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l10n.assistantSettingsCopyWithChatsButton),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<bool?> _confirmDelete(

@@ -4,15 +4,19 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/models/assistant_tag.dart';
 import '../../../core/models/character_card.dart';
 import '../../../core/models/preset_message.dart';
+import '../../../core/models/world_book.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/tag_provider.dart';
 import '../../../core/providers/user_provider.dart';
+import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/sillytavern/character_card_mapping.dart';
 import '../../../core/services/sillytavern/character_card_parser.dart';
+import '../../../core/services/sillytavern/lorebook_import_parser.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/form_sheet.dart';
@@ -93,6 +97,7 @@ Future<void> _createAssistant(
   final assistantProvider = context.read<AssistantProvider>();
   final user = context.read<UserProvider>();
   final tagProvider = context.read<TagProvider>();
+  final worldBooks = context.read<WorldBookProvider>();
 
   final id = await assistantProvider.addAssistant(name: card.name.trim());
   final base = assistantProvider.getById(id);
@@ -139,12 +144,49 @@ Future<void> _createAssistant(
     }
   }
 
+  final characterBook = card.characterBook;
+  if (characterBook != null) {
+    final imported = parseLorebookJson(
+      characterBook,
+      fileName: '${card.name} lorebook',
+    );
+    if (imported != null) {
+      await worldBooks.initialize();
+      final book = _normalizeBook(
+        imported.book,
+        worldBooks.books.map((item) => item.id).toSet(),
+      );
+      await worldBooks.addBook(book);
+      await worldBooks.setActiveBookIds([
+        ...worldBooks.activeBookIdsFor(id),
+        book.id,
+      ], assistantId: id);
+    }
+  }
+
   if (!context.mounted) return;
   showAppSnackBar(
     context,
     message: '${l10n.characterImportSuccess}: ${card.name}',
     type: NotificationType.success,
   );
+}
+
+WorldBook _normalizeBook(WorldBook book, Set<String> existingBookIds) {
+  var bookId = book.id.trim();
+  if (bookId.isEmpty || existingBookIds.contains(bookId)) {
+    bookId = const Uuid().v4();
+  }
+  final seen = <String>{};
+  final entries = <WorldBookEntry>[];
+  for (final entry in book.entries) {
+    var entryId = entry.id.trim();
+    if (entryId.isEmpty || !seen.add(entryId)) {
+      entryId = const Uuid().v4();
+    }
+    entries.add(entry.copyWith(id: entryId));
+  }
+  return book.copyWith(id: bookId, entries: entries);
 }
 
 Future<bool?> _showPreview(

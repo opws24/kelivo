@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/models/world_book.dart';
 import '../../core/providers/world_book_provider.dart';
+import '../../core/services/sillytavern/lorebook_import_parser.dart';
 import '../../icons/lucide_adapter.dart' as lucide;
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/ios_switch.dart';
@@ -75,11 +76,9 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
       if (decoded is Map) {
         final map = decoded.cast<String, dynamic>();
         final data = map['data'];
-        if (data is Map) {
-          return WorldBook.fromJson(data.cast<String, dynamic>());
-        }
-        if (map.containsKey('entries')) {
-          return WorldBook.fromJson(map);
+        final target = data is Map ? data.cast<String, dynamic>() : map;
+        if (target.containsKey('entries')) {
+          return parseLorebookJson(target)?.book;
         }
       }
     } catch (_) {}

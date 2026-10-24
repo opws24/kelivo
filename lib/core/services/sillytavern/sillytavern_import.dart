@@ -37,7 +37,7 @@ StImportResult parseSillyTavernBytes(Uint8List bytes, {String? fileName}) {
   if (_isPng(bytes)) {
     return const StImportResult(
       format: StImportFormat.characterCardPng,
-      warnings: ['Character card import is not enabled yet.'],
+      warnings: ['Import character cards from the assistant list.'],
     );
   }
   if (_isZip(bytes)) {
@@ -69,13 +69,13 @@ StImportResult parseSillyTavernJson(
   if (_isCharacterCard(json)) {
     return const StImportResult(
       format: StImportFormat.characterCardJson,
-      warnings: ['Character card import is not enabled yet.'],
+      warnings: ['Import character cards from the assistant list.'],
     );
   }
   if (json['entries'] is Map || json['entries'] is List) {
     return const StImportResult(
       format: StImportFormat.lorebook,
-      warnings: ['Lorebook import is not enabled yet.'],
+      warnings: ['Import lorebooks from World Book → Import.'],
     );
   }
   final presetFormat = presetFormatFor(json);

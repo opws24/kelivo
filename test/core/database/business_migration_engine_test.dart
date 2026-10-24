@@ -281,6 +281,11 @@ void main() {
                       'installedAt': '2026-09-08T00:00:00Z',
                       'updatedAt': '2026-09-08T00:00:00Z',
                     },
+                    if (kind == BusinessEntityKind.chatPreset) ...{
+                      'name': 'Preset',
+                      'origin': 'kelivo',
+                      'importFormat': 'unknown',
+                    },
                     'opaque': kind.name,
                   },
               ]),

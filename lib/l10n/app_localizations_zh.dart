@@ -10812,6 +10812,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get presetPageDelete => '删除';
 
   @override
+  String get presetGlobalSectionTitle => '全局预设';
+
+  @override
+  String get presetGlobalNone => '未设置';
+
+  @override
+  String get presetGlobalHint => '对话或助手没有单独指定预设时，默认使用这个。';
+
+  @override
+  String get presetGlobalSetAction => '设为全局预设';
+
+  @override
+  String get presetGlobalBadge => '全局';
+
+  @override
+  String get presetPromptAdd => '添加词条';
+
+  @override
+  String get presetPromptNewTitle => '新建词条';
+
+  @override
+  String get presetPromptEditTitle => '编辑词条';
+
+  @override
+  String get presetPromptName => '名称';
+
+  @override
+  String get presetPromptRole => '角色';
+
+  @override
+  String get presetPromptContent => '内容';
+
+  @override
+  String get presetPromptEnabled => '启用';
+
+  @override
+  String get presetPromptEmptyContent => '无内容（模板占位）';
+
+  @override
+  String get presetPromptDeleteTitle => '删除词条';
+
+  @override
+  String get presetPromptDeleteConfirm => '确定从这个预设中删除这个提示词块吗？';
+
+  @override
+  String get presetPromptSave => '保存';
+
+  @override
+  String get presetRoleSystem => '系统';
+
+  @override
+  String get presetRoleUser => '用户';
+
+  @override
+  String get presetRoleAssistant => '助手';
+
+  @override
   String get presetImportButton => '导入预设';
 
   @override
@@ -21670,6 +21727,63 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get presetPageDelete => '删除';
+
+  @override
+  String get presetGlobalSectionTitle => '全局预设';
+
+  @override
+  String get presetGlobalNone => '未设置';
+
+  @override
+  String get presetGlobalHint => '对话或助手没有单独指定预设时，默认使用这个。';
+
+  @override
+  String get presetGlobalSetAction => '设为全局预设';
+
+  @override
+  String get presetGlobalBadge => '全局';
+
+  @override
+  String get presetPromptAdd => '添加词条';
+
+  @override
+  String get presetPromptNewTitle => '新建词条';
+
+  @override
+  String get presetPromptEditTitle => '编辑词条';
+
+  @override
+  String get presetPromptName => '名称';
+
+  @override
+  String get presetPromptRole => '角色';
+
+  @override
+  String get presetPromptContent => '内容';
+
+  @override
+  String get presetPromptEnabled => '启用';
+
+  @override
+  String get presetPromptEmptyContent => '无内容（模板占位）';
+
+  @override
+  String get presetPromptDeleteTitle => '删除词条';
+
+  @override
+  String get presetPromptDeleteConfirm => '确定从这个预设中删除这个提示词块吗？';
+
+  @override
+  String get presetPromptSave => '保存';
+
+  @override
+  String get presetRoleSystem => '系统';
+
+  @override
+  String get presetRoleUser => '用户';
+
+  @override
+  String get presetRoleAssistant => '助手';
 
   @override
   String get presetImportButton => '导入预设';
@@ -32609,6 +32723,63 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get presetPageDelete => '刪除';
+
+  @override
+  String get presetGlobalSectionTitle => '全域預設';
+
+  @override
+  String get presetGlobalNone => '未設定';
+
+  @override
+  String get presetGlobalHint => '對話或助手沒有單獨指定預設時，預設使用這個。';
+
+  @override
+  String get presetGlobalSetAction => '設為全域預設';
+
+  @override
+  String get presetGlobalBadge => '全域';
+
+  @override
+  String get presetPromptAdd => '新增詞條';
+
+  @override
+  String get presetPromptNewTitle => '新增詞條';
+
+  @override
+  String get presetPromptEditTitle => '編輯詞條';
+
+  @override
+  String get presetPromptName => '名稱';
+
+  @override
+  String get presetPromptRole => '角色';
+
+  @override
+  String get presetPromptContent => '內容';
+
+  @override
+  String get presetPromptEnabled => '啟用';
+
+  @override
+  String get presetPromptEmptyContent => '無內容（模板佔位）';
+
+  @override
+  String get presetPromptDeleteTitle => '刪除詞條';
+
+  @override
+  String get presetPromptDeleteConfirm => '確定從這個預設中刪除這個提示詞塊嗎？';
+
+  @override
+  String get presetPromptSave => '儲存';
+
+  @override
+  String get presetRoleSystem => '系統';
+
+  @override
+  String get presetRoleUser => '使用者';
+
+  @override
+  String get presetRoleAssistant => '助手';
 
   @override
   String get presetImportButton => '匯入預設';

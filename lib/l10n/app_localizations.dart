@@ -20301,6 +20301,120 @@ abstract class AppLocalizations {
   /// **'删除'**
   String get presetPageDelete;
 
+  /// No description provided for @presetGlobalSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Global preset'**
+  String get presetGlobalSectionTitle;
+
+  /// No description provided for @presetGlobalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get presetGlobalNone;
+
+  /// No description provided for @presetGlobalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by conversations and assistants that don\'t choose a preset.'**
+  String get presetGlobalHint;
+
+  /// No description provided for @presetGlobalSetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as global preset'**
+  String get presetGlobalSetAction;
+
+  /// No description provided for @presetGlobalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get presetGlobalBadge;
+
+  /// No description provided for @presetPromptAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add prompt'**
+  String get presetPromptAdd;
+
+  /// No description provided for @presetPromptNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New prompt'**
+  String get presetPromptNewTitle;
+
+  /// No description provided for @presetPromptEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit prompt'**
+  String get presetPromptEditTitle;
+
+  /// No description provided for @presetPromptName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get presetPromptName;
+
+  /// No description provided for @presetPromptRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get presetPromptRole;
+
+  /// No description provided for @presetPromptContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get presetPromptContent;
+
+  /// No description provided for @presetPromptEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get presetPromptEnabled;
+
+  /// No description provided for @presetPromptEmptyContent.
+  ///
+  /// In en, this message translates to:
+  /// **'No content (template placeholder)'**
+  String get presetPromptEmptyContent;
+
+  /// No description provided for @presetPromptDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete prompt'**
+  String get presetPromptDeleteTitle;
+
+  /// No description provided for @presetPromptDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this prompt from the preset?'**
+  String get presetPromptDeleteConfirm;
+
+  /// No description provided for @presetPromptSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get presetPromptSave;
+
+  /// No description provided for @presetRoleSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get presetRoleSystem;
+
+  /// No description provided for @presetRoleUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get presetRoleUser;
+
+  /// No description provided for @presetRoleAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get presetRoleAssistant;
+
   /// No description provided for @presetImportButton.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../settings/widgets/custom_theme_widgets.dart';
 import '../preset_display.dart';
+import 'preset_prompt_edit_page.dart';
 
 class PresetDetailPage extends StatelessWidget {
   const PresetDetailPage({super.key, required this.presetId});
@@ -52,7 +53,7 @@ class PresetDetailPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              _OverviewCard(preset: preset),
+              _OverviewCard(preset: preset, provider: provider),
               const SizedBox(height: 12),
               _PromptsCard(preset: preset, provider: provider),
               if (hasTemplates) ...[
@@ -139,9 +140,10 @@ class PresetDetailPage extends StatelessWidget {
 }
 
 class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.preset});
+  const _OverviewCard({required this.preset, required this.provider});
 
   final ChatPreset preset;
+  final PresetProvider provider;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +181,37 @@ class _OverviewCard extends StatelessWidget {
               label: l10n.presetDetailDepth,
               value: '${preset.absolutePromptCount}',
             ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(Lucide.Globe, size: 18, color: cs.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.presetGlobalSectionTitle,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.presetGlobalHint,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IosSwitch(
+                value: provider.activePresetId == preset.id,
+                onChanged: (value) =>
+                    provider.setActivePreset(value ? preset.id : null),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -198,48 +231,91 @@ class _PromptsCard extends StatelessWidget {
     final prompts = List<PresetPromptBlock>.of(preset.prompts)
       ..sort((a, b) => a.order.compareTo(b.order));
     return SectionCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.presetDetailPrompts,
-            style: TextStyle(fontSize: 15, fontWeight: AppFontWeights.semibold),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.presetDetailPrompts,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: AppFontWeights.semibold,
+                  ),
+                ),
+              ),
+              IosIconButton(
+                icon: Lucide.Plus,
+                tooltip: l10n.presetPromptAdd,
+                onTap: () => _openEditor(context, null),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           for (final block in prompts)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          block.name.isNotEmpty ? block.name : block.identifier,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _promptSubtitle(block),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: cs.onSurfaceVariant,
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _openEditor(context, block.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _title(block),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            block.content.trim().isEmpty
+                                ? l10n.presetPromptEmptyContent
+                                : _preview(block.content),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurfaceVariant,
+                              fontStyle: block.content.trim().isEmpty
+                                  ? FontStyle.italic
+                                  : FontStyle.normal,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _promptSubtitle(l10n, block),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: cs.onSurfaceVariant.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IosSwitch(
-                    value: block.enabled,
-                    onChanged: (value) => _toggle(context, block, value),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IosSwitch(
+                      value: block.enabled,
+                      onChanged: (value) => _toggle(context, block, value),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (prompts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                l10n.presetEmptyHint,
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
               ),
             ),
         ],
@@ -247,14 +323,42 @@ class _PromptsCard extends StatelessWidget {
     );
   }
 
-  String _promptSubtitle(PresetPromptBlock block) {
+  String _title(PresetPromptBlock block) {
+    if (block.name.isNotEmpty) return block.name;
+    if (block.marker != PresetPromptMarker.none) return block.marker.name;
+    return block.identifier.isEmpty ? 'prompt' : block.identifier;
+  }
+
+  String _preview(String content) {
+    final flattened = content.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return flattened;
+  }
+
+  String _roleLabel(AppLocalizations l10n, PresetPromptRole role) {
+    return switch (role) {
+      PresetPromptRole.system => l10n.presetRoleSystem,
+      PresetPromptRole.user => l10n.presetRoleUser,
+      PresetPromptRole.assistant => l10n.presetRoleAssistant,
+    };
+  }
+
+  String _promptSubtitle(AppLocalizations l10n, PresetPromptBlock block) {
     final parts = <String>[
-      if (block.identifier.isNotEmpty) block.identifier,
-      block.role.name,
+      _roleLabel(l10n, block.role),
+      if (block.marker != PresetPromptMarker.none) block.marker.name,
       if (block.injectionPosition == PresetInjectionPosition.absolute)
         'depth ${block.injectionDepth}',
     ];
     return parts.join(' · ');
+  }
+
+  Future<void> _openEditor(BuildContext context, String? blockId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PresetPromptEditPage(presetId: preset.id, blockId: blockId),
+      ),
+    );
   }
 
   Future<void> _toggle(

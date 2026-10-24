@@ -11295,6 +11295,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetPageDelete => '删除';
 
   @override
+  String get presetGlobalSectionTitle => 'Global preset';
+
+  @override
+  String get presetGlobalNone => 'None';
+
+  @override
+  String get presetGlobalHint =>
+      'Used by conversations and assistants that don\'t choose a preset.';
+
+  @override
+  String get presetGlobalSetAction => 'Use as global preset';
+
+  @override
+  String get presetGlobalBadge => 'Global';
+
+  @override
+  String get presetPromptAdd => 'Add prompt';
+
+  @override
+  String get presetPromptNewTitle => 'New prompt';
+
+  @override
+  String get presetPromptEditTitle => 'Edit prompt';
+
+  @override
+  String get presetPromptName => 'Name';
+
+  @override
+  String get presetPromptRole => 'Role';
+
+  @override
+  String get presetPromptContent => 'Content';
+
+  @override
+  String get presetPromptEnabled => 'Enabled';
+
+  @override
+  String get presetPromptEmptyContent => 'No content (template placeholder)';
+
+  @override
+  String get presetPromptDeleteTitle => 'Delete prompt';
+
+  @override
+  String get presetPromptDeleteConfirm => 'Remove this prompt from the preset?';
+
+  @override
+  String get presetPromptSave => 'Save';
+
+  @override
+  String get presetRoleSystem => 'System';
+
+  @override
+  String get presetRoleUser => 'User';
+
+  @override
+  String get presetRoleAssistant => 'Assistant';
+
+  @override
   String get presetImportButton => '导入预设';
 
   @override

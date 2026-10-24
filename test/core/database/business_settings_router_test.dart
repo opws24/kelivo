@@ -684,6 +684,37 @@ void main() {
             'updatedAt': 1786012880106000,
           },
         ]),
+        'chat_presets_v1': jsonEncode([
+          {
+            'id': 'preset-1',
+            'name': 'Tavern',
+            'origin': 'sillyTavern',
+            'importFormat': 'openAiPreset',
+            'createdAt': 1786012880106000,
+            'updatedAt': 1786012880106000,
+            'samplers': {'temperature': 0.9, 'samplerKind': 'openAi'},
+            'prompts': [
+              {
+                'id': 'prompt-1',
+                'identifier': 'main',
+                'name': 'Main',
+                'content': 'Write.',
+                'role': 'system',
+                'enabled': true,
+                'order': 0,
+                'injectionPosition': 'relative',
+                'injectionDepth': 0,
+                'injectionOrder': 100,
+                'systemPrompt': true,
+                'forbidOverrides': false,
+                'extension': false,
+                'marker': 'main',
+              },
+            ],
+            'warnings': <String>[],
+            'unsupportedFields': <String>[],
+          },
+        ]),
       });
 
       for (final kind in BusinessEntityKind.values) {

@@ -32,6 +32,7 @@ final class BackupSettingsValidator {
     'asr_services_v1',
     'instruction_injections_v1',
     'assistant_tags_v1',
+    'chat_presets_v1',
   };
   static const _jsonMapKeys = {
     'provider_configs_v1',

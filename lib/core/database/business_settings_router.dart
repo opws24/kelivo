@@ -698,6 +698,25 @@ final class BusinessSettingsRouter {
           numbers: const {'useCount'},
         );
         return;
+      case BusinessEntityKind.chatPreset:
+        _validateKnownFields(
+          kind,
+          payload,
+          requiredStrings: const {'id', 'name', 'origin', 'importFormat'},
+          strings: const {'description', 'sourceFileName'},
+          numbers: const {'createdAt', 'updatedAt'},
+          lists: const {'prompts', 'warnings', 'unsupportedFields'},
+          maps: const {
+            'samplers',
+            'contextTemplate',
+            'instructTemplate',
+            'sysprompt',
+            'reasoning',
+            'raw',
+          },
+        );
+        _validatePresetChildren(kind, payload);
+        return;
       case BusinessEntityKind.userProfileField:
         _validateKnownFields(
           kind,
@@ -792,6 +811,57 @@ final class BusinessSettingsRouter {
         child,
         strings: const {'id', 'name', 'pattern', 'replacement'},
         booleans: const {'visualOnly', 'replaceOnly', 'enabled'},
+      );
+    }
+  }
+
+  static void _validatePresetChildren(
+    BusinessEntityKind kind,
+    Map<String, Object?> payload,
+  ) {
+    for (final child in _mappedObjects(payload['prompts'])) {
+      _validateKnownFields(
+        kind,
+        child,
+        requiredStrings: const {
+          'id',
+          'identifier',
+          'name',
+          'content',
+          'role',
+          'marker',
+        },
+        strings: const {'injectionPosition'},
+        booleans: const {
+          'enabled',
+          'systemPrompt',
+          'forbidOverrides',
+          'extension',
+        },
+        integers: const {'order', 'injectionDepth', 'injectionOrder'},
+      );
+    }
+    final samplers = payload['samplers'];
+    if (samplers is Map) {
+      _validateKnownFields(
+        kind,
+        _stringKeyedMap(samplers),
+        strings: const {'samplerKind'},
+        numbers: const {
+          'temperature',
+          'topP',
+          'topK',
+          'topA',
+          'minP',
+          'frequencyPenalty',
+          'presencePenalty',
+          'repetitionPenalty',
+          'maxTokens',
+          'maxContext',
+          'seed',
+        },
+        stringLists: const {'stop'},
+        maps: const {'extra'},
       );
     }
   }

@@ -218,8 +218,13 @@ class MessageBuilderService {
     required Map<String, int> versionSelections,
     required Conversation? currentConversation,
     bool includeToolMessages = false,
+    bool contextAlreadyApplied = false,
   }) {
-    final tIndex = currentConversation?.contextStartIndex ?? -1;
+    // Callers that already sliced with messagesForGenerationContext must not
+    // let contextStartIndex slice the list a second time.
+    final tIndex = contextAlreadyApplied
+        ? -1
+        : (currentConversation?.contextStartIndex ?? -1);
     final List<ChatMessage> sourceAll =
         (tIndex >= 0 && tIndex <= messages.length)
         ? messages.sublist(tIndex)

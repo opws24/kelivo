@@ -936,6 +936,7 @@ class ChatActions {
     required String modelId,
     ChatInputData? pendingInput,
     int? maxRawTruncateIndex,
+    bool contextAlreadyApplied = false,
   }) {
     if (_supportsAudioAttachmentsForProvider(
       settings,
@@ -959,6 +960,7 @@ class ChatActions {
             messages,
             maxRawTruncateIndex: maxRawTruncateIndex,
           ),
+          contextAlreadyApplied: contextAlreadyApplied,
         );
     return messageGenerationService.apiMessagesContainAudioAttachments(
       apiMessages,
@@ -1277,6 +1279,7 @@ class ChatActions {
         providerKey: providerKey,
         modelId: modelId,
         maxRawTruncateIndex: null,
+        contextAlreadyApplied: true,
       )) {
         throw const UnsupportedAudioAttachmentException();
       }
@@ -1314,6 +1317,7 @@ class ChatActions {
             askUserService: askUserService,
             processingMessageId: assistantMessage.id,
             requiredAttachmentMessageId: userMessage.id,
+            contextAlreadyApplied: true,
           );
 
       // Build user image paths
@@ -1560,6 +1564,7 @@ class ChatActions {
       providerKey: providerKey,
       modelId: modelId,
       maxRawTruncateIndex: versioning.lastKeep,
+      contextAlreadyApplied: !isTemporaryConversation,
     )) {
       return ChatActionResult.error('audio_attachment_unsupported');
     }
@@ -1684,6 +1689,7 @@ class ChatActions {
             approvalService: regenApprovalService,
             askUserService: regenAskUserService,
             processingMessageId: assistantMessage.id,
+            contextAlreadyApplied: !isTemporaryConversation,
           );
 
       // Build user image paths
@@ -1817,6 +1823,7 @@ class ChatActions {
             approvalService: approvalService,
             askUserService: askUserService,
             processingMessageId: streamingMessage.id,
+            contextAlreadyApplied: true,
           );
 
       final userImagePaths = messageGenerationService.buildUserImagePaths(

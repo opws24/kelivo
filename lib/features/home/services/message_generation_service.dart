@@ -138,6 +138,7 @@ class MessageGenerationService {
     AskUserInteractionService? askUserService,
     String? processingMessageId,
     String? requiredAttachmentMessageId,
+    bool contextAlreadyApplied = false,
   }) async {
     final cfg = settings.getProviderConfig(providerKey);
     final kind = ProviderConfig.classify(
@@ -162,6 +163,7 @@ class MessageGenerationService {
       versionSelections: versionSelections,
       currentConversation: currentConversation,
       includeToolMessages: includeToolMessages,
+      contextAlreadyApplied: contextAlreadyApplied,
     );
 
     // Apply assistant replace-only regexes at send-time (visual stays unchanged).

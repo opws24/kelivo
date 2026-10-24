@@ -131,6 +131,28 @@ void main() {
     expect(main.order, 1);
   });
 
+  test('imports prompts missing from prompt_order as disabled', () {
+    final json = _openAiPreset();
+    (json['prompts'] as List).add({
+      'identifier': 'unlisted-prompt',
+      'name': 'Unlisted',
+      'role': 'system',
+      'content': 'Should not be sent.',
+    });
+
+    final preset = parsePresetJson(json);
+    final unlisted = preset.prompts.firstWhere(
+      (p) => p.identifier == 'unlisted-prompt',
+    );
+
+    expect(unlisted.enabled, isFalse);
+    final warnings = preset.warnings
+        .where((w) => w.contains('not listed in prompt_order'))
+        .toList();
+    expect(warnings, hasLength(1));
+    expect(warnings.single, contains('1 prompts'));
+  });
+
   test('parses a TextGen sampler preset', () {
     final result = parseSillyTavernText(
       jsonEncode({

@@ -479,11 +479,21 @@ void _applyPromptOrder(
     );
   }
 
+  // SillyTavern renders only the prompts listed in prompt_order; a prompt that
+  // is absent from the order is never sent, even though its definition is kept
+  // in the preset file. Mirror that instead of quietly enabling every stray
+  // definition (presets often carry alternate or abandoned prompts).
+  var unlisted = 0;
   for (var index = 0; index < blocks.length; index++) {
     if (!seen.contains(blocks[index].identifier)) {
-      blocks[index] = blocks[index].copyWith(enabled: true, order: order++);
-      warnings.add('prompt not in prompt_order: ${blocks[index].identifier}');
+      blocks[index] = blocks[index].copyWith(enabled: false, order: order++);
+      unlisted++;
     }
+  }
+  if (unlisted > 0) {
+    warnings.add(
+      '$unlisted prompts not listed in prompt_order; imported disabled',
+    );
   }
 }
 

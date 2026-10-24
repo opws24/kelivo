@@ -747,8 +747,10 @@ class MyApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(
-          create: (ctx) =>
-              PresetProvider(store: ctx.read<ExtensionEntityStore>()),
+          create: (ctx) => PresetProvider(
+            store: ctx.read<ExtensionEntityStore>(),
+            preferences: businessPreferences,
+          ),
         ),
         ChangeNotifierProvider(
           create: (ctx) => SkillsService(

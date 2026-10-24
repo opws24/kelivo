@@ -1949,10 +1949,18 @@ class _HomePageState extends State<HomePage>
     final extras = conversation?.extras ?? const <String, dynamic>{};
     final explicit =
         conversation != null && PresetBinding.hasExplicitOverride(extras);
-    final effective = context.read<PresetProvider?>()?.byId(
+    PresetProvider? presetProvider;
+    try {
+      presetProvider = context.read<PresetProvider>();
+    } catch (_) {
+      presetProvider = null;
+    }
+    final globalPresetId = presetProvider?.activePresetId;
+    final effective = presetProvider?.byId(
       PresetBinding.resolvePresetId(
         assistant: assistant,
         conversationExtras: extras,
+        globalPresetId: globalPresetId,
       ),
     );
     final presetLabel = explicit

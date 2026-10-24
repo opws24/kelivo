@@ -144,13 +144,16 @@ class MessageGenerationService {
     final id = PresetBinding.resolvePresetId(
       assistant: assistant,
       conversationExtras: extras,
+      globalPresetId: provider.activePresetId,
     );
     final primary = provider.byId(id);
     if (primary != null) return primary;
     if (PresetBinding.hasExplicitOverride(extras)) {
-      return provider.byId(assistant?.presetId);
+      final raw = extras[PresetBinding.idKey];
+      if (raw is String && raw.trim().isEmpty) return null;
+      return provider.byId(assistant?.presetId) ?? provider.activePreset;
     }
-    return null;
+    return provider.byId(assistant?.presetId) ?? provider.activePreset;
   }
 
   UserProvider? _user() {

@@ -12,6 +12,7 @@ import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/instruction_injection.dart';
 import '../../../core/models/memory_entry.dart';
+import '../../../core/models/preset/preset_message_keys.dart';
 import '../../../core/models/world_book.dart';
 import '../../../core/providers/memory_provider.dart';
 import '../../../core/providers/environment_provider.dart';
@@ -485,6 +486,7 @@ class MessageBuilderService {
     for (final message in apiMessages) {
       message.remove(internalRevisionIdKey);
       message.remove(kelivoContextSegmentsKey);
+      message.remove(presetPromptMarkerKey);
     }
   }
 
@@ -1620,23 +1622,35 @@ class MessageBuilderService {
   }
 
   /// Inject system prompt into apiMessages.
+  /// Applies Kelivo `{placeholder}` substitution to prompt text.
+  String applyPromptPlaceholders(
+    String text,
+    Assistant? assistant,
+    String modelId,
+  ) {
+    if (assistant == null || text.isEmpty) return text;
+    var nickname = '';
+    try {
+      nickname = contextProvider.read<UserProvider>().name;
+    } catch (_) {}
+    final vars = PromptTransformer.buildPlaceholders(
+      context: contextProvider,
+      assistant: assistant,
+      modelId: modelId,
+      modelName: modelId,
+      userNickname: nickname,
+    );
+    return PromptTransformer.replacePlaceholders(text, vars);
+  }
+
   void injectSystemPrompt(
     List<Map<String, dynamic>> apiMessages,
     Assistant? assistant,
     String modelId,
   ) {
-    if ((assistant?.systemPrompt.trim().isNotEmpty ?? false)) {
-      final vars = PromptTransformer.buildPlaceholders(
-        context: contextProvider,
-        assistant: assistant!,
-        modelId: modelId,
-        modelName: modelId,
-        userNickname: contextProvider.read<UserProvider>().name,
-      );
-      final sys = PromptTransformer.replacePlaceholders(
-        assistant.systemPrompt,
-        vars,
-      );
+    final value = assistant;
+    if (value != null && value.systemPrompt.trim().isNotEmpty) {
+      final sys = applyPromptPlaceholders(value.systemPrompt, value, modelId);
       final sysMessage = <String, dynamic>{'role': 'system', 'content': sys};
       if (ContextLogger.enabled) {
         ContextSegmentTags.replaceWithSingle(
@@ -1930,6 +1944,7 @@ class MessageBuilderService {
           i >= 0 && parts.length < depth;
           i--
         ) {
+          if (isPresetPromptMessage(apiMessages[i])) continue;
           final role = (apiMessages[i]['role'] ?? '').toString();
           if (role != 'user' && role != 'assistant') continue;
           final content = (apiMessages[i]['content'] ?? '').toString().trim();
@@ -2171,7 +2186,9 @@ class MessageBuilderService {
       final topInjections = byPosition[WorldBookInjectionPosition.topOfChat];
       if (topInjections != null && topInjections.isNotEmpty) {
         var insertIndex = apiMessages.indexWhere(
-          (m) => (m['role'] ?? '').toString() == 'user',
+          (m) =>
+              (m['role'] ?? '').toString() == 'user' &&
+              !isPresetPromptMessage(m),
         );
         if (insertIndex < 0) insertIndex = apiMessages.length;
         insertIndex = findSafeInsertIndex(apiMessages, insertIndex);
@@ -2189,6 +2206,12 @@ class MessageBuilderService {
           byPosition[WorldBookInjectionPosition.bottomOfChat];
       if (bottomInjections != null && bottomInjections.isNotEmpty) {
         var insertIndex = apiMessages.isEmpty ? 0 : (apiMessages.length - 1);
+        for (var i = apiMessages.length - 1; i >= 0; i--) {
+          if (!isPresetPromptMessage(apiMessages[i])) {
+            insertIndex = i;
+            break;
+          }
+        }
         insertIndex = findSafeInsertIndex(apiMessages, insertIndex);
         apiMessages.insertAll(
           insertIndex,
@@ -2215,10 +2238,16 @@ class MessageBuilderService {
 
         for (final depth in depths) {
           final injections = byDepth[depth] ?? const <WorldBookEntry>[];
-          var insertIndex = (apiMessages.length - depth).clamp(
-            0,
-            apiMessages.length,
-          );
+          var remaining = depth;
+          var insertIndex = 0;
+          for (var i = apiMessages.length - 1; i >= 0; i--) {
+            if (isPresetPromptMessage(apiMessages[i])) continue;
+            remaining--;
+            if (remaining <= 0) {
+              insertIndex = i;
+              break;
+            }
+          }
           insertIndex = findSafeInsertIndex(apiMessages, insertIndex);
           apiMessages.insertAll(
             insertIndex,
@@ -2272,34 +2301,53 @@ class MessageBuilderService {
     int? floorIndex,
   }) {
     if (floorIndex != null && floorIndex >= 0) return;
-    if ((assistant?.limitContextMessages ?? false) &&
-        (assistant?.contextMessageSize ?? 0) > 0) {
-      final int keep = (assistant!.contextMessageSize).clamp(
-        Assistant.minContextMessageSize,
-        Assistant.maxContextMessageSize,
-      );
-      int startIdx = 0;
-      if (apiMessages.isNotEmpty && apiMessages.first['role'] == 'system') {
-        startIdx = 1;
-      }
-      final tail = apiMessages.sublist(startIdx);
-      if (tail.length > keep) {
-        final trimmed = tail.sublist(tail.length - keep);
-        apiMessages
-          ..removeRange(startIdx, apiMessages.length)
-          ..addAll(trimmed);
-      }
-      // Context trimming can cut in the middle of a tool-call triplet; avoid sending dangling tool messages.
-      while (apiMessages.length > startIdx &&
-          (apiMessages[startIdx]['role'] ?? '').toString() == 'tool') {
-        apiMessages.removeAt(startIdx);
-      }
+    final value = assistant;
+    if (value == null ||
+        !value.limitContextMessages ||
+        value.contextMessageSize <= 0) {
+      return;
+    }
+    final int keep = value.contextMessageSize.clamp(
+      Assistant.minContextMessageSize,
+      Assistant.maxContextMessageSize,
+    );
+    final int startIdx =
+        apiMessages.isNotEmpty && apiMessages.first['role'] == 'system' ? 1 : 0;
+
+    final presetIndexes = <int>{};
+    for (var i = 0; i < apiMessages.length; i++) {
+      if (isPresetPromptMessage(apiMessages[i])) presetIndexes.add(i);
+    }
+    final nonPresetIndexes = <int>[
+      for (var i = startIdx; i < apiMessages.length; i++)
+        if (!presetIndexes.contains(i)) i,
+    ];
+    if (nonPresetIndexes.length <= keep) return;
+    final keepIndexes = nonPresetIndexes
+        .sublist(nonPresetIndexes.length - keep)
+        .toSet();
+    final rebuilt = <Map<String, dynamic>>[
+      for (var i = 0; i < apiMessages.length; i++)
+        if (i < startIdx ||
+            presetIndexes.contains(i) ||
+            keepIndexes.contains(i))
+          apiMessages[i],
+    ];
+    apiMessages
+      ..clear()
+      ..addAll(rebuilt);
+
+    // Context trimming can cut in the middle of a tool-call triplet; avoid sending dangling tool messages.
+    while (apiMessages.length > startIdx &&
+        (apiMessages[startIdx]['role'] ?? '').toString() == 'tool') {
+      apiMessages.removeAt(startIdx);
     }
   }
 
   /// Convert local Markdown image links to inline base64 for model context.
   Future<void> inlineLocalImages(List<Map<String, dynamic>> apiMessages) async {
     for (int i = 0; i < apiMessages.length; i++) {
+      if (isPresetPromptMessage(apiMessages[i])) continue;
       final s = (apiMessages[i]['content'] ?? '').toString();
       if (s.isNotEmpty) {
         apiMessages[i]['content'] =

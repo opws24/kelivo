@@ -2030,11 +2030,33 @@ class ChatActions {
   // Stream Execution
   // ============================================================================
 
+  Map<String, dynamic>? _withPresetSampling(stream_ctrl.GenerationContext ctx) {
+    final sampling = ctx.generation;
+    if (sampling == null) return ctx.extraBody;
+    final kind = ProviderConfig.classify(
+      ctx.config.id,
+      explicitType: ctx.config.providerType,
+    );
+    if (kind != ProviderKind.openai) return ctx.extraBody;
+    final merged = <String, dynamic>{...?ctx.extraBody};
+    if (sampling.frequencyPenalty != null) {
+      merged['frequency_penalty'] = sampling.frequencyPenalty;
+    }
+    if (sampling.presencePenalty != null) {
+      merged['presence_penalty'] = sampling.presencePenalty;
+    }
+    if (sampling.seed != null) merged['seed'] = sampling.seed;
+    if (sampling.stop.isNotEmpty) merged['stop'] = sampling.stop;
+    if (sampling.topK != null) merged['top_k'] = sampling.topK;
+    return merged.isEmpty ? null : merged;
+  }
+
   /// Execute generation with the given context.
   Future<void> _executeGeneration(stream_ctrl.GenerationContext ctx) async {
     final state = stream_ctrl.StreamingState(ctx);
     _streamingStates[state.messageId] = state;
     final assistant = ctx.assistant;
+    final sampling = ctx.generation;
     final conversationId = state.conversationId;
     final existingSplit = streamController.getContentSplitData(state.messageId);
     if (existingSplit != null) {
@@ -2121,13 +2143,13 @@ class ChatActions {
             userImagePaths: ctx.userImagePaths,
             thinkingBudget:
                 assistant?.thinkingBudget ?? ctx.settings.thinkingBudget,
-            temperature: assistant?.temperature,
-            topP: assistant?.topP,
-            maxTokens: assistant?.maxTokens,
+            temperature: sampling?.temperature ?? assistant?.temperature,
+            topP: sampling?.topP ?? assistant?.topP,
+            maxTokens: sampling?.maxTokens ?? assistant?.maxTokens,
             tools: ctx.toolDefs.isEmpty ? null : ctx.toolDefs,
             onToolCall: onToolCall,
             extraHeaders: ctx.extraHeaders,
-            extraBody: ctx.extraBody,
+            extraBody: _withPresetSampling(ctx),
             requestId: conversationId,
             conversationId: conversationId,
             allowImagesApiRouting: ctx.allowImagesApiRouting,
@@ -2176,13 +2198,13 @@ class ChatActions {
         userImagePaths: ctx.userImagePaths,
         thinkingBudget:
             assistant?.thinkingBudget ?? ctx.settings.thinkingBudget,
-        temperature: assistant?.temperature,
-        topP: assistant?.topP,
-        maxTokens: assistant?.maxTokens,
+        temperature: sampling?.temperature ?? assistant?.temperature,
+        topP: sampling?.topP ?? assistant?.topP,
+        maxTokens: sampling?.maxTokens ?? assistant?.maxTokens,
         tools: ctx.toolDefs.isEmpty ? null : ctx.toolDefs,
         onToolCall: onToolCall,
         extraHeaders: ctx.extraHeaders,
-        extraBody: ctx.extraBody,
+        extraBody: _withPresetSampling(ctx),
         requestId: conversationId,
         conversationId: conversationId,
         allowImagesApiRouting: ctx.allowImagesApiRouting,

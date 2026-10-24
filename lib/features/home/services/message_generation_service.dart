@@ -7,8 +7,15 @@ import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
+import '../../../core/models/generation_sampling.dart';
+import '../../../core/models/preset/chat_preset.dart';
 import '../../../core/models/skills_binding.dart';
+import '../../../core/providers/preset_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/providers/user_provider.dart';
+import '../../../core/services/preset/preset_binding_resolver.dart';
+import '../../../core/services/preset/preset_generation_resolver.dart';
+import '../../../core/services/preset/preset_prompt_renderer.dart';
 import '../../../core/services/api/builtin_tools.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/providers/workspace_provider.dart';
@@ -66,6 +73,7 @@ class PreparedGeneration {
   final ToolCallHandler? onToolCall;
   final bool hasBuiltInSearch;
   final List<String> lastUserImagePaths;
+  final GenerationSampling? generation;
 
   PreparedGeneration({
     required this.apiMessages,
@@ -73,6 +81,7 @@ class PreparedGeneration {
     this.onToolCall,
     required this.hasBuiltInSearch,
     required this.lastUserImagePaths,
+    this.generation,
   });
 }
 
@@ -122,6 +131,35 @@ class MessageGenerationService {
     return budget >= 1024;
   }
 
+  ChatPreset? _resolvePreset(Assistant? assistant, Conversation? conversation) {
+    PresetProvider? provider;
+    try {
+      provider = contextProvider.read<PresetProvider?>();
+    } catch (_) {
+      provider = null;
+    }
+    if (provider == null) return null;
+    final extras = conversation?.extras ?? const <String, dynamic>{};
+    final id = PresetBinding.resolvePresetId(
+      assistant: assistant,
+      conversationExtras: extras,
+    );
+    final primary = provider.byId(id);
+    if (primary != null) return primary;
+    if (PresetBinding.hasExplicitOverride(extras)) {
+      return provider.byId(assistant?.presetId);
+    }
+    return null;
+  }
+
+  String _userName() {
+    try {
+      return contextProvider.read<UserProvider>().name;
+    } catch (_) {
+      return '';
+    }
+  }
+
   /// Prepare API messages with all injections applied.
   /// [requiredAttachmentMessageId] identifies a new submission; retries and
   /// historical context can legitimately reference attachments since removed.
@@ -158,7 +196,7 @@ class MessageGenerationService {
     } catch (_) {}
 
     // Build API messages
-    final apiMessages = messageBuilderService.buildApiMessages(
+    var apiMessages = messageBuilderService.buildApiMessages(
       messages: messages,
       versionSelections: versionSelections,
       currentConversation: currentConversation,
@@ -182,10 +220,47 @@ class MessageGenerationService {
       }
     }
 
+    // Render the bound SillyTavern preset into the leading system message and
+    // pre/post-history blocks. When the preset has no leading content, fall
+    // back to the assistant's own system prompt.
+    final preset = _resolvePreset(assistant, currentConversation);
+    final sampling = PresetGenerationResolver.resolve(
+      assistant: assistant,
+      preset: preset,
+      conversationExtras:
+          currentConversation?.extras ?? const <String, dynamic>{},
+    );
+    if (preset != null) {
+      final rendered = PresetPromptRenderer.render(
+        PresetRenderInput(
+          history: apiMessages,
+          preset: preset,
+          assistantName: assistant?.name ?? '',
+          userName: _userName(),
+          modelId: modelId,
+          systemPromptFallback: assistant?.systemPrompt ?? '',
+          transform: (text) => messageBuilderService.applyPromptPlaceholders(
+            text,
+            assistant,
+            modelId,
+          ),
+        ),
+      );
+      apiMessages = rendered.messages;
+      if (!rendered.hasLeadingSystem) {
+        messageBuilderService.injectSystemPrompt(
+          apiMessages,
+          assistant,
+          modelId,
+        );
+      }
+    } else {
+      messageBuilderService.injectSystemPrompt(apiMessages, assistant, modelId);
+    }
+
     // Inject prompts first so WorldBook can scan the full untrimmed history
     // (same keyword trigger range as before OCR-after-trim). Document/OCR work
     // runs only after the single final context trim below.
-    messageBuilderService.injectSystemPrompt(apiMessages, assistant, modelId);
     await messageBuilderService.injectMemoryAndRecentChats(
       apiMessages,
       assistant,
@@ -377,6 +452,7 @@ class MessageGenerationService {
       onToolCall: onToolCall,
       hasBuiltInSearch: hasBuiltInSearch,
       lastUserImagePaths: lastUserImagePaths,
+      generation: sampling,
     );
   }
 
@@ -630,6 +706,7 @@ class MessageGenerationService {
       ocrActive: ocrActive,
       generateTitleOnFinish: generateTitleOnFinish,
       generationRunId: generationRunId,
+      generation: prepared.generation,
     );
   }
 

@@ -38,13 +38,21 @@ String applyAssistantRegexes(
     }
     final pattern = rule.pattern.trim();
     if (pattern.isEmpty) continue;
-    if (!_compiledPatternCache.containsKey(pattern) &&
+    final flags = rule.flags.toLowerCase();
+    final cacheKey = '$pattern\u0000$flags';
+    if (!_compiledPatternCache.containsKey(cacheKey) &&
         _compiledPatternCache.length >= _maxCompiledPatternCacheSize) {
       _compiledPatternCache.clear();
     }
-    final regex = _compiledPatternCache.putIfAbsent(pattern, () {
+    final regex = _compiledPatternCache.putIfAbsent(cacheKey, () {
       try {
-        return RegExp(pattern);
+        return RegExp(
+          pattern,
+          caseSensitive: !flags.contains('i'),
+          multiLine: flags.contains('m'),
+          dotAll: flags.contains('s'),
+          unicode: flags.contains('u'),
+        );
       } catch (_) {
         return null;
       }

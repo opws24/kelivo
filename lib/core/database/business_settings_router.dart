@@ -528,6 +528,7 @@ final class BusinessSettingsRouter {
             'localToolIds',
             'healthDataTypeIds',
           },
+          maps: const {'characterCard'},
         );
         _validateAssistantChildren(kind, payload);
         return;
@@ -810,7 +811,7 @@ final class BusinessSettingsRouter {
       _validateKnownFields(
         kind,
         child,
-        strings: const {'id', 'name', 'pattern', 'replacement'},
+        strings: const {'id', 'name', 'pattern', 'replacement', 'flags'},
         booleans: const {'visualOnly', 'replaceOnly', 'enabled'},
       );
     }

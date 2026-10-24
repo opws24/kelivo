@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'assistant_regex.dart';
+import 'character_card.dart';
 import 'health_data_type.dart';
 import 'preset_message.dart';
 
@@ -88,6 +89,8 @@ class Assistant {
   final List<AssistantRegex> regexRules;
   // Prompt preset bound to this assistant; null means no preset.
   final String? presetId;
+  // Raw SillyTavern character card imported into this assistant.
+  final CharacterCard? characterCard;
 
   const Assistant({
     required this.id,
@@ -133,6 +136,7 @@ class Assistant {
     this.presetMessages = const <PresetMessage>[],
     this.regexRules = const <AssistantRegex>[],
     this.presetId,
+    this.characterCard,
   });
 
   Assistant copyWith({
@@ -180,6 +184,8 @@ class Assistant {
     List<AssistantRegex>? regexRules,
     String? presetId,
     bool clearPresetId = false,
+    CharacterCard? characterCard,
+    bool clearCharacterCard = false,
     bool clearChatModel = false,
     bool clearDefaultWorkspaceId = false,
     bool clearSkillIds = false,
@@ -250,6 +256,9 @@ class Assistant {
       presetMessages: presetMessages ?? this.presetMessages,
       regexRules: regexRules ?? this.regexRules,
       presetId: clearPresetId ? null : (presetId ?? this.presetId),
+      characterCard: clearCharacterCard
+          ? null
+          : (characterCard ?? this.characterCard),
     );
   }
 
@@ -297,6 +306,7 @@ class Assistant {
     'presetMessages': PresetMessage.encodeList(presetMessages),
     'regexRules': regexRules.map((e) => e.toJson()).toList(),
     'presetId': presetId,
+    if (characterCard != null) 'characterCard': characterCard!.toJson(),
   };
 
   static double _readGradientBackgroundPhase(Object? value) =>
@@ -432,6 +442,11 @@ class Assistant {
       return const <AssistantRegex>[];
     })(),
     presetId: json['presetId'] as String?,
+    characterCard: json['characterCard'] is Map
+        ? CharacterCard.fromJson(
+            (json['characterCard'] as Map).cast<String, dynamic>(),
+          )
+        : null,
   );
 
   static String memorySmartAddModeToString(MemorySmartAddMode mode) {

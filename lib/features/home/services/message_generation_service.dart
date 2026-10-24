@@ -239,6 +239,12 @@ class MessageGenerationService {
           userName: _userName(),
           modelId: modelId,
           systemPromptFallback: assistant?.systemPrompt ?? '',
+          characterDescription: assistant?.characterCard?.description ?? '',
+          characterPersonality: assistant?.characterCard?.personality ?? '',
+          characterScenario: assistant?.characterCard?.scenario ?? '',
+          characterMesExample: assistant?.characterCard?.mesExample ?? '',
+          exampleSeparator:
+              preset.contextTemplate?.exampleSeparator ?? '',
           transform: (text) => messageBuilderService.applyPromptPlaceholders(
             text,
             assistant,

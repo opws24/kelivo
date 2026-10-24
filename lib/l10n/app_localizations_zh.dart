@@ -10894,6 +10894,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contextPresetDesc => '继承、禁用或为这个对话指定预设。';
+
+  @override
+  String get characterImportTitle => '导入角色卡';
+
+  @override
+  String get characterImportConfirm => '创建助手';
+
+  @override
+  String get characterImportFailed => '这个文件不是酒馆角色卡。';
+
+  @override
+  String get characterImportSuccess => '角色卡已导入';
+
+  @override
+  String get characterImportTags => '标签';
+
+  @override
+  String get characterImportGreeting => '开场白';
+
+  @override
+  String get characterImportAlternateGreetings => '备用开场白';
+
+  @override
+  String get characterImportRegexCount => '正则脚本';
+
+  @override
+  String get characterImportLorebookCount => '世界书条目';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -21712,6 +21739,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get contextPresetDesc => '继承、禁用或为这个对话指定预设。';
+
+  @override
+  String get characterImportTitle => '导入角色卡';
+
+  @override
+  String get characterImportConfirm => '创建助手';
+
+  @override
+  String get characterImportFailed => '这个文件不是酒馆角色卡。';
+
+  @override
+  String get characterImportSuccess => '角色卡已导入';
+
+  @override
+  String get characterImportTags => '标签';
+
+  @override
+  String get characterImportGreeting => '开场白';
+
+  @override
+  String get characterImportAlternateGreetings => '备用开场白';
+
+  @override
+  String get characterImportRegexCount => '正则脚本';
+
+  @override
+  String get characterImportLorebookCount => '世界书条目';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -32609,4 +32663,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get contextPresetDesc => '繼承、禁用或為這個對話指定預設。';
+
+  @override
+  String get characterImportTitle => '匯入角色卡';
+
+  @override
+  String get characterImportConfirm => '建立助手';
+
+  @override
+  String get characterImportFailed => '這個檔案不是酒館角色卡。';
+
+  @override
+  String get characterImportSuccess => '角色卡已匯入';
+
+  @override
+  String get characterImportTags => '標籤';
+
+  @override
+  String get characterImportGreeting => '開場白';
+
+  @override
+  String get characterImportAlternateGreetings => '備用開場白';
+
+  @override
+  String get characterImportRegexCount => '正則腳本';
+
+  @override
+  String get characterImportLorebookCount => '世界書條目';
 }

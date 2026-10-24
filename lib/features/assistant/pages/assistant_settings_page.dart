@@ -9,6 +9,7 @@ import '../../../core/models/assistant.dart';
 import 'dart:io' show File;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'assistant_settings_edit_page.dart';
+import '../utils/character_import_flow.dart';
 import '../../../utils/avatar_cache.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../core/services/haptics.dart';
@@ -40,6 +41,16 @@ class AssistantSettingsPage extends StatelessWidget {
         ),
         title: Text(l10n.assistantSettingsPageTitle),
         actions: [
+          Tooltip(
+            message: l10n.characterImportTitle,
+            child: _TactileIconButton(
+              icon: Lucide.FileUp,
+              color: cs.onSurface,
+              size: 22,
+              onTap: () => importCharacterCardFromFile(context),
+            ),
+          ),
+          const SizedBox(width: 8),
           Tooltip(
             message: l10n.assistantSettingsAddSheetSave,
             child: _TactileIconButton(
@@ -213,10 +224,7 @@ class _AssistantCard extends StatelessWidget {
               final String? newId;
               if (withChats) {
                 newId = await assistantProvider
-                    .duplicateAssistantWithConversations(
-                      item.id,
-                      l10n: l10n,
-                    );
+                    .duplicateAssistantWithConversations(item.id, l10n: l10n);
               } else {
                 newId = await assistantProvider.duplicateAssistant(
                   item.id,

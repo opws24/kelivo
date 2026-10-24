@@ -4,6 +4,7 @@ class AssistantRegex {
     required this.name,
     required this.pattern,
     required this.replacement,
+    this.flags = '',
     this.scopes = const <AssistantRegexScope>[],
     this.visualOnly = false,
     this.replaceOnly = false,
@@ -17,6 +18,7 @@ class AssistantRegex {
   final String name;
   final String pattern;
   final String replacement;
+  final String flags;
   final List<AssistantRegexScope> scopes;
   final bool visualOnly;
   final bool replaceOnly;
@@ -27,6 +29,7 @@ class AssistantRegex {
     String? name,
     String? pattern,
     String? replacement,
+    String? flags,
     List<AssistantRegexScope>? scopes,
     bool? visualOnly,
     bool? replaceOnly,
@@ -37,6 +40,7 @@ class AssistantRegex {
       name: name ?? this.name,
       pattern: pattern ?? this.pattern,
       replacement: replacement ?? this.replacement,
+      flags: flags ?? this.flags,
       scopes: scopes ?? this.scopes,
       visualOnly: visualOnly ?? this.visualOnly,
       replaceOnly: replaceOnly ?? this.replaceOnly,
@@ -49,6 +53,7 @@ class AssistantRegex {
     'name': name,
     'pattern': pattern,
     'replacement': replacement,
+    'flags': flags,
     'scopes': scopes.map((e) => e.name).toList(),
     'visualOnly': visualOnly,
     'replaceOnly': replaceOnly,
@@ -80,6 +85,7 @@ class AssistantRegex {
       name: (json['name'] as String?) ?? '',
       pattern: (json['pattern'] as String?) ?? '',
       replacement: (json['replacement'] as String?) ?? '',
+      flags: (json['flags'] as String?) ?? '',
       scopes: scopes,
       visualOnly: visualOnly,
       replaceOnly: normalizedReplaceOnly,

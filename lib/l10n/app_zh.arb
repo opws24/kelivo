@@ -4134,5 +4134,14 @@
   "presetChangedCacheHint": "预设已保存。下一次请求会重建 provider 缓存。",
   "assistantEditPresetSubtitle": "给这个助手应用酒馆预设。",
   "contextPreset": "对话预设",
-  "contextPresetDesc": "继承、禁用或为这个对话指定预设。"
+  "contextPresetDesc": "继承、禁用或为这个对话指定预设。",
+  "characterImportTitle": "导入角色卡",
+  "characterImportConfirm": "创建助手",
+  "characterImportFailed": "这个文件不是酒馆角色卡。",
+  "characterImportSuccess": "角色卡已导入",
+  "characterImportTags": "标签",
+  "characterImportGreeting": "开场白",
+  "characterImportAlternateGreetings": "备用开场白",
+  "characterImportRegexCount": "正则脚本",
+  "characterImportLorebookCount": "世界书条目"
 }

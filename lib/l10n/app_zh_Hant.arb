@@ -4134,5 +4134,14 @@
   "presetChangedCacheHint": "預設已儲存。下一次請求會重建 provider 快取。",
   "assistantEditPresetSubtitle": "給這個助手應用酒館預設。",
   "contextPreset": "對話預設",
-  "contextPresetDesc": "繼承、禁用或為這個對話指定預設。"
+  "contextPresetDesc": "繼承、禁用或為這個對話指定預設。",
+  "characterImportTitle": "匯入角色卡",
+  "characterImportConfirm": "建立助手",
+  "characterImportFailed": "這個檔案不是酒館角色卡。",
+  "characterImportSuccess": "角色卡已匯入",
+  "characterImportTags": "標籤",
+  "characterImportGreeting": "開場白",
+  "characterImportAlternateGreetings": "備用開場白",
+  "characterImportRegexCount": "正則腳本",
+  "characterImportLorebookCount": "世界書條目"
 }

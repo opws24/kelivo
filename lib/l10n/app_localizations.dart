@@ -20468,6 +20468,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'继承、禁用或为这个对话指定预设。'**
   String get contextPresetDesc;
+
+  /// No description provided for @characterImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'导入角色卡'**
+  String get characterImportTitle;
+
+  /// No description provided for @characterImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'创建助手'**
+  String get characterImportConfirm;
+
+  /// No description provided for @characterImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'这个文件不是酒馆角色卡。'**
+  String get characterImportFailed;
+
+  /// No description provided for @characterImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'角色卡已导入'**
+  String get characterImportSuccess;
+
+  /// No description provided for @characterImportTags.
+  ///
+  /// In en, this message translates to:
+  /// **'标签'**
+  String get characterImportTags;
+
+  /// No description provided for @characterImportGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'开场白'**
+  String get characterImportGreeting;
+
+  /// No description provided for @characterImportAlternateGreetings.
+  ///
+  /// In en, this message translates to:
+  /// **'备用开场白'**
+  String get characterImportAlternateGreetings;
+
+  /// No description provided for @characterImportRegexCount.
+  ///
+  /// In en, this message translates to:
+  /// **'正则脚本'**
+  String get characterImportRegexCount;
+
+  /// No description provided for @characterImportLorebookCount.
+  ///
+  /// In en, this message translates to:
+  /// **'世界书条目'**
+  String get characterImportLorebookCount;
 }
 
 class _AppLocalizationsDelegate

@@ -394,6 +394,123 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
         ),
         const SizedBox(height: 16),
 
+        // Prompt preset binding
+        Builder(
+          builder: (context) {
+            final presetProvider = context.watch<PresetProvider?>();
+            final selected = presetProvider?.byId(a.presetId);
+            return SectionCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Lucide.Layers, size: 18, color: cs.onSurface),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.assistantEditPresetTitle,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFontWeights.semibold,
+                          ),
+                        ),
+                      ),
+                      if (a.presetId != null)
+                        _TactileIconButton(
+                          icon: Lucide.RotateCcw,
+                          color: cs.onSurface,
+                          size: 20,
+                          onTap: () => context
+                              .read<AssistantProvider>()
+                              .updateAssistant(a.copyWith(clearPresetId: true)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.assistantEditPresetSubtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _TactileRow(
+                    onTap: () async {
+                      if (presetProvider == null) return;
+                      final choice = await showPresetPicker(
+                        context,
+                        currentPresetId: a.presetId,
+                        allowInherit: false,
+                      );
+                      if (!context.mounted || choice == null) return;
+                      final assistantProvider = context
+                          .read<AssistantProvider>();
+                      switch (choice) {
+                        case PresetInheritChoice():
+                          break;
+                        case PresetNoneChoice():
+                          await assistantProvider.updateAssistant(
+                            a.copyWith(clearPresetId: true),
+                          );
+                        case PresetSelectedChoice(:final presetId):
+                          await assistantProvider.updateAssistant(
+                            a.copyWith(presetId: presetId),
+                          );
+                      }
+                    },
+                    pressedScale: 0.98,
+                    builder: (pressed) {
+                      final bg = context.appColors.surfaceFill;
+                      final overlay = cs.onSurface.withValues(
+                        alpha: isDark ? 0.06 : 0.05,
+                      );
+                      final pressedBg = Color.alphaBlend(overlay, bg);
+                      final display = selected?.name ?? l10n.presetNone;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: pressed ? pressedBg : bg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Lucide.Layers,
+                              size: 20,
+                              color: cs.onSurface.withValues(alpha: 0.8),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                display,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: AppFontWeights.semibold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+
         // Chat background (separate iOS card)
         SectionCard(
           padding: const EdgeInsets.all(14),

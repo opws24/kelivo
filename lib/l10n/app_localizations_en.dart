@@ -6299,7 +6299,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providersPageExportAction => 'Export';
 
   @override
-  String get assistantEditPresetTitle => 'Preset conversation';
+  String get assistantEditPresetTitle => '提示词预设';
 
   @override
   String get assistantEditPresetAddUser => 'Add user preset';
@@ -11281,4 +11281,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mcpImportConfirm => 'Import';
+
+  @override
+  String get settingsPagePromptPresets => '提示词预设';
+
+  @override
+  String get presetPageTitle => '提示词预设';
+
+  @override
+  String get presetPageCancel => '取消';
+
+  @override
+  String get presetPageDelete => '删除';
+
+  @override
+  String get presetImportButton => '导入预设';
+
+  @override
+  String get presetImportTitle => '导入提示词预设';
+
+  @override
+  String get presetImportConfirm => '导入';
+
+  @override
+  String get presetImportSuccess => '预设已导入';
+
+  @override
+  String get presetImportEmpty => '文件为空。';
+
+  @override
+  String get presetImportUnsupported => '这个文件不是提示词预设。';
+
+  @override
+  String get presetEmptyTitle => '还没有预设';
+
+  @override
+  String get presetEmptyHint => '导入酒馆预设 JSON 后即可绑定给助手。';
+
+  @override
+  String get presetInherit => '继承助手设置';
+
+  @override
+  String get presetNone => '不使用';
+
+  @override
+  String get presetNotFound => '这个预设已不存在。';
+
+  @override
+  String get presetDeleteTitle => '删除预设';
+
+  @override
+  String get presetDeleteConfirm => '删除这个预设？使用它的助手会回退为不使用预设。';
+
+  @override
+  String get presetDetailSource => '来源';
+
+  @override
+  String get presetDetailPrompts => '提示词块';
+
+  @override
+  String get presetDetailSamplers => '生成参数';
+
+  @override
+  String get presetDetailDepth => '深度注入';
+
+  @override
+  String get presetDetailTemplates => '模板';
+
+  @override
+  String get presetDetailContext => '上下文模板';
+
+  @override
+  String get presetDetailInstruct => '指令模板';
+
+  @override
+  String get presetDetailSysprompt => '系统提示词';
+
+  @override
+  String get presetDetailReasoning => '推理';
+
+  @override
+  String get presetDetailWarnings => '导入警告';
+
+  @override
+  String get presetDetailUnsupported => '未支持的字段';
+
+  @override
+  String get presetChangedCacheHint => '预设已保存。下一次请求会重建 provider 缓存。';
+
+  @override
+  String get assistantEditPresetSubtitle => '给这个助手应用酒馆预设。';
+
+  @override
+  String get contextPreset => '对话预设';
+
+  @override
+  String get contextPresetDesc => '继承、禁用或为这个对话指定预设。';
 }

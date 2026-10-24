@@ -17,6 +17,8 @@ class ContextManagementSheet extends StatelessWidget {
     this.clearLabel,
     this.floorLabel,
     this.onSetFloor,
+    this.presetLabel,
+    this.onSelectPreset,
   });
 
   final VoidCallback? onCompress;
@@ -24,6 +26,8 @@ class ContextManagementSheet extends StatelessWidget {
   final String? clearLabel;
   final String? floorLabel;
   final VoidCallback? onSetFloor;
+  final String? presetLabel;
+  final VoidCallback? onSelectPreset;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +64,16 @@ class ContextManagementSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          _OptionRow(
+            icon: Lucide.ListTree,
+            label: l10n.contextPreset,
+            description: presetLabel ?? l10n.contextPresetDesc,
+            onTap: () {
+              Haptics.light();
+              onSelectPreset?.call();
+            },
+          ),
+          const SizedBox(height: 8),
           _OptionRow(
             icon: Lucide.Layers,
             label: l10n.contextFloor,

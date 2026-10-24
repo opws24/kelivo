@@ -86,6 +86,8 @@ class Assistant {
   final List<PresetMessage> presetMessages;
   // Regex replacement rules
   final List<AssistantRegex> regexRules;
+  // Prompt preset bound to this assistant; null means no preset.
+  final String? presetId;
 
   const Assistant({
     required this.id,
@@ -130,6 +132,7 @@ class Assistant {
     this.useIso8601TimeFormat = false,
     this.presetMessages = const <PresetMessage>[],
     this.regexRules = const <AssistantRegex>[],
+    this.presetId,
   });
 
   Assistant copyWith({
@@ -175,6 +178,8 @@ class Assistant {
     bool? useIso8601TimeFormat,
     List<PresetMessage>? presetMessages,
     List<AssistantRegex>? regexRules,
+    String? presetId,
+    bool clearPresetId = false,
     bool clearChatModel = false,
     bool clearDefaultWorkspaceId = false,
     bool clearSkillIds = false,
@@ -244,6 +249,7 @@ class Assistant {
       useIso8601TimeFormat: useIso8601TimeFormat ?? this.useIso8601TimeFormat,
       presetMessages: presetMessages ?? this.presetMessages,
       regexRules: regexRules ?? this.regexRules,
+      presetId: clearPresetId ? null : (presetId ?? this.presetId),
     );
   }
 
@@ -290,6 +296,7 @@ class Assistant {
     'useIso8601TimeFormat': useIso8601TimeFormat,
     'presetMessages': PresetMessage.encodeList(presetMessages),
     'regexRules': regexRules.map((e) => e.toJson()).toList(),
+    'presetId': presetId,
   };
 
   static double _readGradientBackgroundPhase(Object? value) =>
@@ -424,6 +431,7 @@ class Assistant {
       }
       return const <AssistantRegex>[];
     })(),
+    presetId: json['presetId'] as String?,
   );
 
   static String memorySmartAddModeToString(MemorySmartAddMode mode) {

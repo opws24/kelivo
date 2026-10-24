@@ -11536,7 +11536,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantEditPresetTitle.
   ///
   /// In en, this message translates to:
-  /// **'Preset conversation'**
+  /// **'提示词预设'**
   String get assistantEditPresetTitle;
 
   /// No description provided for @assistantEditPresetAddUser.
@@ -20276,6 +20276,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import'**
   String get mcpImportConfirm;
+
+  /// No description provided for @settingsPagePromptPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'提示词预设'**
+  String get settingsPagePromptPresets;
+
+  /// No description provided for @presetPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'提示词预设'**
+  String get presetPageTitle;
+
+  /// No description provided for @presetPageCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'取消'**
+  String get presetPageCancel;
+
+  /// No description provided for @presetPageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'删除'**
+  String get presetPageDelete;
+
+  /// No description provided for @presetImportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'导入预设'**
+  String get presetImportButton;
+
+  /// No description provided for @presetImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'导入提示词预设'**
+  String get presetImportTitle;
+
+  /// No description provided for @presetImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'导入'**
+  String get presetImportConfirm;
+
+  /// No description provided for @presetImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'预设已导入'**
+  String get presetImportSuccess;
+
+  /// No description provided for @presetImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'文件为空。'**
+  String get presetImportEmpty;
+
+  /// No description provided for @presetImportUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'这个文件不是提示词预设。'**
+  String get presetImportUnsupported;
+
+  /// No description provided for @presetEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'还没有预设'**
+  String get presetEmptyTitle;
+
+  /// No description provided for @presetEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'导入酒馆预设 JSON 后即可绑定给助手。'**
+  String get presetEmptyHint;
+
+  /// No description provided for @presetInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'继承助手设置'**
+  String get presetInherit;
+
+  /// No description provided for @presetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'不使用'**
+  String get presetNone;
+
+  /// No description provided for @presetNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'这个预设已不存在。'**
+  String get presetNotFound;
+
+  /// No description provided for @presetDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'删除预设'**
+  String get presetDeleteTitle;
+
+  /// No description provided for @presetDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'删除这个预设？使用它的助手会回退为不使用预设。'**
+  String get presetDeleteConfirm;
+
+  /// No description provided for @presetDetailSource.
+  ///
+  /// In en, this message translates to:
+  /// **'来源'**
+  String get presetDetailSource;
+
+  /// No description provided for @presetDetailPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'提示词块'**
+  String get presetDetailPrompts;
+
+  /// No description provided for @presetDetailSamplers.
+  ///
+  /// In en, this message translates to:
+  /// **'生成参数'**
+  String get presetDetailSamplers;
+
+  /// No description provided for @presetDetailDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'深度注入'**
+  String get presetDetailDepth;
+
+  /// No description provided for @presetDetailTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'模板'**
+  String get presetDetailTemplates;
+
+  /// No description provided for @presetDetailContext.
+  ///
+  /// In en, this message translates to:
+  /// **'上下文模板'**
+  String get presetDetailContext;
+
+  /// No description provided for @presetDetailInstruct.
+  ///
+  /// In en, this message translates to:
+  /// **'指令模板'**
+  String get presetDetailInstruct;
+
+  /// No description provided for @presetDetailSysprompt.
+  ///
+  /// In en, this message translates to:
+  /// **'系统提示词'**
+  String get presetDetailSysprompt;
+
+  /// No description provided for @presetDetailReasoning.
+  ///
+  /// In en, this message translates to:
+  /// **'推理'**
+  String get presetDetailReasoning;
+
+  /// No description provided for @presetDetailWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'导入警告'**
+  String get presetDetailWarnings;
+
+  /// No description provided for @presetDetailUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'未支持的字段'**
+  String get presetDetailUnsupported;
+
+  /// No description provided for @presetChangedCacheHint.
+  ///
+  /// In en, this message translates to:
+  /// **'预设已保存。下一次请求会重建 provider 缓存。'**
+  String get presetChangedCacheHint;
+
+  /// No description provided for @assistantEditPresetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'给这个助手应用酒馆预设。'**
+  String get assistantEditPresetSubtitle;
+
+  /// No description provided for @contextPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'对话预设'**
+  String get contextPreset;
+
+  /// No description provided for @contextPresetDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'继承、禁用或为这个对话指定预设。'**
+  String get contextPresetDesc;
 }
 
 class _AppLocalizationsDelegate

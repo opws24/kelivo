@@ -491,6 +491,7 @@ final class BusinessSettingsRouter {
             'background',
             'memorySmartAddMode',
             'memoryWriteScope',
+            'presetId',
           },
           booleans: const {
             'useAssistantAvatar',

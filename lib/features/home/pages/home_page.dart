@@ -16,6 +16,9 @@ import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/preset_provider.dart';
+import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/providers/quick_phrase_provider.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
@@ -47,6 +50,7 @@ import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../../model/widgets/model_select_sheet.dart';
 import '../../mcp/pages/mcp_page.dart';
+import '../../preset/widgets/preset_picker_sheet.dart';
 import '../../provider/pages/providers_page.dart';
 import '../../quick_phrase/pages/quick_phrases_page.dart';
 import '../../quick_phrase/widgets/quick_phrase_menu.dart';
@@ -1939,6 +1943,23 @@ class _HomePageState extends State<HomePage>
   }
 
   void _showContextManagementSheet() async {
+    final l10n = AppLocalizations.of(context)!;
+    final conversation = _controller.currentConversation;
+    final assistant = context.read<AssistantProvider>().currentAssistant;
+    final extras = conversation?.extras ?? const <String, dynamic>{};
+    final explicit =
+        conversation != null && PresetBinding.hasExplicitOverride(extras);
+    final effective = context.read<PresetProvider?>()?.byId(
+      PresetBinding.resolvePresetId(
+        assistant: assistant,
+        conversationExtras: extras,
+      ),
+    );
+    final presetLabel = explicit
+        ? (effective?.name ?? l10n.presetNone)
+        : effective == null
+        ? '${l10n.presetInherit}: ${l10n.presetNone}'
+        : '${l10n.presetInherit}: ${effective.name}';
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1952,6 +1973,12 @@ class _HomePageState extends State<HomePage>
           child: ContextManagementSheet(
             clearLabel: _controller.clearContextLabel(),
             floorLabel: _controller.contextFloorLabel(),
+            presetLabel: presetLabel,
+            onSelectPreset: () async {
+              await Navigator.of(ctx).maybePop();
+              if (!mounted) return;
+              await _showConversationPresetPicker();
+            },
             onSetFloor: () async {
               await Navigator.of(ctx).maybePop();
               if (!mounted) return;
@@ -1970,6 +1997,38 @@ class _HomePageState extends State<HomePage>
         );
       },
     );
+  }
+
+  Future<void> _showConversationPresetPicker() async {
+    final conversation = _controller.currentConversation;
+    if (conversation == null) return;
+    final explicit = PresetBinding.hasExplicitOverride(conversation.extras);
+    final choice = await showPresetPicker(
+      context,
+      currentPresetId: explicit
+          ? conversation.extras[PresetBinding.idKey] as String?
+          : null,
+      allowInherit: true,
+    );
+    if (!mounted || choice == null) return;
+    final chatService = context.read<ChatService>();
+    switch (choice) {
+      case PresetInheritChoice():
+        await chatService.updateConversationExtras(
+          conversation.id,
+          (extras) => PresetBinding.applyTo(extras, null),
+        );
+      case PresetNoneChoice():
+        await chatService.updateConversationExtras(
+          conversation.id,
+          (extras) => PresetBinding.applyTo(extras, ''),
+        );
+      case PresetSelectedChoice(:final presetId):
+        await chatService.updateConversationExtras(
+          conversation.id,
+          (extras) => PresetBinding.applyTo(extras, presetId),
+        );
+    }
   }
 
   void _handleDesktopCompressContext() async {
@@ -2211,9 +2270,7 @@ class _HomePageState extends State<HomePage>
 class _ContextFloorAction {
   const _ContextFloorAction.set(this.floor) : reset = false;
 
-  const _ContextFloorAction.reset()
-    : floor = 0,
-      reset = true;
+  const _ContextFloorAction.reset() : floor = 0, reset = true;
 
   /// 1-based floor number (first message read). Only meaningful when [reset]
   /// is false.
@@ -2306,10 +2363,7 @@ class _ContextFloorDialogState extends State<_ContextFloorDialog> {
       ),
       actions: [
         if (widget.currentFloor != null)
-          TextButton(
-            onPressed: _reset,
-            child: Text(l10n.contextFloorReset),
-          ),
+          TextButton(onPressed: _reset, child: Text(l10n.contextFloorReset)),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.contextFloorCancel),

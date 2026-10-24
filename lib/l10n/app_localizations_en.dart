@@ -11353,6 +11353,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetRoleAssistant => 'Assistant';
 
   @override
+  String get presetRuntimeTitle => 'Runtime';
+
+  @override
+  String get presetDynamicMacrosTitle => 'Enable dynamic macros';
+
+  @override
+  String get presetDynamicMacrosHint =>
+      'Runs SillyTavern setvar/getvar/random/lastUserMessage macros. The rendered prompt changes between turns.';
+
+  @override
+  String get presetTailPlacementTitle =>
+      'Put the preset at the end (cache first)';
+
+  @override
+  String get presetTailPlacementHint =>
+      'Appends the preset to the last user message. The system prompt and earlier history stay stable, so cached prefixes keep matching.';
+
+  @override
   String get presetImportButton => '导入预设';
 
   @override

@@ -219,4 +219,95 @@ void main() {
     expect(turnTwo.messages[1], turnOne.messages[1]);
     expect(turnTwo.messages.sublist(2, 3), [_message('user', 'u1')]);
   });
+
+  test('dynamic macros share variables across prompt blocks', () {
+    final preset = ChatPreset(
+      dynamicMacros: true,
+      prompts: [
+        _block(order: 0, content: '{{setvar::word::700字}}'),
+        _block(
+          order: 1,
+          content: '写{{getvar::word}}',
+          marker: PresetPromptMarker.main,
+        ),
+        _block(order: 2, marker: PresetPromptMarker.chatHistory),
+      ],
+    );
+
+    final result = PresetPromptRenderer.render(_input(preset, const []));
+
+    expect(result.messages.first['content'], '写700字');
+  });
+
+  test('tail placement appends every preset block after the history', () {
+    final preset = ChatPreset(
+      placement: PresetPlacement.tail,
+      prompts: [
+        _block(order: 0, content: 'Main', marker: PresetPromptMarker.main),
+        _block(order: 1, marker: PresetPromptMarker.chatHistory),
+        _block(order: 2, content: 'Tail rule'),
+      ],
+    );
+    final history = [_message('user', 'hi'), _message('assistant', 'hello')];
+
+    final result = PresetPromptRenderer.render(_input(preset, history));
+
+    expect(result.messages, hasLength(2));
+    expect(result.messages[0]['role'], 'user');
+    expect(result.messages[0]['content'], 'hi\n\nMain\n\nTail rule');
+    expect(result.messages[1], _message('assistant', 'hello'));
+    // The preset supplies `main`; it must suppress a second system injection
+    // even though the content sits at the end of the user input.
+    expect(result.hasLeadingSystem, isTrue);
+  });
+
+  test(
+    'tail placement without main lets the assistant prompt stay leading',
+    () {
+      final preset = ChatPreset(
+        placement: PresetPlacement.tail,
+        prompts: [
+          _block(order: 0, content: 'Tail rule'),
+          _block(order: 1, marker: PresetPromptMarker.chatHistory),
+        ],
+      );
+
+      final result = PresetPromptRenderer.render(
+        _input(preset, [_message('user', 'hi')]),
+      );
+
+      expect(result.hasLeadingSystem, isFalse);
+      expect(result.messages, hasLength(1));
+      expect(result.messages.first['content'], 'hi\n\nTail rule');
+    },
+  );
+
+  test(
+    'tail placement keeps dynamic content after a stable history prefix',
+    () {
+      final preset = ChatPreset(
+        dynamicMacros: true,
+        placement: PresetPlacement.tail,
+        prompts: [
+          _block(order: 0, content: '{{setvar::mood::happy}}'),
+          _block(
+            order: 1,
+            content: 'Mood: {{getvar::mood}} / {{lastUserMessage}}',
+          ),
+          _block(order: 2, marker: PresetPromptMarker.chatHistory),
+        ],
+      );
+      final history = [
+        _message('user', 'hi'),
+        _message('assistant', 'hello'),
+        _message('user', 'again'),
+      ];
+
+      final result = PresetPromptRenderer.render(_input(preset, history));
+
+      expect(result.messages, hasLength(3));
+      expect(result.messages.take(2), history.take(2));
+      expect(result.messages.last['content'], 'again\n\nMood: happy / again');
+    },
+  );
 }

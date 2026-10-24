@@ -20415,6 +20415,36 @@ abstract class AppLocalizations {
   /// **'Assistant'**
   String get presetRoleAssistant;
 
+  /// No description provided for @presetRuntimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime'**
+  String get presetRuntimeTitle;
+
+  /// No description provided for @presetDynamicMacrosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable dynamic macros'**
+  String get presetDynamicMacrosTitle;
+
+  /// No description provided for @presetDynamicMacrosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs SillyTavern setvar/getvar/random/lastUserMessage macros. The rendered prompt changes between turns.'**
+  String get presetDynamicMacrosHint;
+
+  /// No description provided for @presetTailPlacementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the preset at the end (cache first)'**
+  String get presetTailPlacementTitle;
+
+  /// No description provided for @presetTailPlacementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Appends the preset to the last user message. The system prompt and earlier history stay stable, so cached prefixes keep matching.'**
+  String get presetTailPlacementHint;
+
   /// No description provided for @presetImportButton.
   ///
   /// In en, this message translates to:

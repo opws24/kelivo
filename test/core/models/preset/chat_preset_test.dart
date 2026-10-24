@@ -63,9 +63,11 @@ void main() {
       sysprompt: const PresetSysprompt(name: 'Neutral', content: 'System'),
       reasoning: const PresetReasoning(
         name: 'DeepSeek',
-        prefix: ' thinking',
+        prefix: '<think>',
         separator: '\n',
       ),
+      dynamicMacros: true,
+      placement: PresetPlacement.tail,
       warnings: const ['dropped field'],
       unsupportedFields: const ['top_a'],
     );
@@ -89,7 +91,9 @@ void main() {
     expect(decoded.contextTemplate!.exampleSeparator, '***');
     expect(decoded.instructTemplate!.stopSequence, '<|im_end|>');
     expect(decoded.sysprompt!.content, 'System');
-    expect(decoded.reasoning!.prefix, ' thinking');
+    expect(decoded.reasoning!.prefix, '<think>');
+    expect(decoded.dynamicMacros, isTrue);
+    expect(decoded.placement, PresetPlacement.tail);
     expect(decoded.warnings, ['dropped field']);
     expect(decoded.unsupportedFields, ['top_a']);
   });

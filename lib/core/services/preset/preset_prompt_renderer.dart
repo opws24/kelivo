@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../models/preset/chat_preset.dart';
 import '../../models/preset/preset_message_keys.dart';
 import '../../models/preset/preset_prompt_block.dart';
@@ -42,6 +44,10 @@ class PresetRenderResult {
   });
 
   final List<Map<String, dynamic>> messages;
+
+  /// Whether the preset supplies the assistant/system prompt itself. In tail
+  /// placement the content is not actually leading, but the caller must still
+  /// avoid injecting a second system prompt.
   final bool hasLeadingSystem;
 }
 
@@ -51,6 +57,54 @@ class PresetPromptRenderer {
   static PresetRenderResult render(PresetRenderInput input) {
     final blocks = List<PresetPromptBlock>.of(input.preset.enabledPrompts)
       ..sort((a, b) => a.order.compareTo(b.order));
+    final macroContext = StMacroContext(
+      characterName: input.assistantName,
+      userName: input.userName,
+      description: input.characterDescription,
+      personality: input.characterPersonality,
+      scenario: input.characterScenario,
+      mesExamples: _withSeparator(
+        input.characterMesExample,
+        input.exampleSeparator,
+      ),
+      personaDescription: input.personaDescription,
+      system: (input.preset.sysprompt?.content.trim().isNotEmpty ?? false)
+          ? input.preset.sysprompt!.content
+          : input.systemPromptFallback,
+      modelId: input.modelId,
+    );
+
+    // Render every block in prompt order so setvar in one block is visible to
+    // getvar in a later one, exactly like SillyTavern's prompt manager. Each
+    // block is rendered once; random and variable macros must not re-roll when
+    // the same content is assembled or inserted at depth.
+    final variables = <String, String>{};
+    final rendered = <String, String>{};
+    final random = Random();
+    final lastUser = _lastContent(input.history, 'user');
+    final lastChar = _lastContent(input.history, 'assistant');
+    for (final block in blocks) {
+      final raw = _rawContent(block, input);
+      if (raw.trim().isEmpty) continue;
+      final text = StMacroRenderer.render(
+        raw,
+        macroContext,
+        variables: variables,
+        lastUserMessage: lastUser,
+        lastCharMessage: lastChar,
+        dynamic: input.preset.dynamicMacros,
+        random: random,
+      );
+      final transformed = input.transform(text);
+      if (transformed.trim().isNotEmpty) {
+        rendered[block.id] = transformed;
+      }
+    }
+
+    if (input.preset.placement == PresetPlacement.tail) {
+      return _renderTail(input, blocks, rendered);
+    }
+
     final historyOrder = blocks
         .where((block) => block.marker == PresetPromptMarker.chatHistory)
         .map((block) => block.order)
@@ -70,7 +124,7 @@ class PresetPromptRenderer {
       }
       if (block.marker == PresetPromptMarker.chatHistory) continue;
 
-      final content = _resolve(block, input).trim();
+      final content = (rendered[block.id] ?? '').trim();
       if (content.isEmpty) continue;
 
       final isSystem = block.role == PresetPromptRole.system;
@@ -99,7 +153,7 @@ class PresetPromptRenderer {
       return depth != 0 ? depth : a.injectionOrder.compareTo(b.injectionOrder);
     });
     for (final block in absolute) {
-      final content = _resolve(block, input).trim();
+      final content = (rendered[block.id] ?? '').trim();
       if (content.isEmpty) continue;
       final index = _depthInsertIndex(messages, block.injectionDepth);
       messages.insert(index, _message(block.role, content));
@@ -108,6 +162,62 @@ class PresetPromptRenderer {
     return PresetRenderResult(
       messages: messages,
       hasLeadingSystem: leading.isNotEmpty,
+    );
+  }
+
+  /// Cache-first placement: keep the conversation history untouched as the
+  /// stable prefix and append the preset to the last user message.
+  ///
+  /// Appending to the user message instead of adding trailing system messages
+  /// keeps the request valid for providers that hoist or reject system
+  /// messages mid-conversation (Anthropic, Gemini).
+  static PresetRenderResult _renderTail(
+    PresetRenderInput input,
+    List<PresetPromptBlock> blocks,
+    Map<String, String> rendered,
+  ) {
+    final parts = <String>[];
+    var handlesSystem = false;
+    for (final block in blocks) {
+      if (block.marker == PresetPromptMarker.chatHistory) continue;
+      final content = (rendered[block.id] ?? '').trim();
+      if (content.isEmpty) continue;
+      if (block.marker == PresetPromptMarker.main) handlesSystem = true;
+      parts.add(content);
+    }
+
+    final messages = List<Map<String, dynamic>>.of(input.history);
+    final suffix = parts.join('\n\n').trim();
+    if (suffix.isNotEmpty) {
+      final index = messages.lastIndexWhere(
+        (message) => (message['role'] ?? '').toString() == 'user',
+      );
+      if (index >= 0) {
+        final content = messages[index]['content'];
+        if (content is String) {
+          messages[index] = {
+            ...messages[index],
+            'content': content.isEmpty ? suffix : '$content\n\n$suffix',
+          };
+        } else if (content is List) {
+          messages[index] = {
+            ...messages[index],
+            'content': [
+              ...content,
+              {'type': 'text', 'text': '\n\n$suffix'},
+            ],
+          };
+        } else {
+          messages[index] = {...messages[index], 'content': suffix};
+        }
+      } else {
+        messages.add({'role': 'user', 'content': suffix});
+      }
+    }
+
+    return PresetRenderResult(
+      messages: messages,
+      hasLeadingSystem: handlesSystem,
     );
   }
 
@@ -124,46 +234,43 @@ class PresetPromptRenderer {
     _ => false,
   };
 
-  static String _resolve(PresetPromptBlock block, PresetRenderInput input) {
-    var raw = block.content;
-    if (raw.trim().isEmpty) {
-      raw = switch (block.marker) {
-        PresetPromptMarker.main =>
-          (input.preset.sysprompt?.content.trim().isNotEmpty ?? false)
-              ? input.preset.sysprompt!.content
-              : input.systemPromptFallback,
-        PresetPromptMarker.charDescription => input.characterDescription,
-        PresetPromptMarker.charPersonality => input.characterPersonality,
-        PresetPromptMarker.scenario => input.characterScenario,
-        PresetPromptMarker.personaDescription => input.personaDescription,
-        PresetPromptMarker.dialogueExamples => _withSeparator(
-          input.characterMesExample,
-          input.exampleSeparator,
-        ),
-        _ => '',
-      };
-    }
-    if (raw.trim().isEmpty) return '';
-    final rendered = StMacroRenderer.render(
-      raw,
-      StMacroContext(
-        characterName: input.assistantName,
-        userName: input.userName,
-        description: input.characterDescription,
-        personality: input.characterPersonality,
-        scenario: input.characterScenario,
-        mesExamples: _withSeparator(
-          input.characterMesExample,
-          input.exampleSeparator,
-        ),
-        personaDescription: input.personaDescription,
-        system: (input.preset.sysprompt?.content.trim().isNotEmpty ?? false)
+  static String _rawContent(PresetPromptBlock block, PresetRenderInput input) {
+    if (block.content.trim().isNotEmpty) return block.content;
+    return switch (block.marker) {
+      PresetPromptMarker.main =>
+        (input.preset.sysprompt?.content.trim().isNotEmpty ?? false)
             ? input.preset.sysprompt!.content
             : input.systemPromptFallback,
-        modelId: input.modelId,
+      PresetPromptMarker.charDescription => input.characterDescription,
+      PresetPromptMarker.charPersonality => input.characterPersonality,
+      PresetPromptMarker.scenario => input.characterScenario,
+      PresetPromptMarker.personaDescription => input.personaDescription,
+      PresetPromptMarker.dialogueExamples => _withSeparator(
+        input.characterMesExample,
+        input.exampleSeparator,
       ),
-    );
-    return input.transform(rendered);
+      _ => '',
+    };
+  }
+
+  /// Last message with [role], flattening multimodal text parts.
+  static String _lastContent(List<Map<String, dynamic>> history, String role) {
+    for (var index = history.length - 1; index >= 0; index--) {
+      final message = history[index];
+      if ((message['role'] ?? '').toString() != role) continue;
+      final content = message['content'];
+      if (content is String) return content;
+      if (content is List) {
+        final texts = <String>[];
+        for (final part in content) {
+          if (part is Map && part['text'] is String) {
+            texts.add(part['text'] as String);
+          }
+        }
+        if (texts.isNotEmpty) return texts.join('\n');
+      }
+    }
+    return '';
   }
 
   static String _withSeparator(String value, String separator) {

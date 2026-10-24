@@ -55,6 +55,8 @@ class PresetDetailPage extends StatelessWidget {
             children: [
               _OverviewCard(preset: preset, provider: provider),
               const SizedBox(height: 12),
+              _RuntimeCard(preset: preset, provider: provider),
+              const SizedBox(height: 12),
               _PromptsCard(preset: preset, provider: provider),
               if (hasTemplates) ...[
                 const SizedBox(height: 12),
@@ -214,6 +216,101 @@ class _OverviewCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RuntimeCard extends StatelessWidget {
+  const _RuntimeCard({required this.preset, required this.provider});
+
+  final ChatPreset preset;
+  final PresetProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SectionCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.presetRuntimeTitle,
+            style: TextStyle(fontSize: 15, fontWeight: AppFontWeights.semibold),
+          ),
+          const SizedBox(height: 10),
+          _RuntimeToggleRow(
+            title: l10n.presetDynamicMacrosTitle,
+            hint: l10n.presetDynamicMacrosHint,
+            value: preset.dynamicMacros,
+            onChanged: (value) =>
+                _update(context, preset.copyWith(dynamicMacros: value)),
+          ),
+          const SizedBox(height: 12),
+          _RuntimeToggleRow(
+            title: l10n.presetTailPlacementTitle,
+            hint: l10n.presetTailPlacementHint,
+            value: preset.placement == PresetPlacement.tail,
+            onChanged: (value) => _update(
+              context,
+              preset.copyWith(
+                placement: value
+                    ? PresetPlacement.tail
+                    : PresetPlacement.normal,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _update(BuildContext context, ChatPreset next) async {
+    await provider.update(next);
+    if (!context.mounted) return;
+    showAppSnackBar(
+      context,
+      message: AppLocalizations.of(context)!.presetChangedCacheHint,
+      type: NotificationType.info,
+    );
+  }
+}
+
+class _RuntimeToggleRow extends StatelessWidget {
+  const _RuntimeToggleRow({
+    required this.title,
+    required this.hint,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 14)),
+              const SizedBox(height: 2),
+              Text(
+                hint,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        IosSwitch(value: value, onChanged: onChanged),
+      ],
     );
   }
 }

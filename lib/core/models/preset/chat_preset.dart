@@ -31,6 +31,23 @@ enum PresetImportFormat {
   unknown,
 }
 
+/// Where the rendered preset is placed relative to the chat history.
+///
+/// [tail] keeps the conversation prefix stable when the preset contains
+/// dynamic macros: the changing text sits after the history instead of at the
+/// very beginning, so cached prefixes still match.
+enum PresetPlacement { normal, tail }
+
+extension PresetPlacementJson on PresetPlacement {
+  static PresetPlacement fromJson(dynamic value) {
+    return (value ?? '').toString() == 'tail'
+        ? PresetPlacement.tail
+        : PresetPlacement.normal;
+  }
+
+  String get json => name;
+}
+
 extension PresetImportFormatJson on PresetImportFormat {
   static PresetImportFormat fromJson(dynamic value) {
     final raw = (value ?? '').toString();
@@ -59,6 +76,8 @@ class ChatPreset {
     this.instructTemplate,
     this.sysprompt,
     this.reasoning,
+    this.dynamicMacros = false,
+    this.placement = PresetPlacement.normal,
     this.raw,
     this.warnings = const <String>[],
     this.unsupportedFields = const <String>[],
@@ -80,6 +99,8 @@ class ChatPreset {
   final PresetInstructTemplate? instructTemplate;
   final PresetSysprompt? sysprompt;
   final PresetReasoning? reasoning;
+  final bool dynamicMacros;
+  final PresetPlacement placement;
   final Map<String, dynamic>? raw;
   final List<String> warnings;
   final List<String> unsupportedFields;
@@ -113,6 +134,8 @@ class ChatPreset {
     PresetInstructTemplate? instructTemplate,
     PresetSysprompt? sysprompt,
     PresetReasoning? reasoning,
+    bool? dynamicMacros,
+    PresetPlacement? placement,
     Map<String, dynamic>? raw,
     List<String>? warnings,
     List<String>? unsupportedFields,
@@ -132,6 +155,8 @@ class ChatPreset {
       instructTemplate: instructTemplate ?? this.instructTemplate,
       sysprompt: sysprompt ?? this.sysprompt,
       reasoning: reasoning ?? this.reasoning,
+      dynamicMacros: dynamicMacros ?? this.dynamicMacros,
+      placement: placement ?? this.placement,
       raw: raw ?? this.raw,
       warnings: warnings ?? this.warnings,
       unsupportedFields: unsupportedFields ?? this.unsupportedFields,
@@ -154,6 +179,8 @@ class ChatPreset {
       'instructTemplate': instructTemplate!.toJson(),
     if (sysprompt != null) 'sysprompt': sysprompt!.toJson(),
     if (reasoning != null) 'reasoning': reasoning!.toJson(),
+    'dynamicMacros': dynamicMacros,
+    'placement': placement.json,
     if (raw != null) 'raw': raw,
     'warnings': warnings,
     'unsupportedFields': unsupportedFields,
@@ -210,6 +237,8 @@ class ChatPreset {
               (json['reasoning'] as Map).cast<String, dynamic>(),
             )
           : null,
+      dynamicMacros: json['dynamicMacros'] as bool? ?? false,
+      placement: PresetPlacementJson.fromJson(json['placement']),
       raw: (json['raw'] as Map?)?.cast<String, dynamic>(),
       warnings:
           (json['warnings'] as List?)

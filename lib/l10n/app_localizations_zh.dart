@@ -10869,6 +10869,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get presetRoleAssistant => '助手';
 
   @override
+  String get presetRuntimeTitle => '运行方式';
+
+  @override
+  String get presetDynamicMacrosTitle => '启用动态宏';
+
+  @override
+  String get presetDynamicMacrosHint =>
+      '执行酒馆的 setvar/getvar/random/lastUserMessage 等宏；内容会每轮变化。';
+
+  @override
+  String get presetTailPlacementTitle => '预设放到末尾（缓存优先）';
+
+  @override
+  String get presetTailPlacementHint =>
+      '把预设内容追加到最后一条用户消息；系统提示和前面的历史保持稳定，更容易命中缓存。';
+
+  @override
   String get presetImportButton => '导入预设';
 
   @override
@@ -21784,6 +21801,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get presetRoleAssistant => '助手';
+
+  @override
+  String get presetRuntimeTitle => '运行方式';
+
+  @override
+  String get presetDynamicMacrosTitle => '启用动态宏';
+
+  @override
+  String get presetDynamicMacrosHint =>
+      '执行酒馆的 setvar/getvar/random/lastUserMessage 等宏；内容会每轮变化。';
+
+  @override
+  String get presetTailPlacementTitle => '预设放到末尾（缓存优先）';
+
+  @override
+  String get presetTailPlacementHint =>
+      '把预设内容追加到最后一条用户消息；系统提示和前面的历史保持稳定，更容易命中缓存。';
 
   @override
   String get presetImportButton => '导入预设';
@@ -32780,6 +32814,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get presetRoleAssistant => '助手';
+
+  @override
+  String get presetRuntimeTitle => '執行方式';
+
+  @override
+  String get presetDynamicMacrosTitle => '啟用動態巨集';
+
+  @override
+  String get presetDynamicMacrosHint =>
+      '執行酒館的 setvar/getvar/random/lastUserMessage 等巨集；內容會每輪變化。';
+
+  @override
+  String get presetTailPlacementTitle => '預設放到末尾（快取優先）';
+
+  @override
+  String get presetTailPlacementHint =>
+      '把預設內容追加到最後一條使用者訊息；系統提示和前面的歷史保持穩定，更容易命中快取。';
 
   @override
   String get presetImportButton => '匯入預設';

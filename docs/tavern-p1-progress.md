@@ -78,7 +78,7 @@ lib/core/tavern/
 - 全屏页复用同一 controller；退出时 `reloadWebView()` 让主面板重新挂 bridge。
 - 设置入口：**设置 → 酒馆前端**（面板隐藏时也能进入）。
 - 首次启用有安全警告（任意 JS、可读当前对话、可联网）。
-- 设置页：总开关、MVU 开关、变量查看、清空当前聊天变量、运行日志、缓存提示。
+- 设置页：总开关、MVU 开关、面板高度、变量查看、清空当前聊天变量、运行日志、缓存提示。
 - l10n：`app_en/zh/zh_Hans/zh_Hant.arb` 已加键并跑过 `flutter gen-l10n`。
 
 ### 1.6 WebView 运行时
@@ -99,7 +99,7 @@ lib/core/tavern/
 
 - 新增：`test/core/tavern/` 下变量路径、快照、卡提取、楼层映射、MVU parser、MVU service、HTML builder；`st_macro_renderer_variable_test.dart`；`message_builder_worldbook_macro_test.dart`。
 - 最近通过：
-  - `flutter test test/core/tavern` → **30 passed**
+  - `flutter test test/core/tavern` → **31 passed**
   - `flutter test test/core/services/sillytavern test/features/home/services/message_builder_worldbook_macro_test.dart` → **35 passed**
 - 针对 `lib/core/tavern lib/features/tavern lib/features/home lib/main.dart` 的 `dart analyze --fatal-infos`：**No issues found**。
 - sherpa 移除后的 ASR/备份相关测试：**41 passed**

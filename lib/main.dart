@@ -73,8 +73,10 @@ import 'core/database/startup_failure_report.dart';
 import 'core/services/backup/backup_activity.dart';
 import 'core/services/backup/local_snapshot_schedule.dart';
 import 'core/services/chat/chat_service.dart';
+import 'core/tavern/providers/tavern_panel_controller.dart';
 import 'core/tavern/services/tavern_mvu_service.dart';
 import 'core/tavern/services/tavern_variable_store.dart';
+import 'core/tavern/tavern_settings.dart';
 import 'core/services/app_exit_flush.dart';
 import 'core/services/backup/restore_archive_pruner.dart';
 import 'core/services/backup/restore_business_lease.dart';
@@ -762,6 +764,21 @@ class MyApp extends StatelessWidget {
           create: (ctx) => PresetProvider(
             store: ctx.read<ExtensionEntityStore>(),
             preferences: businessPreferences,
+          ),
+        ),
+        Provider<TavernSettings>(
+          create: (_) => TavernSettings(businessPreferences),
+        ),
+        ChangeNotifierProvider<TavernPanelController>(
+          create: (ctx) => TavernPanelController(
+            chatService: ctx.read<ChatService>(),
+            store: ctx.read<TavernVariableStore>(),
+            mvu: ctx.read<TavernMvuService>(),
+            worldBooks: ctx.read<WorldBookProvider>(),
+            assistants: ctx.read<AssistantProvider>(),
+            presets: ctx.read<PresetProvider>(),
+            users: ctx.read<UserProvider>(),
+            settings: ctx.read<TavernSettings>(),
           ),
         ),
         ChangeNotifierProvider(

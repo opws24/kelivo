@@ -11010,6 +11010,84 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
+
+  @override
+  String get tavernPanelTitle => '酒馆前端';
+
+  @override
+  String get tavernPanelRefresh => '刷新';
+
+  @override
+  String get tavernPanelFullscreen => '全屏';
+
+  @override
+  String get tavernPanelCollapse => '收起';
+
+  @override
+  String get tavernPanelExpand => '展开';
+
+  @override
+  String get tavernVariablesTitle => '变量';
+
+  @override
+  String get tavernVariablesEmpty => '这个聊天还没有变量';
+
+  @override
+  String get tavernVariablesViewHint => '查看全局、角色、聊天和消息作用域的变量。';
+
+  @override
+  String get tavernPanelSettings => '前端设置';
+
+  @override
+  String get tavernSettingsTitle => '酒馆前端';
+
+  @override
+  String get tavernSettingsEnabled => '启用前端卡';
+
+  @override
+  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手消息里的 HTML 卡。';
+
+  @override
+  String get tavernSettingsMvu => '变量更新（MVU）';
+
+  @override
+  String get tavernSettingsMvuHint =>
+      '解析 [InitVar] 与 <UpdateVariable> 指令，按楼层保存状态。';
+
+  @override
+  String get tavernSettingsCacheTitle => '提示词缓存';
+
+  @override
+  String get tavernSettingsCacheHint =>
+      '变量宏每轮都会变化。把动态世界书条目放在 bottom/at-depth，预设块放在 tail，可保持前缀缓存稳定。';
+
+  @override
+  String get tavernSettingsClearVariables => '清空聊天变量';
+
+  @override
+  String get tavernSettingsClearConfirm => '要删除这个对话的聊天级和消息级变量吗？';
+
+  @override
+  String get tavernSettingsClearDone => '聊天变量已清空';
+
+  @override
+  String get tavernSettingsLogs => '运行日志';
+
+  @override
+  String get tavernSettingsLogsEmpty => '暂无日志';
+
+  @override
+  String get tavernFirstRunTitle => '启用前端卡？';
+
+  @override
+  String get tavernFirstRunMessage =>
+      '前端卡会在 WebView 中运行任意 JavaScript，可读取当前对话并访问网络。只启用你信任的卡。';
+
+  @override
+  String get tavernFirstRunConfirm => '启用';
+
+  @override
+  String get settingsPageTavernFrontend => '酒馆前端';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -21944,6 +22022,84 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
+
+  @override
+  String get tavernPanelTitle => '酒馆前端';
+
+  @override
+  String get tavernPanelRefresh => '刷新';
+
+  @override
+  String get tavernPanelFullscreen => '全屏';
+
+  @override
+  String get tavernPanelCollapse => '收起';
+
+  @override
+  String get tavernPanelExpand => '展开';
+
+  @override
+  String get tavernVariablesTitle => '变量';
+
+  @override
+  String get tavernVariablesEmpty => '这个聊天还没有变量';
+
+  @override
+  String get tavernVariablesViewHint => '查看全局、角色、聊天和消息作用域的变量。';
+
+  @override
+  String get tavernPanelSettings => '前端设置';
+
+  @override
+  String get tavernSettingsTitle => '酒馆前端';
+
+  @override
+  String get tavernSettingsEnabled => '启用前端卡';
+
+  @override
+  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手消息里的 HTML 卡。';
+
+  @override
+  String get tavernSettingsMvu => '变量更新（MVU）';
+
+  @override
+  String get tavernSettingsMvuHint =>
+      '解析 [InitVar] 与 <UpdateVariable> 指令，按楼层保存状态。';
+
+  @override
+  String get tavernSettingsCacheTitle => '提示词缓存';
+
+  @override
+  String get tavernSettingsCacheHint =>
+      '变量宏每轮都会变化。把动态世界书条目放在 bottom/at-depth，预设块放在 tail，可保持前缀缓存稳定。';
+
+  @override
+  String get tavernSettingsClearVariables => '清空聊天变量';
+
+  @override
+  String get tavernSettingsClearConfirm => '要删除这个对话的聊天级和消息级变量吗？';
+
+  @override
+  String get tavernSettingsClearDone => '聊天变量已清空';
+
+  @override
+  String get tavernSettingsLogs => '运行日志';
+
+  @override
+  String get tavernSettingsLogsEmpty => '暂无日志';
+
+  @override
+  String get tavernFirstRunTitle => '启用前端卡？';
+
+  @override
+  String get tavernFirstRunMessage =>
+      '前端卡会在 WebView 中运行任意 JavaScript，可读取当前对话并访问网络。只启用你信任的卡。';
+
+  @override
+  String get tavernFirstRunConfirm => '启用';
+
+  @override
+  String get settingsPageTavernFrontend => '酒馆前端';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -32957,4 +33113,82 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get personaImportAvatarHint => '人設頭像不會自動匯入，請在檔案裡設定。';
+
+  @override
+  String get tavernPanelTitle => '酒館前端';
+
+  @override
+  String get tavernPanelRefresh => '重新整理';
+
+  @override
+  String get tavernPanelFullscreen => '全螢幕';
+
+  @override
+  String get tavernPanelCollapse => '收合';
+
+  @override
+  String get tavernPanelExpand => '展開';
+
+  @override
+  String get tavernVariablesTitle => '變數';
+
+  @override
+  String get tavernVariablesEmpty => '這個聊天還沒有變數';
+
+  @override
+  String get tavernVariablesViewHint => '檢視全域、角色、聊天和訊息作用域的變數。';
+
+  @override
+  String get tavernPanelSettings => '前端設定';
+
+  @override
+  String get tavernSettingsTitle => '酒館前端';
+
+  @override
+  String get tavernSettingsEnabled => '啟用前端卡';
+
+  @override
+  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手訊息裡的 HTML 卡。';
+
+  @override
+  String get tavernSettingsMvu => '變數更新（MVU）';
+
+  @override
+  String get tavernSettingsMvuHint =>
+      '解析 [InitVar] 與 <UpdateVariable> 指令，按樓層儲存狀態。';
+
+  @override
+  String get tavernSettingsCacheTitle => '提示詞快取';
+
+  @override
+  String get tavernSettingsCacheHint =>
+      '變數巨集每輪都會變化。把動態世界書條目放在 bottom/at-depth，預設塊放在 tail，可保持前綴快取穩定。';
+
+  @override
+  String get tavernSettingsClearVariables => '清空聊天變數';
+
+  @override
+  String get tavernSettingsClearConfirm => '要刪除這個對話的聊天級和訊息級變數嗎？';
+
+  @override
+  String get tavernSettingsClearDone => '聊天變數已清空';
+
+  @override
+  String get tavernSettingsLogs => '執行日誌';
+
+  @override
+  String get tavernSettingsLogsEmpty => '暫無日誌';
+
+  @override
+  String get tavernFirstRunTitle => '啟用前端卡？';
+
+  @override
+  String get tavernFirstRunMessage =>
+      '前端卡會在 WebView 中執行任意 JavaScript，可讀取目前對話並存取網路。只啟用你信任的卡。';
+
+  @override
+  String get tavernFirstRunConfirm => '啟用';
+
+  @override
+  String get settingsPageTavernFrontend => '酒館前端';
 }

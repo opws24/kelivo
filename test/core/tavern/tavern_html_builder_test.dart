@@ -1,0 +1,65 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:Kelivo/core/tavern/models/tavern_card.dart';
+import 'package:Kelivo/core/tavern/services/tavern_html_builder.dart';
+
+void main() {
+  const card = TavernCard(
+    messageId: 'm1',
+    floorIndex: 0,
+    html:
+        '<!DOCTYPE html><html><head><title>Status</title></head>'
+        '<body><div id="app"></div></body></html>',
+    title: 'Status',
+    blockIndex: 0,
+    language: 'html',
+  );
+
+  test('injects state, libraries and shim before card scripts', () {
+    final html = TavernHtmlBuilder.build(
+      card: card,
+      state: const {
+        'userName': 'Bob',
+        'variables': {
+          'message': {'hp': 10},
+        },
+      },
+      shim: 'window.__shimLoaded = true;',
+      libraries: const {
+        'jquery.min.js': 'window.jQuery = {};',
+        'vue.global.prod.js': 'window.Vue = {};',
+      },
+    );
+
+    final stateIndex = html.indexOf('window.__TH_STATE__');
+    final jqueryIndex = html.indexOf('data-kelivo-lib="jquery.min.js"');
+    final vueIndex = html.indexOf('data-kelivo-lib="vue.global.prod.js"');
+    final shimIndex = html.indexOf('window.__shimLoaded');
+    final titleIndex = html.indexOf('<title>Status</title>');
+
+    expect(stateIndex, greaterThan(html.indexOf('<head>')));
+    expect(jqueryIndex, greaterThan(stateIndex));
+    expect(vueIndex, greaterThan(jqueryIndex));
+    expect(shimIndex, greaterThan(vueIndex));
+    expect(titleIndex, greaterThan(shimIndex));
+  });
+
+  test('wraps a fragment without a head', () {
+    final html = TavernHtmlBuilder.build(
+      card: const TavernCard(
+        messageId: 'm2',
+        floorIndex: 1,
+        html: '<html><body><p>hi</p></body></html>',
+        title: 'x',
+        blockIndex: 0,
+        language: 'html',
+      ),
+      state: const {'userName': 'Bob'},
+      shim: '',
+      libraries: const {},
+    );
+    expect(html, contains('<head>'));
+    expect(html, contains('window.__TH_STATE__'));
+    expect(html, contains('<p>hi</p>'));
+  });
+}

@@ -19,7 +19,9 @@ import '../../../core/services/memory/memory_trace.dart';
 import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/tavern/models/tavern_context.dart';
 import '../../../core/tavern/services/tavern_event_bus.dart';
+import '../../../core/tavern/services/tavern_init_var_sources.dart';
 import '../../../core/tavern/services/tavern_mvu_service.dart';
+import '../../../core/tavern/tavern_settings.dart';
 import '../../../utils/utf16_safe_cut.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../chat/widgets/chat_message_widget.dart' show ToolUIPart;
@@ -378,10 +380,22 @@ class HomeViewModel extends ChangeNotifier {
     } catch (_) {
       return;
     }
+    TavernSettings? tavernSettings;
+    try {
+      tavernSettings = _contextProvider.read<TavernSettings>();
+    } catch (_) {}
+    if (tavernSettings != null &&
+        (!tavernSettings.enabled || !tavernSettings.mvuEnabled)) {
+      return;
+    }
     try {
       final context = _tavernContextFor(message);
       if (context == null) return;
-      final initVarSources = await _tavernInitVarSources(context.assistantId);
+      final worldBooks = _contextProvider.read<WorldBookProvider>();
+      final initVarSources = await collectTavernInitVarSources(
+        worldBooks,
+        context.assistantId.isEmpty ? null : context.assistantId,
+      );
       await mvu.ensureInitialized(context, initVarSources: initVarSources);
       await mvu.applyToMessage(context, message);
     } catch (e, st) {
@@ -426,30 +440,6 @@ class HomeViewModel extends ChangeNotifier {
       assistantId: assistantId,
       presetId: presetId,
     );
-  }
-
-  /// Active worldbook entries named `[InitVar]`, in book/entry order.
-  Future<List<String>> _tavernInitVarSources(String assistantId) async {
-    try {
-      final provider = _contextProvider.read<WorldBookProvider>();
-      await provider.initialize();
-      final activeIds = provider
-          .activeBookIdsFor(assistantId.isEmpty ? null : assistantId)
-          .toSet();
-      final sources = <String>[];
-      for (final book in provider.books) {
-        if (!book.enabled || !activeIds.contains(book.id)) continue;
-        for (final entry in book.entries) {
-          if (!entry.enabled) continue;
-          if (entry.name.toLowerCase().contains('[initvar]')) {
-            sources.add(entry.content);
-          }
-        }
-      }
-      return sources;
-    } catch (_) {
-      return const <String>[];
-    }
   }
 
   /// Schedule background memory organize after a successful finalize (§12.1).

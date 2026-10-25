@@ -20696,6 +20696,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'人设头像不会自动导入，请在档案里设置。'**
   String get personaImportAvatarHint;
+
+  /// No description provided for @tavernPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tavern frontend'**
+  String get tavernPanelTitle;
+
+  /// No description provided for @tavernPanelRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get tavernPanelRefresh;
+
+  /// No description provided for @tavernPanelFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get tavernPanelFullscreen;
+
+  /// No description provided for @tavernPanelCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get tavernPanelCollapse;
+
+  /// No description provided for @tavernPanelExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get tavernPanelExpand;
+
+  /// No description provided for @tavernVariablesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Variables'**
+  String get tavernVariablesTitle;
+
+  /// No description provided for @tavernVariablesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No variables in this chat'**
+  String get tavernVariablesEmpty;
+
+  /// No description provided for @tavernVariablesViewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect global, character, chat and message scopes.'**
+  String get tavernVariablesViewHint;
+
+  /// No description provided for @tavernPanelSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Frontend settings'**
+  String get tavernPanelSettings;
+
+  /// No description provided for @tavernSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tavern frontend'**
+  String get tavernSettingsTitle;
+
+  /// No description provided for @tavernSettingsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable frontend cards'**
+  String get tavernSettingsEnabled;
+
+  /// No description provided for @tavernSettingsEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Render HTML cards from assistant messages in a sandboxed WebView.'**
+  String get tavernSettingsEnabledHint;
+
+  /// No description provided for @tavernSettingsMvu.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable updates (MVU)'**
+  String get tavernSettingsMvu;
+
+  /// No description provided for @tavernSettingsMvuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse [InitVar] and <UpdateVariable> commands into per-message state.'**
+  String get tavernSettingsMvuHint;
+
+  /// No description provided for @tavernSettingsCacheTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt cache'**
+  String get tavernSettingsCacheTitle;
+
+  /// No description provided for @tavernSettingsCacheHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable macros change every turn. Place dynamic worldbook entries at bottom/at-depth and preset blocks at the tail to keep the prefix cache stable.'**
+  String get tavernSettingsCacheHint;
+
+  /// No description provided for @tavernSettingsClearVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat variables'**
+  String get tavernSettingsClearVariables;
+
+  /// No description provided for @tavernSettingsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove chat-scoped and per-message variables for this conversation?'**
+  String get tavernSettingsClearConfirm;
+
+  /// No description provided for @tavernSettingsClearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat variables cleared'**
+  String get tavernSettingsClearDone;
+
+  /// No description provided for @tavernSettingsLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime log'**
+  String get tavernSettingsLogs;
+
+  /// No description provided for @tavernSettingsLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No log entries'**
+  String get tavernSettingsLogsEmpty;
+
+  /// No description provided for @tavernFirstRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable frontend cards?'**
+  String get tavernFirstRunTitle;
+
+  /// No description provided for @tavernFirstRunMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards run arbitrary JavaScript in a WebView. They can read this conversation and access the network. Only enable cards you trust.'**
+  String get tavernFirstRunMessage;
+
+  /// No description provided for @tavernFirstRunConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get tavernFirstRunConfirm;
+
+  /// No description provided for @settingsPageTavernFrontend.
+  ///
+  /// In en, this message translates to:
+  /// **'Tavern frontend'**
+  String get settingsPageTavernFrontend;
 }
 
 class _AppLocalizationsDelegate

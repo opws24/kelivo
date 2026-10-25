@@ -62,6 +62,8 @@ import '../widgets/learning_prompt_sheet.dart';
 import '../widgets/scroll_nav_buttons.dart';
 import '../widgets/message_list_view.dart';
 import '../widgets/chat_input_section.dart';
+import '../../../core/tavern/providers/tavern_panel_controller.dart';
+import '../../tavern/widgets/tavern_panel.dart';
 import '../widgets/chat_input_overlay_layout.dart';
 import '../widgets/chat_selection_app_bar.dart';
 import '../widgets/chat_selection_delete_bar.dart';
@@ -1065,7 +1067,8 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildMobileBody(BuildContext context, ColorScheme cs) {
-    final bottomContentPadding = _controller.inputBarHeight + 16;
+    final bottomContentPadding =
+        _controller.inputBarHeight + 16 + _tavernReservedHeight(context);
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
 
@@ -1260,7 +1263,8 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildTabletBody(BuildContext context, ColorScheme cs) {
-    final bottomContentPadding = _controller.inputBarHeight + 16;
+    final bottomContentPadding =
+        _controller.inputBarHeight + 16 + _tavernReservedHeight(context);
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
 
@@ -1464,6 +1468,22 @@ class _HomePageState extends State<HomePage>
     );
   }
 
+  double _tavernReservedHeight(BuildContext context) {
+    try {
+      return context.watch<TavernPanelController>().reservedHeight;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Widget _buildTavernPanel(BuildContext context) {
+    try {
+      return TavernPanel(controller: context.watch<TavernPanelController>());
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+  }
+
   Widget _buildChatInputBar(BuildContext context, {required bool isTablet}) {
     final conversation = _controller.currentConversation;
     final settings = context.watch<SettingsProvider>();
@@ -1472,7 +1492,7 @@ class _HomePageState extends State<HomePage>
       conversation: conversation,
       assistant: context.watch<AssistantProvider>().currentAssistant,
     );
-    return ChatInputSection(
+    final input = ChatInputSection(
       inputBarKey: _inputBarKey,
       chatModelProviderKey: chatModel.providerKey,
       chatModelId: chatModel.modelId,
@@ -1620,6 +1640,10 @@ class _HomePageState extends State<HomePage>
       onCompressContext: _handleDesktopCompressContext,
       onSetContextFloor: _showContextFloorDialog,
       backgroundImageActive: _assistantBackgroundActive(context),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [_buildTavernPanel(context), input],
     );
   }
 

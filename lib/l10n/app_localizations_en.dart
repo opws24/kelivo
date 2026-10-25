@@ -11495,4 +11495,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personaImportAvatarHint => '人设头像不会自动导入，请在档案里设置。';
+
+  @override
+  String get tavernPanelTitle => 'Tavern frontend';
+
+  @override
+  String get tavernPanelRefresh => 'Refresh';
+
+  @override
+  String get tavernPanelFullscreen => 'Fullscreen';
+
+  @override
+  String get tavernPanelCollapse => 'Collapse';
+
+  @override
+  String get tavernPanelExpand => 'Expand';
+
+  @override
+  String get tavernVariablesTitle => 'Variables';
+
+  @override
+  String get tavernVariablesEmpty => 'No variables in this chat';
+
+  @override
+  String get tavernVariablesViewHint =>
+      'Inspect global, character, chat and message scopes.';
+
+  @override
+  String get tavernPanelSettings => 'Frontend settings';
+
+  @override
+  String get tavernSettingsTitle => 'Tavern frontend';
+
+  @override
+  String get tavernSettingsEnabled => 'Enable frontend cards';
+
+  @override
+  String get tavernSettingsEnabledHint =>
+      'Render HTML cards from assistant messages in a sandboxed WebView.';
+
+  @override
+  String get tavernSettingsMvu => 'Variable updates (MVU)';
+
+  @override
+  String get tavernSettingsMvuHint =>
+      'Parse [InitVar] and <UpdateVariable> commands into per-message state.';
+
+  @override
+  String get tavernSettingsCacheTitle => 'Prompt cache';
+
+  @override
+  String get tavernSettingsCacheHint =>
+      'Variable macros change every turn. Place dynamic worldbook entries at bottom/at-depth and preset blocks at the tail to keep the prefix cache stable.';
+
+  @override
+  String get tavernSettingsClearVariables => 'Clear chat variables';
+
+  @override
+  String get tavernSettingsClearConfirm =>
+      'Remove chat-scoped and per-message variables for this conversation?';
+
+  @override
+  String get tavernSettingsClearDone => 'Chat variables cleared';
+
+  @override
+  String get tavernSettingsLogs => 'Runtime log';
+
+  @override
+  String get tavernSettingsLogsEmpty => 'No log entries';
+
+  @override
+  String get tavernFirstRunTitle => 'Enable frontend cards?';
+
+  @override
+  String get tavernFirstRunMessage =>
+      'Cards run arbitrary JavaScript in a WebView. They can read this conversation and access the network. Only enable cards you trust.';
+
+  @override
+  String get tavernFirstRunConfirm => 'Enable';
+
+  @override
+  String get settingsPageTavernFrontend => 'Tavern frontend';
 }

@@ -22,6 +22,8 @@ import '../../quick_phrase/pages/quick_phrases_page.dart';
 import '../../instruction_injection/pages/instruction_injection_page.dart';
 import '../../preset/pages/presets_page.dart';
 import '../../world_book/pages/world_book_page.dart';
+import '../../tavern/pages/tavern_settings_page.dart';
+import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../shared/widgets/section_card.dart';
 import 'network_proxy_page.dart';
 import 'storage_space_page.dart';
@@ -287,6 +289,26 @@ class SettingsPage extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const WorldBookPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Sparkles,
+                label: l10n.settingsPageTavernFrontend,
+                onTap: () {
+                  TavernPanelController? controller;
+                  try {
+                    controller = context.read<TavernPanelController>();
+                  } catch (_) {
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          TavernSettingsPage(controller: controller!),
+                    ),
                   );
                 },
               ),

@@ -1,0 +1,162 @@
+import 'dart:convert';
+
+import '../models/tavern_variable_scope.dart';
+
+typedef TavernJsExecutor = Future<void> Function(String script);
+
+/// Parsed JavaScript channel message.
+class TavernBridgeRequest {
+  const TavernBridgeRequest({
+    required this.id,
+    required this.method,
+    required this.args,
+  });
+
+  final int id;
+  final String method;
+  final List<dynamic> args;
+}
+
+/// JS → Dart half of the card bridge.
+///
+/// Every request is answered through `window.__thResolve(id, result, error)`.
+/// Read-only helpers run in `shim.js`; only state writes and host actions reach
+/// this class.
+class TavernBridge {
+  TavernBridge({
+    required this.execute,
+    required this.replaceVariables,
+    required this.setChatMessages,
+    required this.createChatMessages,
+    required this.deleteChatMessages,
+    required this.triggerSlash,
+    required this.injectPrompts,
+    required this.uninjectPrompts,
+    required this.replaceMvuData,
+    required this.parseMvuMessage,
+    required this.log,
+  });
+
+  final TavernJsExecutor execute;
+  final Future<void> Function(
+    TavernVariableScope scope,
+    Map<String, dynamic> value,
+    String? messageId,
+  )
+  replaceVariables;
+  final Future<void> Function(List<dynamic> messages) setChatMessages;
+  final Future<void> Function(List<dynamic> messages) createChatMessages;
+  final Future<void> Function(List<dynamic> ids) deleteChatMessages;
+  final Future<String> Function(String command) triggerSlash;
+  final Future<void> Function(List<dynamic> prompts) injectPrompts;
+  final Future<void> Function(List<dynamic> ids) uninjectPrompts;
+  final Future<void> Function(Map<String, dynamic> data, String? messageId)
+  replaceMvuData;
+  final Future<Map<String, dynamic>?> Function(
+    String message,
+    Map<String, dynamic>? oldData,
+  )
+  parseMvuMessage;
+  final void Function(String message) log;
+
+  /// Handles one raw JavaScript channel payload.
+  Future<void> handleMessage(String raw) async {
+    TavernBridgeRequest request;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      request = TavernBridgeRequest(
+        id: (decoded['id'] as num).toInt(),
+        method: (decoded['method'] ?? '').toString(),
+        args: decoded['args'] is List ? decoded['args'] as List : const [],
+      );
+    } catch (e) {
+      log('[bridge] invalid payload: $e');
+      return;
+    }
+
+    Object? result;
+    String? error;
+    try {
+      result = await _dispatch(request.method, request.args);
+    } catch (e) {
+      error = e.toString();
+    }
+    await execute(
+      'window.__thResolve(${request.id}, ${jsonEncode(result)}, '
+      '${jsonEncode(error)});',
+    );
+  }
+
+  Future<Object?> _dispatch(String method, List<dynamic> args) async {
+    switch (method) {
+      case 'variables.replace':
+        final value = _map(args, 0);
+        final options = _map(args, 1);
+        await replaceVariables(_scope(options), value, _messageId(options));
+        return null;
+      case 'chat.setMessages':
+        await setChatMessages(args.isEmpty ? const [] : args[0] as List);
+        return null;
+      case 'chat.createMessages':
+        await createChatMessages(args.isEmpty ? const [] : args[0] as List);
+        return null;
+      case 'chat.deleteMessages':
+        await deleteChatMessages(args.isEmpty ? const [] : args[0] as List);
+        return null;
+      case 'slash.trigger':
+        return triggerSlash(args.isEmpty ? '' : args[0].toString());
+      case 'prompts.inject':
+        await injectPrompts(args.isEmpty ? const [] : args[0] as List);
+        return null;
+      case 'prompts.uninject':
+        await uninjectPrompts(args.isEmpty ? const [] : args[0] as List);
+        return null;
+      case 'mvu.replace':
+        await replaceMvuData(_map(args, 0), _messageId(_map(args, 1)));
+        return null;
+      case 'mvu.parse':
+        return parseMvuMessage(
+          args.isEmpty ? '' : args[0].toString(),
+          args.length > 1 ? _nullableMap(args[1]) : null,
+        );
+      default:
+        throw UnsupportedError('unknown bridge method: $method');
+    }
+  }
+
+  Future<void> emit(String event, Object? data) {
+    return execute(
+      'window.__thEmit(${jsonEncode(event)}, ${jsonEncode(data)});',
+    );
+  }
+
+  Future<void> updateState(Map<String, dynamic> state) {
+    return execute('window.__thUpdateState(${jsonEncode(state)});');
+  }
+
+  static Map<String, dynamic> _map(List<dynamic> args, int index) {
+    if (index >= args.length) return <String, dynamic>{};
+    return _nullableMap(args[index]) ?? <String, dynamic>{};
+  }
+
+  static Map<String, dynamic>? _nullableMap(Object? value) {
+    if (value is! Map) return null;
+    return value.map((key, item) => MapEntry(key.toString(), item));
+  }
+
+  static TavernVariableScope _scope(Map<String, dynamic> options) {
+    return switch ((options['type'] ?? 'message').toString()) {
+      'global' => TavernVariableScope.global,
+      'character' => TavernVariableScope.character,
+      'chat' => TavernVariableScope.chat,
+      'preset' => TavernVariableScope.preset,
+      _ => TavernVariableScope.message,
+    };
+  }
+
+  static String? _messageId(Map<String, dynamic> options) {
+    final raw = options['message_id'];
+    return raw?.toString();
+  }
+}

@@ -74,6 +74,17 @@ _.move('旧.名字', '新.名字');
     expect((result.variables['stat_data'] as Map)['世界']['时间'], '晚上');
   });
 
+  test('does not scan JavaScript inside a frontend card', () {
+    final result = TavernMvuParser.apply(
+      '```html\n<html><body><script>_.set(\'金币\', 999);</script></body></html>\n```',
+      {
+        'stat_data': {'金币': 10},
+      },
+    );
+    expect(result.changed, isFalse);
+    expect((result.variables['stat_data'] as Map)['金币'], 10);
+  });
+
   test('parses JSON5-like initvar with comments and single quotes', () {
     final parsed = TavernMvuParser.parseInitVar('''
 {

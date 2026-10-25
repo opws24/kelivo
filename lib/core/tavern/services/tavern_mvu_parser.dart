@@ -55,7 +55,15 @@ class TavernMvuParser {
         .allMatches(message)
         .map((match) => match.group(1)!)
         .toList(growable: false);
-    final sources = blocks.isEmpty ? <String>[message] : blocks;
+    // A frontend card is HTML/JS, not a command list. Scanning its body would
+    // mistake card code such as `_.set(...)` for MVU commands.
+    final containsCard = RegExp(
+      r'```(?:html|htm|rawhtml|raw_html)[\s\S]*?<body',
+      caseSensitive: false,
+    ).hasMatch(message);
+    final sources = blocks.isEmpty
+        ? (containsCard ? const <String>[] : <String>[message])
+        : blocks;
 
     for (final source in sources) {
       for (final method in const <String>[

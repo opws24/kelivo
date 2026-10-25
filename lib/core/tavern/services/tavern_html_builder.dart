@@ -14,6 +14,7 @@ class TavernHtmlBuilder {
   static const List<String> libraryOrder = <String>[
     'jquery.min.js',
     'lodash.min.js',
+    'zod.umd.js',
     'vue.global.prod.js',
     'showdown.min.js',
     'toastr.min.js',

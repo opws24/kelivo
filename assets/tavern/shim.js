@@ -470,6 +470,8 @@
     },
   };
 
+  if (!window.z && window.Zod) window.z = window.Zod;
+
   window.__thReady = true;
   emit('tavern_ready', state);
 })();

@@ -23,6 +23,8 @@ import '../../../core/services/chat/document_text_extractor.dart';
 import '../../../utils/mcp_structured_image.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../core/services/chat/prompt_transformer.dart';
+import '../../../core/services/sillytavern/st_macro_renderer.dart';
+import '../../../core/tavern/services/tavern_variable_snapshot.dart';
 import '../../../core/services/logging/context_log_models.dart';
 import '../../../core/services/logging/context_logger.dart';
 import '../../../core/services/memory/memory_block_builder.dart';
@@ -1915,8 +1917,10 @@ class MessageBuilderService {
   /// Inject world book (lorebook) entries into apiMessages.
   Future<void> injectWorldBookPrompts(
     List<Map<String, dynamic>> apiMessages,
-    String? assistantId,
-  ) async {
+    String? assistantId, {
+    StMacroContext? macroContext,
+    TavernVariableSnapshot? variableSnapshot,
+  }) async {
     try {
       List<WorldBook> all = const <WorldBook>[];
       List<String> activeBookIds = const <String>[];
@@ -1995,7 +1999,18 @@ class MessageBuilderService {
             () => extractContextForDepth(depth),
           );
           if (isTriggered(entry, ctx)) {
-            triggered.add((entry: entry, seq: seq));
+            // Keywords are matched against the raw content above; only the
+            // inserted copy is macro-rendered so Tavern variable macros
+            // (`{{get/format_xxx_variable::...}}`) reach the model.
+            final rendered = macroContext == null
+                ? entry.content
+                : StMacroRenderer.render(
+                    entry.content,
+                    macroContext,
+                    dynamic: true,
+                    variableSnapshot: variableSnapshot,
+                  );
+            triggered.add((entry: entry.copyWith(content: rendered), seq: seq));
           }
           seq++;
         }

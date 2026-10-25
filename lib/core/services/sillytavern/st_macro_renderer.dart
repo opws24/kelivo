@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import '../../tavern/models/tavern_variable_scope.dart';
+import '../../tavern/services/tavern_variable_snapshot.dart';
+
 class StMacroContext {
   const StMacroContext({
     required this.characterName,
@@ -43,6 +46,7 @@ class StMacroRenderer {
     String lastCharMessage = '',
     bool dynamic = false,
     Random? random,
+    TavernVariableSnapshot? variableSnapshot,
   }) {
     if (input.isEmpty) return input;
     final vars = variables ?? <String, String>{};
@@ -56,6 +60,7 @@ class StMacroRenderer {
       dynamic,
       rng,
       0,
+      variableSnapshot,
     );
     out = out.replaceAll('<BOT>', context.characterName);
     out = out.replaceAll('<USER>', context.userName);
@@ -73,6 +78,7 @@ class StMacroRenderer {
     bool dynamic,
     Random random,
     int depth,
+    TavernVariableSnapshot? variableSnapshot,
   ) {
     if (depth > 4) return input;
     String nested(String value) => _renderMacros(
@@ -84,6 +90,7 @@ class StMacroRenderer {
       dynamic,
       random,
       depth + 1,
+      variableSnapshot,
     );
 
     return input.replaceAllMapped(_macro, (match) {
@@ -105,6 +112,13 @@ class StMacroRenderer {
           args = trimmed.substring(colon + 1);
         }
       }
+
+      final variableValue = _renderVariableMacro(
+        command,
+        args,
+        variableSnapshot,
+      );
+      if (variableValue != null) return variableValue;
 
       switch (command.toLowerCase()) {
         case 'char':
@@ -194,5 +208,45 @@ class StMacroRenderer {
           return '';
       }
     });
+  }
+
+  static String? _renderVariableMacro(
+    String command,
+    String path,
+    TavernVariableSnapshot? snapshot,
+  ) {
+    if (snapshot == null) return null;
+    var name = command.trim().toLowerCase();
+    if (name.isEmpty) return null;
+
+    var quoted = false;
+    if (name.endsWith('_quoted')) {
+      quoted = true;
+      name = name.substring(0, name.length - '_quoted'.length);
+    }
+    final isFormat = name.startsWith('format_');
+    final isGet = name.startsWith('get_');
+    if (!isFormat && !isGet) return null;
+
+    final prefix = isFormat ? 'format_' : 'get_';
+    final rest = name.substring(prefix.length);
+    const suffix = '_variable';
+    if (!rest.endsWith(suffix)) return null;
+    final scopeName = rest.substring(0, rest.length - suffix.length);
+    final scope = switch (scopeName) {
+      'global' => TavernVariableScope.global,
+      'character' => TavernVariableScope.character,
+      'chat' => TavernVariableScope.chat,
+      'preset' => TavernVariableScope.preset,
+      'message' => TavernVariableScope.message,
+      _ => null,
+    };
+    if (scope == null) return null;
+
+    final trimmedPath = path.trim();
+    if (isFormat) {
+      return snapshot.renderFormat(scope, trimmedPath, quoted: quoted);
+    }
+    return snapshot.renderGet(scope, trimmedPath);
   }
 }

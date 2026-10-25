@@ -45,6 +45,11 @@ enum BusinessEntityKind {
     tableName: 'extension_entity_rows',
     extensionKind: 'preset',
   ),
+  tavernVariable(
+    sourceKey: 'tavern_variables_v1',
+    tableName: 'extension_entity_rows',
+    extensionKind: 'tavern_var',
+  ),
   userProfileField(
     sourceKey: 'user_profile_fields_v1',
     tableName: 'user_profile_field_rows',

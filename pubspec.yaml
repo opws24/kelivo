@@ -117,13 +117,17 @@ dependencies:
   downsize:
     path: ./dependencies/downsize
   math_expressions: ^2.6.2
+  yaml: ^3.1.2
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   restart_app: ^1.8.3
   drift: ^2.34.0
-  sqlite3: ^3.3.3
+  # Keep 3.5.2: this machine's cached native binaries and offline builds were
+  # verified against it; 3.8.0's hook tries to download from GitHub at test/build
+  # time, which is blocked here.
+  sqlite3: 3.5.2
   reel_text: ^0.4.3
   wakelock_plus: ^1.3.3
   diffutil_dart: ^5.0.0

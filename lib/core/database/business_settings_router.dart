@@ -720,6 +720,12 @@ final class BusinessSettingsRouter {
         );
         _validatePresetChildren(kind, payload);
         return;
+      case BusinessEntityKind.tavernVariable:
+        if (payload['variables'] is! Map) {
+          throw FormatException(kind.sourceKey);
+        }
+        _validateKnownFields(kind, payload, maps: const {'variables'});
+        return;
       case BusinessEntityKind.userProfileField:
         _validateKnownFields(
           kind,

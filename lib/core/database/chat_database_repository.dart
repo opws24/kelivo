@@ -1897,17 +1897,13 @@ class ChatDatabaseRepository {
   }
 
   Future<Conversation?> getConversation(String id) async {
-    return _observer.measure(
-      ChatDatabaseOperation.queryConversation,
-      () async {
-        final row = await (_db.select(
-          _db.conversationRows,
-        )..where((t) => t.id.equals(id))).getSingleOrNull();
-        if (row == null) return null;
-        return _conversationFromRow(row);
-      },
-      resultCount: (conversation) => conversation == null ? 0 : 1,
-    );
+    return _observer.measure(ChatDatabaseOperation.queryConversation, () async {
+      final row = await (_db.select(
+        _db.conversationRows,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (row == null) return null;
+      return _conversationFromRow(row);
+    }, resultCount: (conversation) => conversation == null ? 0 : 1);
   }
 
   Future<int> getMessageCount(String conversationId) async {
@@ -4198,6 +4194,22 @@ class ChatDatabaseRepository {
         ),
       );
     });
+  }
+
+  /// Replaces a message's schema-less feature bag without touching its
+  /// content, parts, or ordering. Bumps updated_at so sync/LWW sees it.
+  Future<void> updateMessageExtras(
+    String messageId,
+    Map<String, dynamic> extras,
+  ) async {
+    await (_db.update(
+      _db.messageRows,
+    )..where((t) => t.id.equals(messageId))).write(
+      MessageRowsCompanion(
+        extrasJson: Value(jsonEncode(extras)),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
   }
 
   Future<Conversation?> duplicateConversation(
@@ -6888,6 +6900,7 @@ class ChatDatabaseRepository {
       completionTokens: row.completionTokens,
       cachedTokens: row.cachedTokens,
       durationMs: row.durationMs,
+      extras: _decodeExtrasJson(row.extrasJson),
     );
   }
 
@@ -7134,6 +7147,7 @@ class ChatDatabaseRepository {
       cachedTokens: Value(message.cachedTokens),
       durationMs: Value(message.durationMs),
       messageOrder: messageOrder,
+      extrasJson: Value(jsonEncode(message.extras)),
     );
   }
 

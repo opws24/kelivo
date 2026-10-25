@@ -2772,6 +2772,33 @@ class ChatService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persists a message-scoped feature bag (Tavern variables, hidden flags,
+  /// …). Kept separate from [updateMessage] so streaming checkpoints never
+  /// clobber a concurrent variable write.
+  Future<void> updateMessageExtras(
+    String conversationId,
+    String messageId,
+    Map<String, dynamic> extras,
+  ) async {
+    final messages = _messagesCache[conversationId];
+    if (messages != null) {
+      final index = messages.indexWhere((message) => message.id == messageId);
+      if (index >= 0) {
+        messages[index] = messages[index].copyWith(extras: extras);
+      }
+    }
+    if (_isTemporaryMessageId(messageId)) {
+      notifyListeners();
+      return;
+    }
+    if (!_initialized) {
+      notifyListeners();
+      return;
+    }
+    await _repo.updateMessageExtras(messageId, extras);
+    notifyListeners();
+  }
+
   Future<void> updateConversationSuggestions(
     String conversationId,
     List<String> suggestions,

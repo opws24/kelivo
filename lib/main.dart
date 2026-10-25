@@ -73,6 +73,8 @@ import 'core/database/startup_failure_report.dart';
 import 'core/services/backup/backup_activity.dart';
 import 'core/services/backup/local_snapshot_schedule.dart';
 import 'core/services/chat/chat_service.dart';
+import 'core/tavern/services/tavern_mvu_service.dart';
+import 'core/tavern/services/tavern_variable_store.dart';
 import 'core/services/app_exit_flush.dart';
 import 'core/services/backup/restore_archive_pruner.dart';
 import 'core/services/backup/restore_business_lease.dart';
@@ -733,6 +735,16 @@ class MyApp extends StatelessWidget {
         ),
         Provider<ExtensionEntityStore>.value(
           value: databaseLease.extensionEntityStore,
+        ),
+        Provider<TavernVariableStore>(
+          create: (ctx) => TavernVariableStore(
+            entities: ctx.read<ExtensionEntityStore>(),
+            chatService: ctx.read<ChatService>(),
+          ),
+        ),
+        Provider<TavernMvuService>(
+          create: (ctx) =>
+              TavernMvuService(store: ctx.read<TavernVariableStore>()),
         ),
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(

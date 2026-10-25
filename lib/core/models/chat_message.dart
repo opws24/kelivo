@@ -80,6 +80,11 @@ class ChatMessage extends HiveObject {
   @HiveField(19)
   final int? durationMs;
 
+  /// Schema-less, message-scoped feature bag mirrored from
+  /// `message_rows.extras_json` (Drift). Not a Hive field: the legacy adapter
+  /// must stay frozen and old Hive blobs simply read an empty bag.
+  final Map<String, dynamic> extras;
+
   ChatMessage({
     String? id,
     required this.role,
@@ -102,7 +107,11 @@ class ChatMessage extends HiveObject {
     this.completionTokens,
     this.cachedTokens,
     this.durationMs,
-  }) : parts = List<MessagePart>.unmodifiable(
+    Map<String, dynamic>? extras,
+  }) : extras = Map<String, dynamic>.unmodifiable(
+         extras ?? const <String, dynamic>{},
+       ),
+       parts = List<MessagePart>.unmodifiable(
          parts ?? <MessagePart>[TextPart(content ?? '')],
        ),
        id = id ?? const Uuid().v4(),
@@ -266,6 +275,7 @@ class ChatMessage extends HiveObject {
     int? completionTokens,
     int? cachedTokens,
     int? durationMs,
+    Map<String, dynamic>? extras,
   }) {
     final List<MessagePart>? nextParts;
     if (parts != null) {
@@ -297,6 +307,7 @@ class ChatMessage extends HiveObject {
       completionTokens: completionTokens ?? this.completionTokens,
       cachedTokens: cachedTokens ?? this.cachedTokens,
       durationMs: durationMs ?? this.durationMs,
+      extras: extras ?? this.extras,
     );
   }
 
@@ -327,6 +338,7 @@ class ChatMessage extends HiveObject {
       'completionTokens': completionTokens,
       'cachedTokens': cachedTokens,
       'durationMs': durationMs,
+      if (extras.isNotEmpty) 'extras': extras,
     };
   }
 
@@ -380,6 +392,7 @@ class ChatMessage extends HiveObject {
       completionTokens: json['completionTokens'] as int?,
       cachedTokens: json['cachedTokens'] as int?,
       durationMs: json['durationMs'] as int?,
+      extras: (json['extras'] as Map?)?.cast<String, dynamic>(),
     );
   }
 }

@@ -17,6 +17,10 @@ import '../../../core/providers/user_provider.dart';
 import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/services/preset/preset_generation_resolver.dart';
 import '../../../core/services/preset/preset_prompt_renderer.dart';
+import '../../../core/services/sillytavern/st_macro_renderer.dart';
+import '../../../core/tavern/models/tavern_context.dart';
+import '../../../core/tavern/services/tavern_variable_snapshot.dart';
+import '../../../core/tavern/services/tavern_variable_store.dart';
 import '../../../core/services/api/builtin_tools.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/providers/workspace_provider.dart';
@@ -190,6 +194,10 @@ class MessageGenerationService {
     String? requiredAttachmentMessageId,
     bool contextAlreadyApplied = false,
   }) async {
+    TavernVariableStore? tavernStore;
+    try {
+      tavernStore = contextProvider.read<TavernVariableStore>();
+    } catch (_) {}
     final cfg = settings.getProviderConfig(providerKey);
     final kind = ProviderConfig.classify(
       providerKey,
@@ -242,6 +250,23 @@ class MessageGenerationService {
       conversationExtras:
           currentConversation?.extras ?? const <String, dynamic>{},
     );
+    // Tavern variable scopes are loaded once and shared by the preset and
+    // worldbook renderers. Missing provider (tests, early startup) degrades to
+    // no variable macros rather than failing generation.
+    TavernVariableSnapshot? tavernVariables;
+    try {
+      final store = tavernStore;
+      if (store != null && currentConversation != null) {
+        tavernVariables = await store.snapshot(
+          TavernContext(
+            conversationId: currentConversation.id,
+            assistantId: assistantId ?? assistant?.id ?? '',
+            presetId: preset?.id,
+          ),
+        );
+      }
+    } catch (_) {}
+
     if (preset != null) {
       final rendered = PresetPromptRenderer.render(
         PresetRenderInput(
@@ -257,6 +282,7 @@ class MessageGenerationService {
           characterMesExample: assistant?.characterCard?.mesExample ?? '',
           personaDescription: _user()?.personaDescription ?? '',
           exampleSeparator: preset.contextTemplate?.exampleSeparator ?? '',
+          variableSnapshot: tavernVariables,
           transform: (text) => messageBuilderService.applyPromptPlaceholders(
             text,
             assistant,
@@ -317,9 +343,22 @@ class MessageGenerationService {
       apiMessages,
       assistantId,
     );
+    final worldBookMacroContext = StMacroContext(
+      characterName: assistant?.name ?? '',
+      userName: _userName(),
+      description: assistant?.characterCard?.description ?? '',
+      personality: assistant?.characterCard?.personality ?? '',
+      scenario: assistant?.characterCard?.scenario ?? '',
+      mesExamples: assistant?.characterCard?.mesExample ?? '',
+      personaDescription: user?.personaDescription ?? '',
+      system: assistant?.systemPrompt ?? '',
+      modelId: modelId,
+    );
     await messageBuilderService.injectWorldBookPrompts(
       apiMessages,
       assistantId,
+      macroContext: worldBookMacroContext,
+      variableSnapshot: tavernVariables,
     );
 
     WorkspaceToolContext? workspaceContext;

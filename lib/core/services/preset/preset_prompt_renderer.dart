@@ -4,6 +4,7 @@ import '../../models/preset/chat_preset.dart';
 import '../../models/preset/preset_message_keys.dart';
 import '../../models/preset/preset_prompt_block.dart';
 import '../sillytavern/st_macro_renderer.dart';
+import '../../tavern/services/tavern_variable_snapshot.dart';
 
 class PresetRenderInput {
   const PresetRenderInput({
@@ -20,6 +21,7 @@ class PresetRenderInput {
     this.characterMesExample = '',
     this.personaDescription = '',
     this.exampleSeparator = '',
+    this.variableSnapshot,
   });
 
   final List<Map<String, dynamic>> history;
@@ -35,6 +37,7 @@ class PresetRenderInput {
   final String characterMesExample;
   final String personaDescription;
   final String exampleSeparator;
+  final TavernVariableSnapshot? variableSnapshot;
 }
 
 class PresetRenderResult {
@@ -94,6 +97,7 @@ class PresetPromptRenderer {
         lastCharMessage: lastChar,
         dynamic: input.preset.dynamicMacros,
         random: random,
+        variableSnapshot: input.variableSnapshot,
       );
       final transformed = input.transform(text);
       if (transformed.trim().isNotEmpty) {

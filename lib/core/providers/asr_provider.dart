@@ -15,7 +15,7 @@ typedef AsrAudioCaptureFactory = AsrAudioCapture Function();
 typedef CloudAsrSessionStarter =
     Future<CloudAsrSession> Function(AsrServiceOptions options);
 
-/// Coordinates microphone capture with the selected system, local, or cloud
+/// Coordinates microphone capture with the selected system or cloud
 /// recognizer. Settings own configuration; this provider owns one live session.
 class AsrProvider extends ChangeNotifier {
   AsrProvider({

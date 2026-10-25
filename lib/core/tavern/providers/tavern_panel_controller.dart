@@ -70,6 +70,8 @@ class TavernPanelController extends ChangeNotifier {
   bool _refreshQueued = false;
   int _stateRevision = 0;
   int _webViewRevision = 0;
+  int _lastMessageCount = -1;
+  String _lastVersionSignature = '';
   bool _initialized = false;
 
   String? _conversationId;
@@ -307,6 +309,9 @@ class TavernPanelController extends ChangeNotifier {
         _selectedCardIndex >= previousCardCount - 1;
     _conversationId = cid;
 
+    final allMessages = chatService.getMessages(cid);
+    _lastMessageCount = allMessages.length;
+    _lastVersionSignature = conversation.versionSelections.toString();
     final selected = store.selectedMessages(cid);
     final cards = <TavernCard>[];
     for (var index = 0; index < selected.length; index++) {
@@ -351,7 +356,7 @@ class TavernPanelController extends ChangeNotifier {
     final assistantLabel = (assistant?.name ?? '').trim();
     final assistantName = assistantLabel.isEmpty ? 'Assistant' : assistantLabel;
     final floors = TavernFloorMapper.build(
-      messages: chatService.getMessages(cid),
+      messages: allMessages,
       versionSelections: conversation.versionSelections,
       userName: userName,
       assistantName: assistantName,
@@ -635,9 +640,19 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   void _onChatServiceChanged() {
-    if (_disposed) return;
+    if (_disposed || !_enabled) return;
     final cid = chatService.currentConversationId;
-    if (cid != _conversationId) refreshSoon();
+    if (cid != _conversationId) {
+      refreshSoon();
+      return;
+    }
+    if (cid == null) return;
+    final count = chatService.getMessages(cid).length;
+    final signature =
+        chatService.getConversation(cid)?.versionSelections.toString() ?? '';
+    if (count != _lastMessageCount || signature != _lastVersionSignature) {
+      refreshSoon();
+    }
   }
 
   void _onTavernEvent(TavernEvent event) {

@@ -46,6 +46,7 @@ lib/core/tavern/
 - `TavernVariableSnapshot`：`get_*` 一行 JSON、`format_*` YAML、`_quoted`、剔除 `$` 键。
 - MVU：`[InitVar]` 世界书条目 + 首楼 `<initvar>`、`_.set/insert/delete/add/move`、旧格式 `set|path=old→new|`。
 - `applyToMessage` 只在有命令时写 extras；无命令的普通回复不写，避免膨胀。
+- 每次命令应用后把 `stat_data` 镜像到 `display_data`，避免卡片读到旧快照。
 - **MVU 解析会跳过包含 fenced HTML 卡的消息体**，避免把卡里的 `_.set(...)` 当命令。
 
 ### 1.3 提示词宏
@@ -69,6 +70,7 @@ lib/core/tavern/
 
 ### 1.5 前端面板
 
+- P1 只在 Android/iOS 显示；Windows/Linux 开关禁用（WebView 栈不同）。
 - 一个会话一个常驻 WebView，位于输入框上方；可收起；无卡自动隐藏。
 - 面板高度默认 240，clamp 120–480；`bottomContentPadding` 已加 `reservedHeight`。
 - 多张卡时标题可下拉选择；默认跟随最新卡。
@@ -109,6 +111,8 @@ lib/core/tavern/
 
 - `flutter build apk --release --split-per-abi` 成功：
   - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
+  - sha256：`c9b79260435088cdcafe18a31e839ac1b38ca7b83126e93367a5e39615635bc9`
+  - 16KB zipalign 校验通过（`zipalign -c -P 16 4`）
   - `app-armeabi-v7a-release.apk`：28.9MB
   - `app-x86_64-release.apk`：29.4MB
 - APK 内 cargokit `.so` 正常（arm64 含 `libsuper_native_extensions.so`、`libirondash_engine_context_native.so`）。
@@ -226,10 +230,13 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "super_native|i
 89830219 feat(tavern): add the long-lived frontend card panel
 dabb988b feat(tavern): feed MVU state and chat events from the home pipeline
 c3de7f5a feat(tavern): add variables, MVU core and prompt macros
+37874271 fix(tavern): refresh the panel when messages or swipes load
+915390f3 feat(tavern): limit the frontend panel to mobile
+2216eea0 fix(tavern): mirror stat_data into display_data after MVU updates
+4a44fb60 test: cover the tavern variable entity kind in backup fixtures
 1a761989 chore: remove local sherpa/onnx speech recognition
 4df63601 chore: remove unused pages and helpers
 66edae4e fix(tavern): avoid parsing card scripts as MVU commands
-f08e585d docs(tavern): update P1 handoff after the panel implementation
 ```
 
 未提交（有意保留）：

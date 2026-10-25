@@ -105,7 +105,7 @@ lib/core/tavern/
 - sherpa 移除后的 ASR/备份相关测试：**41 passed**
   （`asr_provider_test`、`asr_service_options_test`、`chat_input_bar_asr_test`、`business_settings_merger_test`、`backup_settings_validator_test`）。
 - 全量 `dart analyze --fatal-infos lib test` 仍有 **既有**问题（`mcp_provider` 2 个 warning、`chat_api_helpers`/`openai_images` warning、`app_database.g.dart` deprecated info），与本次改动无关。
-- 全量 `flutter test` 已启动但超过 10 分钟，后台仍在跑；已知 Windows 上 backup/lease/temp-dir 相关测试会因文件锁/路径分隔符失败。
+- 全量 `flutter test`：约 4,988 passed / 63 failed。已修掉其中 2 个与 `tavern_var` 新 entity 相关的真实失败（`business_settings_router_test`、`business_migration_engine_test`）；其余失败集中在 Windows 的 temp-dir 文件锁、路径分隔符（`/` vs `\`）、backup isolate/lease 计时，属于本机既有环境问题。
 
 ### 1.8 APK / M0 瘦身
 

@@ -111,7 +111,7 @@ lib/core/tavern/
 
 - `flutter build apk --release --split-per-abi` 成功：
   - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
-  - sha256：`c9b79260435088cdcafe18a31e839ac1b38ca7b83126e93367a5e39615635bc9`
+  - sha256：`21cf75444caa47ce7f8da4905bf0ea55e3c38d0c2008cdce6b11f0fc4a94214c`
   - 16KB zipalign 校验通过（`zipalign -c -P 16 4`）
   - `app-armeabi-v7a-release.apk`：28.9MB
   - `app-x86_64-release.apk`：29.4MB

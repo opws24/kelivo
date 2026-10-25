@@ -275,6 +275,10 @@ void main() {
                     if (kind == BusinessEntityKind.searchService)
                       'type': 'bing_local',
                     if (kind == BusinessEntityKind.ttsService) 'kind': 'openai',
+                    if (kind == BusinessEntityKind.tavernVariable)
+                      'variables': {
+                        'stat_data': {'hp': 10},
+                      },
                     if (kind == BusinessEntityKind.workspace) 'name': 'Project',
                     if (kind == BusinessEntityKind.skill) ...{
                       'source': 'file',

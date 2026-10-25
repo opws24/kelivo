@@ -684,6 +684,14 @@ void main() {
             'updatedAt': 1786012880106000,
           },
         ]),
+        'tavern_variables_v1': jsonEncode([
+          {
+            'id': 'global',
+            'variables': {
+              'stat_data': {'hp': 10},
+            },
+          },
+        ]),
         'chat_presets_v1': jsonEncode([
           {
             'id': 'preset-1',

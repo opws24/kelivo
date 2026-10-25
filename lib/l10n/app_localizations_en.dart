@@ -11580,4 +11580,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tavernSettingsMobileOnly =>
       'Frontend cards are available on Android and iOS only.';
+
+  @override
+  String get tavernSettingsHeight => 'Panel height';
 }

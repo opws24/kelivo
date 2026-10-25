@@ -20852,6 +20852,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frontend cards are available on Android and iOS only.'**
   String get tavernSettingsMobileOnly;
+
+  /// No description provided for @tavernSettingsHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel height'**
+  String get tavernSettingsHeight;
 }
 
 class _AppLocalizationsDelegate

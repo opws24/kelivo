@@ -5149,5 +5149,6 @@
   "tavernFirstRunMessage": "Cards run arbitrary JavaScript in a WebView. They can read this conversation and access the network. Only enable cards you trust.",
   "tavernFirstRunConfirm": "Enable",
   "settingsPageTavernFrontend": "Tavern frontend",
-  "tavernSettingsMobileOnly": "Frontend cards are available on Android and iOS only."
+  "tavernSettingsMobileOnly": "Frontend cards are available on Android and iOS only.",
+  "tavernSettingsHeight": "Panel height"
 }

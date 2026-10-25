@@ -4174,5 +4174,6 @@
   "tavernFirstRunMessage": "前端卡会在 WebView 中运行任意 JavaScript，可读取当前对话并访问网络。只启用你信任的卡。",
   "tavernFirstRunConfirm": "启用",
   "settingsPageTavernFrontend": "酒馆前端",
-  "tavernSettingsMobileOnly": "前端卡目前只在 Android 和 iOS 上可用。"
+  "tavernSettingsMobileOnly": "前端卡目前只在 Android 和 iOS 上可用。",
+  "tavernSettingsHeight": "面板高度"
 }

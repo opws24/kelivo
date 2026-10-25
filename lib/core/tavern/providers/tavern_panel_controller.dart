@@ -270,7 +270,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    if (_disposed || !_enabled) return;
+    if (_disposed || !_enabled || !supported) return;
     if (_refreshing) {
       _refreshQueued = true;
       return;

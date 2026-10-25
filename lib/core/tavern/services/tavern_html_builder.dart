@@ -44,7 +44,9 @@ img, video { max-width: 100%; }
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
       )
       ..writeln('<style>$_hostCss</style>')
-      ..writeln('<script>window.__TH_STATE__ = ${jsonEncode(state)};</script>');
+      ..writeln(
+        '<script>window.__TH_STATE__ = ${_jsonForScript(state)};</script>',
+      );
     for (final css in styles.values) {
       if (css.isEmpty) continue;
       injection.writeln('<style>$css</style>');
@@ -64,6 +66,13 @@ img, video { max-width: 100%; }
 
     return _injectIntoDocument(card.html, injection.toString());
   }
+
+  /// JSON is embedded in an inline script, so a literal `</script>` inside a
+  /// message must not be able to close the tag early.
+  static String _jsonForScript(Object? value) => jsonEncode(value)
+      .replaceAll('<', r'\u003c')
+      .replaceAll(' ', r'\u2028')
+      .replaceAll(' ', r'\u2029');
 
   static String _injectIntoDocument(String html, String injection) {
     final head = RegExp(

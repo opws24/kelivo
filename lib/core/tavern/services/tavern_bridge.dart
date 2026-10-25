@@ -83,8 +83,8 @@ class TavernBridge {
       error = e.toString();
     }
     await execute(
-      'window.__thResolve(${request.id}, ${jsonEncode(result)}, '
-      '${jsonEncode(error)});',
+      'window.__thResolve(${request.id}, ${_json(result)}, '
+      '${_json(error)});',
     );
   }
 
@@ -126,14 +126,16 @@ class TavernBridge {
   }
 
   Future<void> emit(String event, Object? data) {
-    return execute(
-      'window.__thEmit(${jsonEncode(event)}, ${jsonEncode(data)});',
-    );
+    return execute('window.__thEmit(${_json(event)}, ${_json(data)});');
   }
 
   Future<void> updateState(Map<String, dynamic> state) {
-    return execute('window.__thUpdateState(${jsonEncode(state)});');
+    return execute('window.__thUpdateState(${_json(state)});');
   }
+
+  /// Escapes characters that terminate JavaScript source strings.
+  static String _json(Object? value) =>
+      jsonEncode(value).replaceAll(' ', r'\u2028').replaceAll(' ', r'\u2029');
 
   static Map<String, dynamic> _map(List<dynamic> args, int index) {
     if (index >= args.length) return <String, dynamic>{};

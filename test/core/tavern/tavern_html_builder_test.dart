@@ -44,6 +44,18 @@ void main() {
     expect(titleIndex, greaterThan(shimIndex));
   });
 
+  test('escapes script-closing sequences inside the state JSON', () {
+    final html = TavernHtmlBuilder.build(
+      card: card,
+      state: const {'message': '</script><script>alert(1)</script>'},
+      shim: '',
+      libraries: const {},
+    );
+
+    expect(html, contains(r'\u003c/script'));
+    expect(html, isNot(contains('"</script><script>alert(1)')));
+  });
+
   test('wraps a fragment without a head', () {
     final html = TavernHtmlBuilder.build(
       card: const TavernCard(

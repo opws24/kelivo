@@ -1,7 +1,8 @@
-# Kelivo × 酒馆前端卡 P1 — 进度交接
+# Hearth（原 Kelivo）× 酒馆前端卡 P1 — 进度交接
 
 更新：2026-10-25
 分支：`feat/context-floor-v2`（本地提交，未推送）
+应用名：**炉边 / Hearth**（2026-10-25 更名；applicationId `io.github.opws24.hearth`）
 计划文件：`C:\Users\jwz\.claude\plans\swirling-wondering-castle.md`
 
 已确认范围：**P1 = 前端卡 + 变量/MVU + 输入框上方的可收起面板**；不做脚本库、用户脚本事件/按钮、`generate`、完整 slash。平台优先 Android。**push 前必须询问用户。**
@@ -111,7 +112,7 @@ lib/core/tavern/
 
 - `flutter build apk --release --split-per-abi` 成功：
   - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
-  - sha256：`c6adf5166c1b7ad65ea6ecfb74777a488ba69610867e654698bc06aba38aad50`
+  - sha256：`14a0ada4238d77cbc2a124a7cdede2c90f19f640816dd8227ca3ab7b8e7da71e`
   - 16KB zipalign 校验通过（`zipalign -c -P 16 4`）
   - `app-armeabi-v7a-release.apk`：28.9MB
   - `app-x86_64-release.apk`：29.4MB
@@ -121,6 +122,13 @@ lib/core/tavern/
   - 注意：`lib/shared/pages/webview_page.dart` **没有删**，它仍被 `message_more_sheet.dart` 使用。
 - 已移除本地语音 sherpa/onnx：依赖、overrides、两个 service、模型下载 UI、相关测试；保留 system/cloud ASR。APK 省约 7MB。
 - 尚未在真机安装（`adb devices` 为空）。
+
+### 1.9 应用更名（2026-10-25）
+
+- 显示名改为 **Hearth / 炉边 / 爐邊**：Android 启动器（`@string/app_name` + 简繁资源）、iOS `CFBundleDisplayName`、macOS/Windows/Linux 窗口标题，以及 l10n 中所有“本应用”语义的 Kelivo 文案。
+- `applicationId` / iOS bundle id 改为 `io.github.opws24.hearth`；Android `namespace` 和 Kotlin 包名仍是 `com.psyche.kelivo`，避免搬动原生源码。
+- **数据影响**：新包名会让 Android 把它当成新应用，旧 Kelivo 需先导出备份，再在 Hearth 里导入；签名未变。
+- 有意保留的内部标识：Dart 包名 `Kelivo`、`KelivoIN` provider、`.kelivo-version` 等文件标记、`psyche.kelivo://` OAuth scheme、iOS App Group `group.psyche.kelivo`、上游 QQ 群名与赞助链接。
 
 ---
 

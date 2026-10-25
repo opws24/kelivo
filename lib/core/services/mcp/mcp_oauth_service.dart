@@ -550,7 +550,7 @@ final class McpOAuthService {
       registration ??= await _cachedDynamicRegistration(
         discovery,
         redirectUri: callback.redirectUri,
-        clientName: serverName.trim().isEmpty ? 'Kelivo' : serverName.trim(),
+        clientName: serverName.trim().isEmpty ? 'Hearth' : serverName.trim(),
         scopes: scopes,
       );
       _validateClientRegistration(registration);

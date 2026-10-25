@@ -134,9 +134,8 @@ lib/core/tavern/
    - 重启/切聊天后变量仍在。
    - 100+ 楼滚动确认只有一个 WebView、无明显卡顿。
 2. **CDN 依赖卡**：示例卡 `_th_template/dist/角色卡示例/界面/状态栏/index.html` 直接 `import` 了 `testingcf.jsdelivr.net` 的 Pinia/async-wait-until。本机 curl 访问该域名失败；手机网络能否访问未验证。P1 不拦截 CDN，后续可考虑本地化 Pinia/async-wait-until 或资源拦截。
-3. **设置页「面板高度」滑块未做**：`TavernSettings.heightKey` 已存在，但没有 UI；目前固定 240。
-4. **`injectPrompts` 未接入生成**：只存不拼。
-5. **编辑消息后的 MVU 级联**：P1 只重算该楼，不级联后续楼层。
+3. **`injectPrompts` 未接入生成**：只存不拼。
+4. **编辑消息后的 MVU 级联**：P1 只重算该楼，不级联后续楼层。
 
 ---
 
@@ -149,7 +148,6 @@ lib/core/tavern/
 
 ### P1-G 收尾
 
-- 面板高度滑块 / 拖拽（可选）。
 - `injectPrompts` 在生成时拼到请求尾部（与预设 tail 一致，避免破坏前缀缓存）。
 - 变量查看器支持编辑（现在只读）。
 - 全量 `flutter test`：注意 Windows 上多个 temp-dir 测试会在 teardown 报

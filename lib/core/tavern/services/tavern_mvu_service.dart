@@ -104,7 +104,9 @@ class TavernMvuService {
     final statData = variables['stat_data'];
     if (statData is Map && statData.isNotEmpty) {
       variables['stat_data'] = statData;
-      variables.putIfAbsent('display_data', () => _deepCopy(statData));
+      // P1 has no extra-model analysis; mirror stat_data so cards that read
+      // display_data never show the pre-update snapshot.
+      variables['display_data'] = _deepCopy(statData);
     }
     variables['initialized_lorebooks'] ??= <String, dynamic>{};
 

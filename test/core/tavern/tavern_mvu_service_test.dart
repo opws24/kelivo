@@ -97,6 +97,7 @@ void main() {
     final variables = await service.applyToMessage(context, chat.messages[1]);
 
     expect((variables['stat_data'] as Map)['角色'], {'好感度': 7});
+    expect((variables['display_data'] as Map)['角色'], {'好感度': 7});
     expect((store.readMessage('c1', 'a1')['stat_data'] as Map)['角色'], {
       '好感度': 7,
     });

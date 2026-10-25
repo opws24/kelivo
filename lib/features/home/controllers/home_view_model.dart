@@ -7,13 +7,19 @@ import '../../../core/models/chat_message.dart';
 import '../../../core/models/compress_context_options.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/preset_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/model_override_payload_parser.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/memory/memory_pipeline.dart';
 import '../../../core/services/memory/memory_trace.dart';
+import '../../../core/services/preset/preset_binding_resolver.dart';
+import '../../../core/tavern/models/tavern_context.dart';
+import '../../../core/tavern/services/tavern_event_bus.dart';
+import '../../../core/tavern/services/tavern_mvu_service.dart';
 import '../../../utils/utf16_safe_cut.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../chat/widgets/chat_message_widget.dart' show ToolUIPart;
@@ -117,7 +123,7 @@ class HomeViewModel extends ChangeNotifier {
 
     // Wire up callbacks
     _chatActions.onMessagesChanged = _onMessagesChanged;
-    _chatActions.onSendPairAppended = () => onScrollToBottom?.call();
+    _chatActions.onSendPairAppended = _onSendPairAppended;
     _chatActions.onLoadingChanged = _onLoadingChanged;
     _chatActions.onContentUpdated = _onContentUpdated;
     _chatActions.onStreamError = _onStreamError;
@@ -246,6 +252,39 @@ class HomeViewModel extends ChangeNotifier {
   void _onMessagesChanged() {
     _chatController.invalidateCache();
     notifyListeners();
+    _emitTavern(TavernEventType.messageUpdated);
+  }
+
+  void _onSendPairAppended() {
+    _emitTavern(TavernEventType.messageSent);
+    _emitTavern(TavernEventType.generationStarted);
+    onScrollToBottom?.call();
+  }
+
+  void _notifyConversationSwitched() {
+    onConversationSwitched?.call();
+    final conversationId = currentConversation?.id;
+    if (conversationId != null) {
+      TavernEventBus.instance.chatChanged(conversationId);
+    }
+  }
+
+  void _emitTavern(
+    TavernEventType type, {
+    String? conversationId,
+    String? messageId,
+    Map<String, dynamic> data = const <String, dynamic>{},
+  }) {
+    final target = conversationId ?? currentConversation?.id;
+    if (target == null) return;
+    TavernEventBus.instance.emit(
+      TavernEvent(
+        type: type,
+        conversationId: target,
+        messageId: messageId,
+        data: data,
+      ),
+    );
   }
 
   void _onLoadingChanged(String conversationId, bool loading) {
@@ -269,6 +308,7 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   void _onStreamError(String error) {
+    _emitTavern(TavernEventType.generationStopped);
     onError?.call(error);
   }
 
@@ -311,8 +351,105 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   Future<void> _onAssistantMessageFinished(ChatMessage message) async {
+    await _applyTavernMvu(message);
+    _emitTavern(
+      TavernEventType.messageReceived,
+      conversationId: message.conversationId,
+      messageId: message.id,
+    );
+    _emitTavern(
+      TavernEventType.generationEnded,
+      conversationId: message.conversationId,
+      messageId: message.id,
+    );
     await onAssistantMessageFinished?.call(message);
     _onMaybeOrganizeMemory(message.conversationId);
+  }
+
+  /// Runs the native MVU core for a finished assistant message.
+  ///
+  /// Failures are logged only: a broken card must never block persistence or
+  /// the TTS/memory callbacks that follow.
+  Future<void> _applyTavernMvu(ChatMessage message) async {
+    if (message.role != 'assistant') return;
+    TavernMvuService mvu;
+    try {
+      mvu = _contextProvider.read<TavernMvuService>();
+    } catch (_) {
+      return;
+    }
+    try {
+      final context = _tavernContextFor(message);
+      if (context == null) return;
+      final initVarSources = await _tavernInitVarSources(context.assistantId);
+      await mvu.ensureInitialized(context, initVarSources: initVarSources);
+      await mvu.applyToMessage(context, message);
+    } catch (e, st) {
+      FlutterLogger.log(
+        '[TavernMvu] apply failed: $e\n$st',
+        tag: 'HomeViewModel',
+      );
+    }
+  }
+
+  TavernContext? _tavernContextFor(ChatMessage message) {
+    final conversation = _chatService.getConversation(message.conversationId);
+    if (conversation == null) return null;
+
+    Assistant? assistant;
+    var assistantId = conversation.assistantId?.trim() ?? '';
+    try {
+      final provider = _contextProvider.read<AssistantProvider>();
+      if (assistantId.isNotEmpty) {
+        assistant = provider.getById(assistantId);
+      }
+      assistant ??= provider.currentAssistant;
+      if (assistantId.isEmpty) assistantId = assistant?.id ?? '';
+    } catch (_) {}
+
+    String? presetId;
+    try {
+      final provider = _contextProvider.read<PresetProvider>();
+      presetId = provider
+          .byId(
+            PresetBinding.resolvePresetId(
+              assistant: assistant,
+              conversationExtras: conversation.extras,
+              globalPresetId: provider.activePresetId,
+            ),
+          )
+          ?.id;
+    } catch (_) {}
+
+    return TavernContext(
+      conversationId: message.conversationId,
+      assistantId: assistantId,
+      presetId: presetId,
+    );
+  }
+
+  /// Active worldbook entries named `[InitVar]`, in book/entry order.
+  Future<List<String>> _tavernInitVarSources(String assistantId) async {
+    try {
+      final provider = _contextProvider.read<WorldBookProvider>();
+      await provider.initialize();
+      final activeIds = provider
+          .activeBookIdsFor(assistantId.isEmpty ? null : assistantId)
+          .toSet();
+      final sources = <String>[];
+      for (final book in provider.books) {
+        if (!book.enabled || !activeIds.contains(book.id)) continue;
+        for (final entry in book.entries) {
+          if (!entry.enabled) continue;
+          if (entry.name.toLowerCase().contains('[initvar]')) {
+            sources.add(entry.content);
+          }
+        }
+      }
+      return sources;
+    } catch (_) {
+      return const <String>[];
+    }
   }
 
   /// Schedule background memory organize after a successful finalize (§12.1).
@@ -550,6 +687,7 @@ class HomeViewModel extends ChangeNotifier {
   /// Cancel the active streaming.
   Future<void> cancelStreaming() async {
     await _chatActions.cancelStreaming(currentConversation);
+    _emitTavern(TavernEventType.generationStopped);
   }
 
   /// Delete a message and adjust version selections.
@@ -891,7 +1029,7 @@ class HomeViewModel extends ChangeNotifier {
       ]);
       // Arm the new list's initial position before listeners can paint it with
       // the previous conversation's scroll offset.
-      onConversationSwitched?.call();
+      _notifyConversationSwitched();
       restoreRetryUiFromStreamingState();
       notifyListeners();
       unawaited(_drainQueuedInputIfReady(id));
@@ -941,7 +1079,7 @@ class HomeViewModel extends ChangeNotifier {
     if (assistantSwitch != null) unawaited(assistantSwitch);
     // Arm the new list's initial position before listeners can paint it with
     // the previous conversation's scroll offset.
-    onConversationSwitched?.call();
+    _notifyConversationSwitched();
     restoreRetryUiFromStreamingState();
     notifyListeners();
     unawaited(_drainQueuedInputIfReady(id));
@@ -1070,7 +1208,7 @@ class HomeViewModel extends ChangeNotifier {
     _chatService.setCurrentConversation(newConvo.id);
     await _chatController.setCurrentConversationAndLoad(newConvo);
     _restoreMessageUiState();
-    onConversationSwitched?.call();
+    _notifyConversationSwitched();
     notifyListeners();
     onScrollToBottom?.call();
   }
@@ -1297,7 +1435,7 @@ class HomeViewModel extends ChangeNotifier {
         );
         _restoreMessageUiState();
         _streamController.clearAllState();
-        onConversationSwitched?.call();
+        _notifyConversationSwitched();
         notifyListeners();
         onScrollToBottom?.call();
 
@@ -1322,7 +1460,7 @@ class HomeViewModel extends ChangeNotifier {
         _chatService.getConversation(newConvo.id) ?? newConvo,
       );
       _streamController.clearAllState();
-      onConversationSwitched?.call();
+      _notifyConversationSwitched();
       notifyListeners();
       onScrollToBottom?.call();
 

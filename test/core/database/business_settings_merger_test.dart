@@ -441,10 +441,9 @@ void main() {
       {
         'asr_services_v1': jsonEncode([
           {'id': 'system', 'kind': 'system'},
-          {'id': 'local', 'kind': 'sherpa_onnx'},
           {'id': 'shared-cloud', 'kind': 'dashscope', 'name': 'Local name'},
         ]),
-        'asr_selected_service_id_v1': 'local',
+        'asr_selected_service_id_v1': 'system',
       },
       {
         'asr_services_v1': jsonEncode([
@@ -458,12 +457,11 @@ void main() {
     final services = jsonDecode(merged['asr_services_v1']! as String) as List;
     expect(services.map((entry) => (entry as Map)['id']), [
       'system',
-      'local',
       'shared-cloud',
       'incoming-cloud',
     ]);
-    expect((services[2] as Map)['name'], 'Local name');
-    expect(merged['asr_selected_service_id_v1'], 'local');
+    expect((services[1] as Map)['name'], 'Local name');
+    expect(merged['asr_selected_service_id_v1'], 'system');
   });
 
   test('merges pinned models into an empty target snapshot', () {

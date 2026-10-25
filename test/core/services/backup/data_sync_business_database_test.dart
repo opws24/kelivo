@@ -119,17 +119,11 @@ void main() {
           'asr_services_v1': jsonEncode([
             {'id': 'system', 'kind': 'system'},
             {
-              'id': 'local',
-              'kind': 'sherpa_onnx',
-              'modelDirectory': '/device/model',
-            },
-            {
               'id': 'openai-asr',
               'kind': 'openai_realtime',
               'apiKey': 'asr-secret',
             },
           ]),
-          'asr_selected_service_id_v1': 'local',
         });
         // Simulate stale rows written by an older or bypassing caller. The
         // portable exporter remains responsible for filtering them.
@@ -255,9 +249,7 @@ void main() {
             'old_only_key_v1': true,
             'asr_services_v1': jsonEncode([
               {'id': 'system', 'kind': 'system'},
-              {'id': 'local', 'kind': 'sherpa_onnx'},
             ]),
-            'asr_selected_service_id_v1': 'local',
           });
           final businessPreferences = BusinessPreferences(targetRepository);
           await businessPreferences.load();

@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
-
 import '../services/mobile_background.dart';
 
 import 'package:flutter/foundation.dart';
@@ -8,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import '../services/asr/asr_audio_capture.dart';
 import '../services/asr/asr_service_options.dart';
 import '../services/asr/cloud_asr_service.dart';
-import '../services/asr/sherpa_asr_service.dart';
 import '../services/asr/system_asr_service.dart';
 import 'settings_provider.dart';
 
@@ -17,9 +14,6 @@ enum AsrSessionState { idle, connecting, listening, transcribing, error }
 typedef AsrAudioCaptureFactory = AsrAudioCapture Function();
 typedef CloudAsrSessionStarter =
     Future<CloudAsrSession> Function(AsrServiceOptions options);
-typedef LocalAsrTranscriber =
-    Future<String> Function(SherpaOnnxAsrOptions options, Uint8List pcm16);
-typedef LocalModelInstalledChecker = Future<bool> Function(String modelId);
 
 /// Coordinates microphone capture with the selected system, local, or cloud
 /// recognizer. Settings own configuration; this provider owns one live session.
@@ -28,41 +22,21 @@ class AsrProvider extends ChangeNotifier {
     SettingsProvider? settingsProvider,
     SystemAsrService? systemService,
     CloudAsrService? cloudService,
-    SherpaAsrService? sherpaService,
     AsrAudioCaptureFactory? audioCaptureFactory,
     CloudAsrSessionStarter? cloudSessionStarter,
-    LocalAsrTranscriber? localTranscriber,
-    LocalModelInstalledChecker? localModelInstalledChecker,
   }) : _settingsProvider = settingsProvider,
        _systemService = systemService ?? SystemAsrService(),
        _audioCaptureFactory =
            audioCaptureFactory ?? (() => RecordAsrAudioCapture()) {
     final cloud = cloudService ?? CloudAsrService();
-    final sherpa = sherpaService ?? SherpaAsrService();
     _cloudSessionStarter = cloudSessionStarter ?? cloud.startSession;
-    _localTranscriber =
-        localTranscriber ??
-        (options, pcm16) => sherpa.transcribePcm16(
-          modelId: options.modelId,
-          pcm16: pcm16,
-          sampleRate: options.sampleRate,
-          language: options.language,
-          modelDirectoryPath: options.modelDirectory.trim().isEmpty
-              ? null
-              : options.modelDirectory,
-        );
-    _localModelInstalledChecker =
-        localModelInstalledChecker ?? sherpa.modelManager.isInstalled;
     settingsProvider?.addListener(_handleSettingsChanged);
-    unawaited(_refreshSelectedAvailability());
   }
 
   final SettingsProvider? _settingsProvider;
   final SystemAsrService _systemService;
   final AsrAudioCaptureFactory _audioCaptureFactory;
   late final CloudAsrSessionStarter _cloudSessionStarter;
-  late final LocalAsrTranscriber _localTranscriber;
-  late final LocalModelInstalledChecker _localModelInstalledChecker;
 
   AsrSessionState _state = AsrSessionState.idle;
   AsrServiceOptions? _activeService;
@@ -70,10 +44,8 @@ class AsrProvider extends ChangeNotifier {
   StreamSubscription<Uint8List>? _captureSubscription;
   StreamSubscription<String>? _partialSubscription;
   CloudAsrSession? _cloudSession;
-  BytesBuilder? _localAudio;
   Future<void> _audioWriteTail = Future<void>.value();
   Completer<void>? _captureDone;
-  final Map<String, bool> _localAvailability = <String, bool>{};
   bool _systemUnavailable = false;
   bool _disposed = false;
   int _generation = 0;
@@ -95,22 +67,9 @@ class AsrProvider extends ChangeNotifier {
   bool canUse(AsrServiceOptions? options) {
     if (options == null || !options.isConfigured) return false;
     return switch (options) {
-      SherpaOnnxAsrOptions() => _localAvailability[options.modelId] ?? false,
       SystemAsrOptions() => !_systemUnavailable,
       _ => true,
     };
-  }
-
-  Future<void> refreshAvailability([AsrServiceOptions? options]) async {
-    final target = options ?? _settingsProvider?.selectedAsrService;
-    if (target is! SherpaOnnxAsrOptions || target.modelId.trim().isEmpty) {
-      return;
-    }
-    final installed = await _localModelInstalledChecker(target.modelId);
-    if (_disposed) return;
-    final previous = _localAvailability[target.modelId];
-    _localAvailability[target.modelId] = installed;
-    if (previous != installed) notifyListeners();
   }
 
   Future<bool> checkSystemAvailability() async {
@@ -167,15 +126,6 @@ class AsrProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (options is SherpaOnnxAsrOptions) {
-        final installed = await _localModelInstalledChecker(options.modelId);
-        if (!_isCurrent(generation)) return;
-        _localAvailability[options.modelId] = installed;
-        if (!installed) {
-          throw StateError('The selected offline ASR model is not downloaded.');
-        }
-      }
-
       if (options is SystemAsrOptions) {
         if (!await _claimCaptureAudio(generation)) return;
         final started = await _systemService.start(
@@ -240,28 +190,24 @@ class AsrProvider extends ChangeNotifier {
         throw StateError('Microphone permission was not granted.');
       }
 
-      if (options is SherpaOnnxAsrOptions) {
-        _localAudio = BytesBuilder(copy: false);
-      } else {
-        final session = await _cloudSessionStarter(options);
-        if (!_isCurrent(generation)) {
-          await _cancelStaleCloudSession(session);
-          return;
-        }
-        _cloudSession = session;
-        _partialSubscription = session.partialTranscripts.listen(
-          (text) {
-            if (!_isCurrent(generation)) return;
-            _transcript = text.trim();
-            notifyListeners();
-          },
-          onError: (Object exception, StackTrace stackTrace) {
-            if (_isCurrent(generation)) {
-              _failActiveSession(generation, exception.toString());
-            }
-          },
-        );
+      final session = await _cloudSessionStarter(options);
+      if (!_isCurrent(generation)) {
+        await _cancelStaleCloudSession(session);
+        return;
       }
+      _cloudSession = session;
+      _partialSubscription = session.partialTranscripts.listen(
+        (text) {
+          if (!_isCurrent(generation)) return;
+          _transcript = text.trim();
+          notifyListeners();
+        },
+        onError: (Object exception, StackTrace stackTrace) {
+          if (_isCurrent(generation)) {
+            _failActiveSession(generation, exception.toString());
+          }
+        },
+      );
 
       final sampleRate = _sampleRateOf(options);
       if (!await _claimCaptureAudio(generation)) {
@@ -279,7 +225,6 @@ class AsrProvider extends ChangeNotifier {
         (chunk) {
           if (!_isCurrent(generation)) return;
           _soundLevel = normalizedPcm16Level(chunk);
-          _localAudio?.add(chunk);
           final session = _cloudSession;
           if (session != null) {
             _audioWriteTail = _audioWriteTail
@@ -333,14 +278,9 @@ class AsrProvider extends ChangeNotifier {
           onTimeout: () {},
         );
         await _audioWriteTail;
-        if (options is SherpaOnnxAsrOptions) {
-          final pcm = _localAudio?.takeBytes() ?? Uint8List(0);
-          _transcript = (await _localTranscriber(options, pcm)).trim();
-        } else {
-          final session = _cloudSession;
-          if (session != null) {
-            _transcript = (await session.finish()).trim();
-          }
+        final session = _cloudSession;
+        if (session != null) {
+          _transcript = (await session.finish()).trim();
         }
       }
       if (_isCurrent(generation)) {
@@ -413,7 +353,6 @@ class AsrProvider extends ChangeNotifier {
       final cloud = _cloudSession;
       _capture = null;
       _cloudSession = null;
-      _localAudio = null;
       _captureDone = null;
       final captureSubscription = _captureSubscription;
       final partialSubscription = _partialSubscription;
@@ -466,14 +405,6 @@ class AsrProvider extends ChangeNotifier {
     if (active != null && selected?.id != active.id) {
       unawaited(cancel());
     }
-    unawaited(_refreshSelectedAvailability());
-  }
-
-  Future<void> _refreshSelectedAvailability() async {
-    final selected = _settingsProvider?.selectedAsrService;
-    if (selected is SherpaOnnxAsrOptions) {
-      await refreshAvailability(selected);
-    }
   }
 
   bool _isCurrent(int generation) => !_disposed && generation == _generation;
@@ -497,7 +428,6 @@ class AsrProvider extends ChangeNotifier {
   }
 
   static int _sampleRateOf(AsrServiceOptions options) => switch (options) {
-    SherpaOnnxAsrOptions() => options.sampleRate,
     OpenAiRealtimeAsrOptions() => options.sampleRate,
     DashScopeAsrOptions() => options.sampleRate,
     QwenAudioAsrOptions() => options.sampleRate,

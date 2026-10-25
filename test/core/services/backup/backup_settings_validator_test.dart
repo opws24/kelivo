@@ -78,15 +78,9 @@ void main() {
       final settings = <String, dynamic>{
         'asr_services_v1': jsonEncode([
           {'id': 'system', 'kind': 'system'},
-          {
-            'id': 'local',
-            'kind': 'sherpa_onnx',
-            'modelDirectory': '/device/sandbox/model',
-          },
           {'id': 'openai', 'kind': 'openai_realtime'},
           {'id': 'step', 'kind': 'step'},
         ]),
-        'asr_selected_service_id_v1': 'local',
       };
 
       BackupSettingsValidator.retainCloudAsrForExport(settings);

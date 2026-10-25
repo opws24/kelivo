@@ -1,8 +1,5 @@
 import '../../../support/business_test_harness.dart';
 
-import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +8,6 @@ import 'package:Kelivo/core/models/chat_input_data.dart';
 import 'package:Kelivo/core/providers/asr_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
-import 'package:Kelivo/core/services/asr/asr_audio_capture.dart';
 import 'package:Kelivo/core/services/asr/asr_service_options.dart';
 import 'package:Kelivo/core/services/asr/system_asr_service.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
@@ -168,82 +164,6 @@ void main() {
     await tester.tap(find.byTooltip('Discard recording'));
     await tester.pumpAndSettle();
   });
-
-  testWidgets('local transcription shows a custom recognizing indicator', (
-    tester,
-  ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
-    final option = SherpaOnnxAsrOptions(
-      id: 'local-test',
-      modelId: 'local-model',
-    );
-    await settings.setAsrServices(<AsrServiceOptions>[option]);
-    final capture = _FakeAudioCapture();
-    final transcription = Completer<String>();
-    var transcriptionCalls = 0;
-    final asr = AsrProvider(
-      audioCaptureFactory: () => capture,
-      localModelInstalledChecker: (_) async => true,
-      localTranscriber: (_, _) {
-        transcriptionCalls++;
-        return transcription.future;
-      },
-    );
-    await asr.refreshAvailability(option);
-    final controller = TextEditingController();
-    addTearDown(asr.dispose);
-    addTearDown(controller.dispose);
-
-    await tester.pumpWidget(
-      harness(settings: settings, asr: asr, controller: controller),
-    );
-    await tester.tap(find.byTooltip('Voice input'));
-    await tester.pump();
-    capture.add(_pcm16(6000));
-    await tester.pump(const Duration(milliseconds: 65));
-
-    expect(asr.soundLevel, greaterThan(0));
-    final dynamic localWaveform = tester.widget(
-      find.byKey(const ValueKey('voice-waveform')),
-    );
-    expect((localWaveform.levels as List<double>).last, greaterThan(0));
-    final localWaveformPaint = find.descendant(
-      of: find.byKey(const ValueKey('voice-waveform')),
-      matching: find.byType(CustomPaint),
-    );
-    expect(tester.getSize(localWaveformPaint).width, greaterThan(0));
-    expect(tester.getSize(localWaveformPaint).height, 32);
-
-    await tester.tap(find.byTooltip('Stop and transcribe to input'));
-    await tester.pump();
-
-    expect(
-      find.byKey(const ValueKey('voice-transcribing-indicator')),
-      findsOneWidget,
-    );
-    expect(find.text('Recognizing…'), findsOneWidget);
-    expect(transcriptionCalls, 1);
-
-    await tester.tap(find.byTooltip('Stop and transcribe to input'));
-    await tester.pump();
-    expect(transcriptionCalls, 1);
-
-    transcription.complete('local result');
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    for (var attempt = 0; attempt < 10 && controller.text.isEmpty; attempt++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(controller.text, 'local result');
-    expect(
-      find.byKey(const ValueKey('voice-transcribing-indicator')),
-      findsNothing,
-    );
-  });
 }
 
 final class _FakeSystemBackend implements SystemAsrBackend {
@@ -297,42 +217,4 @@ final class _FakeSystemBackend implements SystemAsrBackend {
   Future<void> cancel() async {
     _onStatus?.call('done');
   }
-}
-
-final class _FakeAudioCapture implements AsrAudioCapture {
-  final StreamController<Uint8List> _controller =
-      StreamController<Uint8List>.broadcast();
-
-  void add(Uint8List chunk) => _controller.add(chunk);
-
-  @override
-  Future<bool> hasPermission() async => true;
-
-  @override
-  Future<Stream<Uint8List>> start({required int sampleRate}) async =>
-      _controller.stream;
-
-  @override
-  Future<void> stop() async {
-    if (!_controller.isClosed) await _controller.close();
-  }
-
-  @override
-  Future<void> cancel() async {
-    if (!_controller.isClosed) await _controller.close();
-  }
-
-  @override
-  Future<void> dispose() async {
-    if (!_controller.isClosed) await _controller.close();
-  }
-}
-
-Uint8List _pcm16(int value) {
-  final result = Uint8List(64);
-  final data = ByteData.sublistView(result);
-  for (var offset = 0; offset < result.length; offset += 2) {
-    data.setInt16(offset, value, Endian.little);
-  }
-  return result;
 }

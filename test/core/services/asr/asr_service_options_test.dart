@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('AsrServiceKind', () {
     test('uses stable serialized ids', () {
-      expect(AsrServiceKind.sherpaOnnx.id, 'sherpa_onnx');
       expect(AsrServiceKind.system.id, 'system');
       expect(AsrServiceKind.openAiRealtime.id, 'openai_realtime');
       expect(AsrServiceKind.dashScope.id, 'dashscope');
@@ -18,13 +17,17 @@ void main() {
         () => AsrServiceOptions.fromJson({'kind': 'unknown'}),
         throwsFormatException,
       );
+      // Local sherpa models were removed from Kelivo.
+      expect(
+        () => AsrServiceOptions.fromJson({'kind': 'sherpa_onnx'}),
+        throwsFormatException,
+      );
     });
   });
 
   group('AsrServiceOptions', () {
     test('uses concise default display names', () {
       final options = <AsrServiceOptions>[
-        SherpaOnnxAsrOptions(),
         SystemAsrOptions(),
         OpenAiRealtimeAsrOptions(),
         DashScopeAsrOptions(),
@@ -34,7 +37,6 @@ void main() {
       ];
 
       expect(options.map((option) => option.name), [
-        'Offline Model',
         'System',
         'OpenAI Realtime',
         'DashScope',
@@ -104,14 +106,6 @@ void main() {
 
     test('round-trips every provider and preserves instance ids', () {
       final options = <AsrServiceOptions>[
-        SherpaOnnxAsrOptions(
-          id: 'sherpa-id',
-          name: 'Local',
-          modelId: 'sense-voice-zh-en',
-          modelDirectory: '/models/sense-voice',
-          language: 'zh',
-          sampleRate: 16000,
-        ),
         SystemAsrOptions(id: 'system-id', name: 'Device', localeId: 'zh_CN'),
         OpenAiRealtimeAsrOptions(
           id: 'openai-id',
@@ -178,12 +172,7 @@ void main() {
       }
     });
 
-    test('reports local and system configuration readiness', () {
-      expect(SherpaOnnxAsrOptions().isConfigured, isFalse);
-      expect(
-        SherpaOnnxAsrOptions(modelId: 'zipformer-zh').isConfigured,
-        isTrue,
-      );
+    test('reports system configuration readiness', () {
       expect(SystemAsrOptions().isConfigured, isTrue);
     });
   });

@@ -1,7 +1,6 @@
 import 'package:uuid/uuid.dart';
 
 enum AsrServiceKind {
-  sherpaOnnx('sherpa_onnx'),
   system('system'),
   openAiRealtime('openai_realtime'),
   dashScope('dashscope'),
@@ -16,9 +15,6 @@ enum AsrServiceKind {
 
   static AsrServiceKind fromId(Object? value) {
     switch (value?.toString()) {
-      case 'sherpa_onnx':
-      case 'sherpaOnnx':
-        return AsrServiceKind.sherpaOnnx;
       case 'system':
         return AsrServiceKind.system;
       case 'openai_realtime':
@@ -59,15 +55,6 @@ abstract class AsrServiceOptions {
     final id = _optionalId(json['id']);
 
     switch (kind) {
-      case AsrServiceKind.sherpaOnnx:
-        return SherpaOnnxAsrOptions(
-          id: id,
-          name: _string(json['name'], 'Offline Model'),
-          modelId: _string(json['modelId']),
-          modelDirectory: _string(json['modelDirectory']),
-          language: _string(json['language']),
-          sampleRate: _positiveInt(json['sampleRate'], 16000),
-        );
       case AsrServiceKind.system:
         return SystemAsrOptions(
           id: id,
@@ -161,50 +148,6 @@ abstract class AsrServiceOptions {
   }
 
   Map<String, dynamic> baseJson() => {'id': id, 'name': name, 'kind': kind.id};
-}
-
-class SherpaOnnxAsrOptions extends AsrServiceOptions {
-  SherpaOnnxAsrOptions({
-    super.id,
-    super.name = 'Offline Model',
-    this.modelId = '',
-    this.modelDirectory = '',
-    this.language = '',
-    this.sampleRate = 16000,
-  }) : super(kind: AsrServiceKind.sherpaOnnx);
-
-  final String modelId;
-  final String modelDirectory;
-  final String language;
-  final int sampleRate;
-
-  @override
-  bool get isConfigured => modelId.trim().isNotEmpty;
-
-  SherpaOnnxAsrOptions copyWith({
-    String? id,
-    String? name,
-    String? modelId,
-    String? modelDirectory,
-    String? language,
-    int? sampleRate,
-  }) => SherpaOnnxAsrOptions(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    modelId: modelId ?? this.modelId,
-    modelDirectory: modelDirectory ?? this.modelDirectory,
-    language: language ?? this.language,
-    sampleRate: sampleRate ?? this.sampleRate,
-  );
-
-  @override
-  Map<String, dynamic> toJson() => {
-    ...baseJson(),
-    'modelId': modelId,
-    'modelDirectory': modelDirectory,
-    'language': language,
-    'sampleRate': sampleRate,
-  };
 }
 
 class SystemAsrOptions extends AsrServiceOptions {

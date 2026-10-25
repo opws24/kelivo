@@ -10,16 +10,11 @@ import 'package:Kelivo/core/services/asr/cloud_asr_service.dart';
 import 'package:Kelivo/core/services/asr/system_asr_service.dart';
 
 void main() {
-  test('unconfigured and unavailable local services stay hidden', () async {
-    final provider = AsrProvider(
-      localModelInstalledChecker: (_) async => false,
-    );
+  test('unconfigured cloud services stay hidden', () async {
+    final provider = AsrProvider();
     addTearDown(provider.dispose);
 
     expect(provider.canUse(OpenAiRealtimeAsrOptions()), isFalse);
-    final local = SherpaOnnxAsrOptions(modelId: 'missing-model');
-    await provider.refreshAvailability(local);
-    expect(provider.canUse(local), isFalse);
     expect(provider.canUse(SystemAsrOptions()), isTrue);
   });
 
@@ -102,32 +97,6 @@ void main() {
     await provider.start(StepAsrOptions(apiKey: 'step-key', sampleRate: 8000));
     expect(captures.last.sampleRate, 8000);
     await provider.cancel();
-  });
-
-  test('runs downloaded local models only after capture stops', () async {
-    final capture = _FakeAudioCapture();
-    Uint8List? transcribedAudio;
-    final provider = AsrProvider(
-      audioCaptureFactory: () => capture,
-      localModelInstalledChecker: (_) async => true,
-      localTranscriber: (options, pcm16) async {
-        transcribedAudio = pcm16;
-        return '本地识别';
-      },
-    );
-    addTearDown(provider.dispose);
-    final options = SherpaOnnxAsrOptions(modelId: 'local-model');
-
-    await provider.refreshAvailability(options);
-    expect(provider.canUse(options), isTrue);
-    await provider.start(options);
-    final chunk = _pcm16(4000);
-    capture.add(chunk);
-    await Future<void>.delayed(Duration.zero);
-
-    expect(await provider.finish(), '本地识别');
-    expect(transcribedAudio, chunk);
-    expect(provider.state, AsrSessionState.idle);
   });
 
   test('cancel discards partial text and closes remote work', () async {
@@ -247,31 +216,6 @@ void main() {
     expect(starterCalls, isZero);
     expect(capture.startCalls, isZero);
     expect(provider.state, AsrSessionState.idle);
-  });
-
-  test('cancel invalidates a pending local model check', () async {
-    final installed = Completer<bool>();
-    var captureFactoryCalls = 0;
-    final provider = AsrProvider(
-      localModelInstalledChecker: (_) => installed.future,
-      audioCaptureFactory: () {
-        captureFactoryCalls++;
-        return _FakeAudioCapture();
-      },
-    );
-    addTearDown(provider.dispose);
-
-    final startFuture = provider.start(
-      SherpaOnnxAsrOptions(modelId: 'local-model'),
-    );
-    await _waitUntil(() => provider.state == AsrSessionState.connecting);
-    await provider.cancel();
-    installed.complete(true);
-    await startFuture;
-
-    expect(captureFactoryCalls, isZero);
-    expect(provider.state, AsrSessionState.idle);
-    expect(provider.activeService, isNull);
   });
 
   test(

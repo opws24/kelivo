@@ -7,13 +7,11 @@ import 'package:provider/provider.dart';
 import '../../../core/providers/asr_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/asr/asr_service_options.dart';
-import '../../../core/services/asr/sherpa_model_manager.dart';
 import '../../../core/services/asr/system_asr_service.dart';
 import '../../../core/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
-import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../utils/brand_assets.dart';
 import 'voice_service_widgets.dart';
@@ -24,35 +22,25 @@ import 'package:Kelivo/theme/app_semantic_colors.dart';
 /// This widget deliberately owns only short-lived discovery/download helpers.
 /// The selected provider and provider definitions stay in [SettingsProvider].
 class AsrServicesSection extends StatefulWidget {
-  const AsrServicesSection({
-    super.key,
-    this.desktop = false,
-    this.modelManager,
-  });
+  const AsrServicesSection({super.key, this.desktop = false});
 
   final bool desktop;
-  final SherpaModelManager? modelManager;
 
   @override
   State<AsrServicesSection> createState() => _AsrServicesSectionState();
 }
 
 class _AsrServicesSectionState extends State<AsrServicesSection> {
-  late final SherpaModelManager _modelManager;
-  late final bool _ownsModelManager;
   late final SystemAsrService _systemAsr;
 
   @override
   void initState() {
     super.initState();
-    _ownsModelManager = widget.modelManager == null;
-    _modelManager = widget.modelManager ?? SherpaModelManager();
     _systemAsr = SystemAsrService();
   }
 
   @override
   void dispose() {
-    if (_ownsModelManager) _modelManager.dispose();
     unawaited(_systemAsr.dispose());
     super.dispose();
   }
@@ -62,7 +50,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
     final created = await _showAsrEditor(
       context,
       desktop: widget.desktop,
-      modelManager: _modelManager,
       checkSystemAvailability:
           runtimeAsr?.checkSystemAvailability ?? _systemAsr.initialize,
     );
@@ -75,9 +62,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
     if (settings.selectedAsrServiceId == null) {
       await settings.setSelectedAsrServiceId(created.id);
     }
-    if (created is SherpaOnnxAsrOptions) {
-      await runtimeAsr?.refreshAvailability(created);
-    }
   }
 
   Future<void> _editService(AsrServiceOptions service) async {
@@ -85,7 +69,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
     final edited = await _showAsrEditor(
       context,
       desktop: widget.desktop,
-      modelManager: _modelManager,
       checkSystemAvailability:
           runtimeAsr?.checkSystemAvailability ?? _systemAsr.initialize,
       initial: service,
@@ -98,9 +81,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
     if (index < 0) return;
     updated[index] = edited;
     await settings.setAsrServices(updated);
-    if (edited is SherpaOnnxAsrOptions) {
-      await runtimeAsr?.refreshAvailability(edited);
-    }
   }
 
   Future<void> _deleteService(AsrServiceOptions service) async {
@@ -145,7 +125,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
                     selected:
                         settings.selectedAsrServiceId == services[index].id,
                     desktop: false,
-                    modelManager: _modelManager,
                     onSelect: () =>
                         settings.setSelectedAsrServiceId(services[index].id),
                     onEdit: () => _editService(services[index]),
@@ -170,7 +149,6 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
                       selected:
                           settings.selectedAsrServiceId == services[index].id,
                       desktop: widget.desktop,
-                      modelManager: _modelManager,
                       onSelect: () =>
                           settings.setSelectedAsrServiceId(services[index].id),
                       onEdit: () => _editService(services[index]),
@@ -234,7 +212,6 @@ class _AsrServiceCard extends StatefulWidget {
     required this.service,
     required this.selected,
     required this.desktop,
-    required this.modelManager,
     required this.onSelect,
     required this.onEdit,
     required this.onDelete,
@@ -243,7 +220,6 @@ class _AsrServiceCard extends StatefulWidget {
   final AsrServiceOptions service;
   final bool selected;
   final bool desktop;
-  final SherpaModelManager modelManager;
   final VoidCallback onSelect;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -292,10 +268,7 @@ class _AsrServiceCardState extends State<_AsrServiceCard> {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  _ServiceSubtitle(
-                    service: widget.service,
-                    modelManager: widget.modelManager,
-                  ),
+                  _ServiceSubtitle(service: widget.service),
                 ],
               ),
             ),
@@ -371,10 +344,7 @@ class _AsrServiceCardState extends State<_AsrServiceCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    _ServiceSubtitle(
-                      service: widget.service,
-                      modelManager: widget.modelManager,
-                    ),
+                    _ServiceSubtitle(service: widget.service),
                   ],
                 ),
               ),
@@ -399,44 +369,22 @@ class _AsrServiceCardState extends State<_AsrServiceCard> {
 }
 
 class _ServiceSubtitle extends StatelessWidget {
-  const _ServiceSubtitle({required this.service, required this.modelManager});
+  const _ServiceSubtitle({required this.service});
 
   final AsrServiceOptions service;
-  final SherpaModelManager modelManager;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final style = TextStyle(
-      fontSize: 12,
-      color: cs.onSurface.withValues(alpha: 0.60),
-    );
-    if (service case final SherpaOnnxAsrOptions local) {
-      final model = SherpaModelCatalog.byId(local.modelId);
-      return FutureBuilder<bool>(
-        future: local.modelId.isEmpty
-            ? Future<bool>.value(false)
-            : modelManager.isInstalled(local.modelId),
-        builder: (context, snapshot) {
-          final status = snapshot.data == true
-              ? l10n.asrServicesModelDownloadedLabel
-              : l10n.asrServicesModelNotDownloadedLabel;
-          final name = model?.name ?? l10n.asrServicesLocalSubtitle;
-          return Text(
-            '$name · $status',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          );
-        },
-      );
-    }
     return Text(
       _kindSubtitle(l10n, service.kind),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: style,
+      style: TextStyle(
+        fontSize: 12,
+        color: cs.onSurface.withValues(alpha: 0.60),
+      ),
     );
   }
 }
@@ -489,7 +437,7 @@ String? _kindBrandAsset(AsrServiceKind kind) {
     AsrServiceKind.volcengine => 'Doubao',
     AsrServiceKind.mimo => 'MiMo',
     AsrServiceKind.step => 'Step',
-    AsrServiceKind.sherpaOnnx || AsrServiceKind.system => '',
+    AsrServiceKind.system => '',
   };
   return hint.isEmpty ? null : BrandAssets.assetForName(hint);
 }
@@ -497,7 +445,6 @@ String? _kindBrandAsset(AsrServiceKind kind) {
 Future<AsrServiceOptions?> _showAsrEditor(
   BuildContext context, {
   required bool desktop,
-  required SherpaModelManager modelManager,
   required Future<bool> Function() checkSystemAvailability,
   AsrServiceOptions? initial,
 }) {
@@ -513,7 +460,6 @@ Future<AsrServiceOptions?> _showAsrEditor(
           child: _AsrEditor(
             initial: initial,
             desktop: true,
-            modelManager: modelManager,
             checkSystemAvailability: checkSystemAvailability,
             onCancel: () => Navigator.of(dialogContext).pop(),
             onSubmit: (value) => Navigator.of(dialogContext).pop(value),
@@ -554,7 +500,6 @@ Future<AsrServiceOptions?> _showAsrEditor(
           key: editorKey,
           initial: initial,
           desktop: false,
-          modelManager: modelManager,
           checkSystemAvailability: checkSystemAvailability,
           onCancel: () => Navigator.of(pageContext).pop(),
           onSubmit: (value) => Navigator.of(pageContext).pop(value),
@@ -569,7 +514,6 @@ class _AsrEditor extends StatefulWidget {
     super.key,
     required this.initial,
     required this.desktop,
-    required this.modelManager,
     required this.checkSystemAvailability,
     required this.onCancel,
     required this.onSubmit,
@@ -577,7 +521,6 @@ class _AsrEditor extends StatefulWidget {
 
   final AsrServiceOptions? initial;
   final bool desktop;
-  final SherpaModelManager modelManager;
   final Future<bool> Function() checkSystemAvailability;
   final VoidCallback onCancel;
   final ValueChanged<AsrServiceOptions> onSubmit;
@@ -594,12 +537,9 @@ class _AsrEditorState extends State<_AsrEditor> {
   late final TextEditingController _modelController;
   late final TextEditingController _resourceIdController;
   late final TextEditingController _languageController;
-  String _localModelId = '';
   bool _apiKeyError = false;
   bool _checkingSystem = false;
   bool? _systemAvailable;
-  final Map<String, SherpaModelInstallStatus> _modelStatuses = {};
-  final Map<String, SherpaDownloadCancellationToken> _downloadTokens = {};
 
   @override
   void initState() {
@@ -614,10 +554,6 @@ class _AsrEditorState extends State<_AsrEditor> {
     _modelController = TextEditingController(text: _modelOf(initial));
     _resourceIdController = TextEditingController(text: _resourceIdOf(initial));
     _languageController = TextEditingController(text: _languageOf(initial));
-    if (initial case final SherpaOnnxAsrOptions local) {
-      _localModelId = local.modelId;
-    }
-    _refreshModelStatuses();
     if (initial is SystemAsrOptions) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkSystem());
     }
@@ -625,9 +561,6 @@ class _AsrEditorState extends State<_AsrEditor> {
 
   @override
   void dispose() {
-    for (final token in _downloadTokens.values) {
-      token.cancel();
-    }
     _nameController.dispose();
     _apiKeyController.dispose();
     _endpointController.dispose();
@@ -635,16 +568,6 @@ class _AsrEditorState extends State<_AsrEditor> {
     _resourceIdController.dispose();
     _languageController.dispose();
     super.dispose();
-  }
-
-  Future<void> _refreshModelStatuses() async {
-    final statuses = await widget.modelManager.listStatuses();
-    if (!mounted) return;
-    setState(() {
-      for (final status in statuses) {
-        _modelStatuses[status.model.id] = status;
-      }
-    });
   }
 
   Future<void> _checkSystem() async {
@@ -682,89 +605,13 @@ class _AsrEditorState extends State<_AsrEditor> {
     if (kind == AsrServiceKind.system) unawaited(_checkSystem());
   }
 
-  Future<void> _downloadModel(SherpaModelDefinition model) async {
-    if (_downloadTokens.containsKey(model.id)) return;
-    final token = SherpaDownloadCancellationToken();
-    _downloadTokens[model.id] = token;
-    setState(() {
-      _modelStatuses[model.id] = SherpaModelInstallStatus(
-        model: model,
-        state: SherpaModelInstallState.downloading,
-      );
-    });
-    try {
-      await widget.modelManager.download(
-        model.id,
-        cancellationToken: token,
-        onProgress: (progress) {
-          if (!mounted) return;
-          setState(() {
-            _modelStatuses[model.id] = SherpaModelInstallStatus(
-              model: model,
-              state: SherpaModelInstallState.downloading,
-              progress: progress,
-            );
-          });
-        },
-      );
-    } on SherpaDownloadCancelledException {
-      // Cancellation is an expected user action.
-    } catch (error) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          message: AppLocalizations.of(
-            context,
-          )!.asrServicesDownloadFailed(error.toString()),
-          type: NotificationType.error,
-        );
-      }
-    } finally {
-      _downloadTokens.remove(model.id);
-      await _refreshModelStatuses();
-    }
-  }
-
-  Future<void> _deleteModel(SherpaModelDefinition model) async {
-    try {
-      await widget.modelManager.delete(model.id);
-      if (_localModelId == model.id && mounted) {
-        setState(() => _localModelId = '');
-      }
-      await _refreshModelStatuses();
-      if (mounted) {
-        final selected = context.read<SettingsProvider>().selectedAsrService;
-        if (selected is SherpaOnnxAsrOptions && selected.modelId == model.id) {
-          await Provider.of<AsrProvider?>(
-            context,
-            listen: false,
-          )?.refreshAvailability(selected);
-        }
-      }
-    } catch (error) {
-      if (!mounted) return;
-      showAppSnackBar(
-        context,
-        message: AppLocalizations.of(
-          context,
-        )!.asrServicesDownloadFailed(error.toString()),
-        type: NotificationType.error,
-      );
-    }
-  }
-
   bool get _canSubmit {
-    if (_kind == AsrServiceKind.sherpaOnnx) {
-      return _localModelId.isNotEmpty &&
-          _modelStatuses[_localModelId]?.isInstalled == true;
-    }
     if (_kind == AsrServiceKind.system) return _systemAvailable == true;
     return _apiKeyController.text.trim().isNotEmpty;
   }
 
   Future<void> _submit() async {
-    if (_kind != AsrServiceKind.sherpaOnnx &&
-        _kind != AsrServiceKind.system &&
+    if (_kind != AsrServiceKind.system &&
         _apiKeyController.text.trim().isEmpty) {
       setState(() => _apiKeyError = true);
       return;
@@ -782,20 +629,6 @@ class _AsrEditorState extends State<_AsrEditor> {
     final id = widget.initial?.id;
     final language = _languageController.text.trim();
     switch (_kind) {
-      case AsrServiceKind.sherpaOnnx:
-        final directory = await widget.modelManager.modelDirectory(
-          _localModelId,
-        );
-        widget.onSubmit(
-          SherpaOnnxAsrOptions(
-            id: id,
-            name: name,
-            modelId: _localModelId,
-            modelDirectory: directory.path,
-            language: language,
-          ),
-        );
-        return;
       case AsrServiceKind.system:
         widget.onSubmit(
           SystemAsrOptions(id: id, name: name, localeId: language),
@@ -935,25 +768,6 @@ class _AsrEditorState extends State<_AsrEditor> {
         desktop: widget.desktop,
       ),
     ];
-    if (_kind == AsrServiceKind.sherpaOnnx) {
-      widgets.add(
-        _LocalModelPicker(
-          statuses: _modelStatuses,
-          selectedModelId: _localModelId,
-          downloadTokens: _downloadTokens,
-          onDownload: _downloadModel,
-          onCancelDownload: (model) {
-            _downloadTokens[model.id]?.cancel();
-            widget.modelManager.cancelDownload(model.id);
-          },
-          onDelete: _deleteModel,
-          onUse: (model) => setState(() => _localModelId = model.id),
-          languageController: _languageController,
-          desktop: widget.desktop,
-        ),
-      );
-      return widgets;
-    }
     if (_kind == AsrServiceKind.system) {
       widgets.add(
         _SystemConfiguration(
@@ -1118,7 +932,6 @@ class _AsrEditorState extends State<_AsrEditor> {
                     value: _kind,
                     options: const [
                       AsrServiceKind.system,
-                      AsrServiceKind.sherpaOnnx,
                       AsrServiceKind.openAiRealtime,
                       AsrServiceKind.dashScope,
                       AsrServiceKind.qwenAudio,
@@ -1218,10 +1031,7 @@ class _ProviderChoiceGrid extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final kind in const [
-              AsrServiceKind.system,
-              AsrServiceKind.sherpaOnnx,
-            ])
+            for (final kind in const [AsrServiceKind.system])
               _ProviderChoice(
                 kind: kind,
                 selected: kind == selected,
@@ -1445,358 +1255,6 @@ class _SystemConfiguration extends StatelessWidget {
   }
 }
 
-class _LocalModelPicker extends StatelessWidget {
-  const _LocalModelPicker({
-    required this.statuses,
-    required this.selectedModelId,
-    required this.downloadTokens,
-    required this.onDownload,
-    required this.onCancelDownload,
-    required this.onDelete,
-    required this.onUse,
-    required this.languageController,
-    required this.desktop,
-  });
-
-  final Map<String, SherpaModelInstallStatus> statuses;
-  final String selectedModelId;
-  final Map<String, SherpaDownloadCancellationToken> downloadTokens;
-  final ValueChanged<SherpaModelDefinition> onDownload;
-  final ValueChanged<SherpaModelDefinition> onCancelDownload;
-  final ValueChanged<SherpaModelDefinition> onDelete;
-  final ValueChanged<SherpaModelDefinition> onUse;
-  final TextEditingController languageController;
-  final bool desktop;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    final listColor = desktop
-        ? Colors.transparent
-        : (context.appColors.surfaceFill);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: desktop ? 4 : 12,
-            vertical: desktop ? 6 : 10,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.asrServicesChooseModelTitle,
-                style: TextStyle(
-                  fontSize: desktop ? 12 : 13,
-                  fontWeight: desktop
-                      ? AppFontWeights.regular
-                      : AppFontWeights.semibold,
-                  color: cs.onSurface.withValues(alpha: 0.72),
-                ),
-              ),
-              SizedBox(height: desktop ? 6 : 7),
-              Container(
-                key: const ValueKey('asr-local-model-list'),
-                decoration: BoxDecoration(
-                  color: listColor,
-                  borderRadius: BorderRadius.circular(desktop ? 10 : 12),
-                  border: desktop
-                      ? Border.all(color: cs.onSurface.withValues(alpha: 0.24))
-                      : null,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (
-                      var i = 0;
-                      i < SherpaModelCatalog.models.length;
-                      i++
-                    ) ...[
-                      _ModelRow(
-                        key: ValueKey(
-                          'asr-model-${SherpaModelCatalog.models[i].id}',
-                        ),
-                        model: SherpaModelCatalog.models[i],
-                        status: statuses[SherpaModelCatalog.models[i].id],
-                        selected:
-                            selectedModelId == SherpaModelCatalog.models[i].id,
-                        downloading: downloadTokens.containsKey(
-                          SherpaModelCatalog.models[i].id,
-                        ),
-                        onDownload: () =>
-                            onDownload(SherpaModelCatalog.models[i]),
-                        onCancelDownload: () =>
-                            onCancelDownload(SherpaModelCatalog.models[i]),
-                        onDelete: () => onDelete(SherpaModelCatalog.models[i]),
-                        onUse: () => onUse(SherpaModelCatalog.models[i]),
-                      ),
-                      if (i != SherpaModelCatalog.models.length - 1)
-                        Divider(
-                          height: 0.6,
-                          thickness: 0.6,
-                          indent: 12,
-                          endIndent: 12,
-                          color: cs.outlineVariant.withValues(alpha: 0.18),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        _EditorField(
-          label: l10n.asrServicesLanguageLabel,
-          controller: languageController,
-          hint: l10n.asrServicesAutomaticLabel,
-          desktop: desktop,
-        ),
-      ],
-    );
-  }
-}
-
-class _ModelRow extends StatelessWidget {
-  const _ModelRow({
-    super.key,
-    required this.model,
-    required this.status,
-    required this.selected,
-    required this.downloading,
-    required this.onDownload,
-    required this.onCancelDownload,
-    required this.onDelete,
-    required this.onUse,
-  });
-
-  final SherpaModelDefinition model;
-  final SherpaModelInstallStatus? status;
-  final bool selected;
-  final bool downloading;
-  final VoidCallback onDownload;
-  final VoidCallback onCancelDownload;
-  final VoidCallback onDelete;
-  final VoidCallback onUse;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    final installed = status?.isInstalled == true;
-    final downloadProgress = status?.progress;
-    final progress = downloadProgress?.progress;
-    final percent = downloadProgress?.displayPercent;
-    final statusLabel = downloading
-        ? percent == null
-              ? l10n.asrServicesModelDownloadingLabel
-              : '${l10n.asrServicesModelDownloadingLabel} $percent%'
-        : installed
-        ? l10n.asrServicesModelDownloadedLabel
-        : l10n.asrServicesModelNotDownloadedLabel;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 170),
-      curve: Curves.easeOutCubic,
-      color: selected
-          ? cs.primary.withValues(alpha: 0.065)
-          : Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  model.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFontWeights.semibold,
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-              if (selected) ...[
-                const SizedBox(width: 8),
-                Icon(Lucide.Check, size: 17, color: cs.primary),
-              ],
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '${_formatBytes(model.downloadBytes)} · $statusLabel',
-            style: TextStyle(
-              fontSize: 11,
-              color: cs.onSurface.withValues(alpha: 0.56),
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            model.description,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.35,
-              color: cs.onSurface.withValues(alpha: 0.62),
-            ),
-          ),
-          if (downloading) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                key: ValueKey('asr-model-progress-${model.id}'),
-                height: 4,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final fraction =
-                        progress?.clamp(0.0, 1.0).toDouble() ?? 0.0;
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColoredBox(color: cs.onSurface.withValues(alpha: 0.08)),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutCubic,
-                            width: constraints.maxWidth * fraction,
-                            color: cs.primary,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 7),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                if (downloading)
-                  _CompactAction(
-                    label: l10n.asrServicesCancelAction,
-                    icon: Lucide.X,
-                    onTap: onCancelDownload,
-                  )
-                else if (!installed)
-                  _CompactAction(
-                    label: l10n.asrServicesModelDownloadAction,
-                    icon: Lucide.Download,
-                    prominent: true,
-                    onTap: onDownload,
-                  )
-                else ...[
-                  if (!selected)
-                    _CompactAction(
-                      label: l10n.asrServicesModelUseAction,
-                      icon: Lucide.Check,
-                      prominent: true,
-                      onTap: onUse,
-                    ),
-                  _CompactAction(
-                    label: l10n.asrServicesModelDeleteAction,
-                    icon: Lucide.Trash2,
-                    destructive: true,
-                    onTap: onDelete,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CompactAction extends StatefulWidget {
-  const _CompactAction({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.prominent = false,
-    this.destructive = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool prominent;
-  final bool destructive;
-
-  @override
-  State<_CompactAction> createState() => _CompactActionState();
-}
-
-class _CompactActionState extends State<_CompactAction> {
-  bool _hovered = false;
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = widget.destructive
-        ? cs.error
-        : widget.prominent
-        ? cs.primary
-        : cs.onSurface.withValues(alpha: 0.72);
-    final backgroundAlpha = _pressed
-        ? 0.14
-        : _hovered
-        ? 0.09
-        : widget.prominent
-        ? 0.07
-        : 0.0;
-    return Semantics(
-      button: true,
-      label: widget.label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 130),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: backgroundAlpha),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(widget.icon, size: 14, color: color),
-                const SizedBox(width: 5),
-                Text(
-                  widget.label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: AppFontWeights.semibold,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _EditorField extends StatefulWidget {
   const _EditorField({
     required this.label,
@@ -1976,8 +1434,6 @@ IconData _kindIcon(AsrServiceKind kind) {
   switch (kind) {
     case AsrServiceKind.system:
       return Lucide.Mic;
-    case AsrServiceKind.sherpaOnnx:
-      return Lucide.HardDrive;
     case AsrServiceKind.openAiRealtime:
       return Lucide.AudioWaveform;
     case AsrServiceKind.dashScope:
@@ -2008,14 +1464,6 @@ String _editableServiceName(AsrServiceOptions? service) {
 
 bool _isDefaultServiceName(AsrServiceKind kind, String name) {
   return switch (kind) {
-    AsrServiceKind.sherpaOnnx => const {
-      'Sherpa-ONNX',
-      'Offline Model',
-      '本地离线模型',
-      '本機離線模型',
-      '本地模型',
-      '本機模型',
-    }.contains(name),
     AsrServiceKind.system => const {
       'System speech recognition',
       'System Recognition',
@@ -2071,8 +1519,6 @@ String _kindTitle(AppLocalizations l10n, AsrServiceKind kind) {
   switch (kind) {
     case AsrServiceKind.system:
       return l10n.asrServicesSystemTitle;
-    case AsrServiceKind.sherpaOnnx:
-      return l10n.asrServicesLocalTitle;
     case AsrServiceKind.openAiRealtime:
       return l10n.asrServicesOpenAiTitle;
     case AsrServiceKind.dashScope:
@@ -2092,8 +1538,6 @@ String _kindSubtitle(AppLocalizations l10n, AsrServiceKind kind) {
   switch (kind) {
     case AsrServiceKind.system:
       return l10n.asrServicesSystemSubtitle;
-    case AsrServiceKind.sherpaOnnx:
-      return l10n.asrServicesLocalSubtitle;
     case AsrServiceKind.openAiRealtime:
       return l10n.asrServicesOpenAiSubtitle;
     case AsrServiceKind.dashScope:
@@ -2153,7 +1597,6 @@ String _resourceIdOf(AsrServiceOptions? options) {
 
 String _languageOf(AsrServiceOptions? options) {
   return switch (options) {
-    SherpaOnnxAsrOptions value => value.language,
     SystemAsrOptions value => value.localeId,
     OpenAiRealtimeAsrOptions value => value.language,
     DashScopeAsrOptions value => value.language,
@@ -2178,7 +1621,6 @@ String _defaultEndpoint(AsrServiceKind kind) {
       return 'https://api.xiaomimimo.com/v1';
     case AsrServiceKind.step:
       return 'https://api.stepfun.com';
-    case AsrServiceKind.sherpaOnnx:
     case AsrServiceKind.system:
       return '';
   }
@@ -2198,7 +1640,6 @@ String _defaultModel(AsrServiceKind kind) {
       return 'mimo-v2.5-asr';
     case AsrServiceKind.step:
       return 'stepaudio-2.5-asr';
-    case AsrServiceKind.sherpaOnnx:
     case AsrServiceKind.system:
       return '';
   }
@@ -2215,9 +1656,4 @@ String _defaultResourceId(AsrServiceKind kind) {
 String _valueOrDefault(String value, String fallback) {
   final trimmed = value.trim();
   return trimmed.isEmpty ? fallback : trimmed;
-}
-
-String _formatBytes(int bytes) {
-  final mb = bytes / (1024 * 1024);
-  return '${mb.round()} MB';
 }

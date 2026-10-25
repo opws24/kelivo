@@ -100,13 +100,22 @@ lib/core/tavern/
   - `flutter test test/core/tavern` → **30 passed**
   - `flutter test test/core/services/sillytavern test/features/home/services/message_builder_worldbook_macro_test.dart` → **35 passed**
 - 针对 `lib/core/tavern lib/features/tavern lib/features/home lib/main.dart` 的 `dart analyze --fatal-infos`：**No issues found**。
+- sherpa 移除后的 ASR/备份相关测试：**41 passed**
+  （`asr_provider_test`、`asr_service_options_test`、`chat_input_bar_asr_test`、`business_settings_merger_test`、`backup_settings_validator_test`）。
 - 全量 `dart analyze --fatal-infos lib test` 仍有 **既有**问题（`mcp_provider` 2 个 warning、`chat_api_helpers`/`openai_images` warning、`app_database.g.dart` deprecated info），与本次改动无关。
+- 全量 `flutter test` 已启动但超过 10 分钟，后台仍在跑；已知 Windows 上 backup/lease/temp-dir 相关测试会因文件锁/路径分隔符失败。
 
-### 1.8 APK
+### 1.8 APK / M0 瘦身
 
-- `flutter build apk --release --target-platform android-arm64` 成功：`build/app/outputs/flutter-apk/app-release.apk`，**55.7MB**。
-- APK 内含 6 个 cargokit `.so`（`libsuper_native_extensions.so`、`libirondash_engine_context_native.so` × 3 ABI）。
-- APK 内含全部 `assets/tavern/*`。
+- `flutter build apk --release --split-per-abi` 成功：
+  - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
+  - `app-armeabi-v7a-release.apk`：28.9MB
+  - `app-x86_64-release.apk`：29.4MB
+- APK 内 cargokit `.so` 正常（arm64 含 `libsuper_native_extensions.so`、`libirondash_engine_context_native.so`）。
+- APK 内含全部 `assets/tavern/*`；已无 sherpa。
+- 已删 17 个无引用文件（约 1,660 行）：`more_page.dart`、`mcp_conversation_sheet.dart`、`selection_toolbar.dart`、`message_edit_page.dart`、`kelivo_fetch_inmemory.dart`、`mirror_catalog.dart`、`macos_window_position.dart`、4 个 desktop memory/profile pane、4 个 adaptive/responsive 组件、`chat_gradient_background_preview.dart`、`theme_provider.dart`。
+  - 注意：`lib/shared/pages/webview_page.dart` **没有删**，它仍被 `message_more_sheet.dart` 使用。
+- 已移除本地语音 sherpa/onnx：依赖、overrides、两个 service、模型下载 UI、相关测试；保留 system/cloud ASR。APK 省约 7MB。
 - 尚未在真机安装（`adb devices` 为空）。
 
 ---
@@ -144,12 +153,12 @@ lib/core/tavern/
   `home_view_model_summary_test`、`chat_send_race_test`。这是本机既有的文件锁问题，
   不是本次逻辑失败；记录时区分。
 
-### M0 瘦身（安全、立刻见效）
+### M0 瘦身（已完成）
 
-- `flutter build apk --split-per-abi`，交付 `app-arm64-v8a-release.apk`。
-- 删计划里的 1,660 行死文件。
-- 去 `sherpa_onnx` / `sherpa_onnx_*` overrides、`sherpa_asr_service.dart`、`sherpa_model_manager.dart`，UI/ASR 去掉 sherpa；保留 system/cloud ASR。
-- 预计 arm64 包从 ~35MB 再省 ~7MB。
+- [x] `flutter build apk --split-per-abi`：arm64 **28.7MB**。
+- [x] 删除 17 个无引用文件（`webview_page.dart` 仍被使用，保留）。
+- [x] 移除 sherpa/onnx 及模型下载 UI；保留 system/cloud ASR。
+- 后续若要继续压缩：去掉 workspace/terminal/proot、MCP、桌面端属于 M6。
 
 ### M6（P1 后，单独 lean 分支）
 
@@ -217,6 +226,10 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "super_native|i
 89830219 feat(tavern): add the long-lived frontend card panel
 dabb988b feat(tavern): feed MVU state and chat events from the home pipeline
 c3de7f5a feat(tavern): add variables, MVU core and prompt macros
+1a761989 chore: remove local sherpa/onnx speech recognition
+4df63601 chore: remove unused pages and helpers
+66edae4e fix(tavern): avoid parsing card scripts as MVU commands
+f08e585d docs(tavern): update P1 handoff after the panel implementation
 ```
 
 未提交（有意保留）：
@@ -235,4 +248,4 @@ tool/create_v4_skeleton.dart
 
 ## 7. 一句话状态
 
-P1 的变量/MVU、宏、事件、WebView 面板、设置/变量/全屏 UI 都已实现并通过 65 个相关测试，arm64 APK 构建成功（55.7MB，6 个原生库、前端资源齐全）；**下一步是真机 E2E，然后 M0 瘦身**。
+P1 的变量/MVU、宏、事件、WebView 面板、设置/变量/全屏 UI 都已实现并通过相关测试；M0 瘦身完成（删 17 个死文件、移除 sherpa/onnx），arm64 APK 降到 **28.7MB**，原生库和前端资源齐全；**下一步是真机 E2E**。

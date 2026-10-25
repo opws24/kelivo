@@ -11088,6 +11088,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsPageTavernFrontend => '酒馆前端';
+
+  @override
+  String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -22100,6 +22103,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsPageTavernFrontend => '酒馆前端';
+
+  @override
+  String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33191,4 +33197,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsPageTavernFrontend => '酒館前端';
+
+  @override
+  String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 }

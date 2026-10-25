@@ -20846,6 +20846,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tavern frontend'**
   String get settingsPageTavernFrontend;
+
+  /// No description provided for @tavernSettingsMobileOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Frontend cards are available on Android and iOS only.'**
+  String get tavernSettingsMobileOnly;
 }
 
 class _AppLocalizationsDelegate

@@ -11576,4 +11576,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPageTavernFrontend => 'Tavern frontend';
+
+  @override
+  String get tavernSettingsMobileOnly =>
+      'Frontend cards are available on Android and iOS only.';
 }

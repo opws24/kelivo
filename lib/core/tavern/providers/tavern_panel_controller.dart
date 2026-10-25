@@ -11,6 +11,7 @@ import '../../providers/preset_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/world_book_provider.dart';
 import '../../services/chat/chat_service.dart';
+import '../../../utils/platform_utils.dart';
 import '../../services/preset/preset_binding_resolver.dart';
 import '../models/tavern_card.dart';
 import '../models/tavern_context.dart';
@@ -106,7 +107,10 @@ class TavernPanelController extends ChangeNotifier {
     return _cards[index];
   }
 
-  bool get visible => _enabled && _cards.isNotEmpty;
+  /// Desktop uses a separate WebView stack; P1 ships the panel on mobile only.
+  bool get supported => PlatformUtils.isMobile;
+
+  bool get visible => supported && _enabled && _cards.isNotEmpty;
 
   /// Space the panel takes away from the chat list above the input bar.
   double get reservedHeight {

@@ -24,21 +24,27 @@ class TavernSettingsPage extends StatelessWidget {
               SwitchListTile(
                 value: controller.enabled,
                 title: Text(l10n.tavernSettingsEnabled),
-                subtitle: Text(l10n.tavernSettingsEnabledHint),
-                onChanged: (value) async {
-                  if (!value) {
-                    await controller.setEnabled(false);
-                    return;
-                  }
-                  final confirmed = await _confirmEnable(context);
-                  if (confirmed) await controller.setEnabled(true);
-                },
+                subtitle: Text(
+                  controller.supported
+                      ? l10n.tavernSettingsEnabledHint
+                      : l10n.tavernSettingsMobileOnly,
+                ),
+                onChanged: controller.supported
+                    ? (value) async {
+                        if (!value) {
+                          await controller.setEnabled(false);
+                          return;
+                        }
+                        final confirmed = await _confirmEnable(context);
+                        if (confirmed) await controller.setEnabled(true);
+                      }
+                    : null,
               ),
               SwitchListTile(
                 value: controller.mvuEnabled,
                 title: Text(l10n.tavernSettingsMvu),
                 subtitle: Text(l10n.tavernSettingsMvuHint),
-                onChanged: controller.enabled
+                onChanged: controller.enabled && controller.supported
                     ? (value) => controller.setMvuEnabled(value)
                     : null,
               ),

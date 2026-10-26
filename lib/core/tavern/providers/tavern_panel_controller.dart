@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../utils/assistant_regex.dart';
+import '../../../utils/platform_utils.dart';
 import '../../models/assistant.dart';
+import '../../models/assistant_regex.dart';
 import '../../models/chat_message.dart';
 import '../../models/conversation.dart';
 import '../../providers/assistant_provider.dart';
@@ -11,8 +14,8 @@ import '../../providers/preset_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/world_book_provider.dart';
 import '../../services/chat/chat_service.dart';
-import '../../../utils/platform_utils.dart';
 import '../../services/preset/preset_binding_resolver.dart';
+import '../../services/sillytavern/character_card_mapping.dart';
 import '../models/tavern_card.dart';
 import '../models/tavern_context.dart';
 import '../models/tavern_floor.dart';
@@ -84,6 +87,7 @@ class TavernPanelController extends ChangeNotifier {
   final List<String> _logs = <String>[];
 
   TavernBridge? _bridge;
+  Future<void> Function(String text)? _sendTextHandler;
   StreamSubscription<TavernEvent>? _events;
   Timer? _refreshTimer;
   String? _shimSource;
@@ -120,7 +124,11 @@ class TavernPanelController extends ChangeNotifier {
     return _expanded ? headerHeight + _panelHeight : headerHeight;
   }
 
-  void attachBridge(TavernJsExecutor execute) {
+  void attachBridge(
+    TavernJsExecutor execute, {
+    Future<void> Function(String text)? sendText,
+  }) {
+    _sendTextHandler = sendText;
     _bridge = TavernBridge(
       execute: execute,
       replaceVariables: _replaceVariables,
@@ -128,6 +136,7 @@ class TavernPanelController extends ChangeNotifier {
       createChatMessages: _createChatMessages,
       deleteChatMessages: _deleteChatMessages,
       triggerSlash: _triggerSlash,
+      sendMessage: _sendComposerMessage,
       injectPrompts: _injectPrompts,
       uninjectPrompts: _uninjectPrompts,
       replaceMvuData: _replaceMvuData,
@@ -139,6 +148,15 @@ class TavernPanelController extends ChangeNotifier {
 
   void detachBridge() {
     _bridge = null;
+    _sendTextHandler = null;
+  }
+
+  Future<void> _sendComposerMessage(String text) async {
+    final handler = _sendTextHandler;
+    if (handler == null) {
+      throw StateError('sending is unavailable in this view');
+    }
+    await handler(text);
   }
 
   Future<void> handleBridgeMessage(String message) async {
@@ -312,12 +330,27 @@ class TavernPanelController extends ChangeNotifier {
     final allMessages = chatService.getMessages(cid);
     _lastMessageCount = allMessages.length;
     _lastVersionSignature = conversation.versionSelections.toString();
+    final assistant = _assistantFor(conversation);
+    final presetId = _presetIdFor(assistant, conversation);
+    final preset = presetId == null ? null : presets.byId(presetId);
+    // Frontend-card presets commonly turn a plain text block into an HTML
+    // fence through a visual-only regex. The chat renderer owns that transform
+    // for its own text, so the card extractor must apply the same rules (with
+    // floor depth) before looking for fences.
+    final cardRegexRules = <AssistantRegex>[
+      ...?assistant?.regexRules,
+      ...mapPresetRegexScripts(preset),
+    ];
     final selected = store.selectedMessages(cid);
     final cards = <TavernCard>[];
     for (var index = 0; index < selected.length; index++) {
       cards.addAll(
         TavernCardExtractor.extractFromMessage(
-          selected[index],
+          _applyCardRegex(
+            selected[index],
+            depth: selected.length - 1 - index,
+            rules: cardRegexRules,
+          ),
           floorIndex: index,
         ),
       );
@@ -336,7 +369,6 @@ class TavernPanelController extends ChangeNotifier {
       _selectedCardIndex = _selectedCardIndex.clamp(0, cards.length - 1);
     }
 
-    final assistant = _assistantFor(conversation);
     final assistantId = conversation.assistantId?.trim().isNotEmpty == true
         ? conversation.assistantId!.trim()
         : (assistant?.id ?? '');
@@ -400,6 +432,23 @@ class TavernPanelController extends ChangeNotifier {
     } catch (e, st) {
       log('[mvu] backfill failed: $e\n$st');
     }
+  }
+
+  ChatMessage _applyCardRegex(
+    ChatMessage message, {
+    required int depth,
+    required List<AssistantRegex> rules,
+  }) {
+    if (rules.isEmpty || message.content.isEmpty) return message;
+    final content = applyRegexRules(
+      message.content,
+      rules: rules,
+      scope: AssistantRegexScope.assistant,
+      target: AssistantRegexTransformTarget.visual,
+      depth: depth,
+    );
+    if (content == message.content) return message;
+    return message.copyWith(content: content);
   }
 
   void _clearConversationState() {

@@ -112,7 +112,7 @@ lib/core/tavern/
 
 - `flutter build apk --release --split-per-abi` 成功：
   - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
-  - sha256：`14a0ada4238d77cbc2a124a7cdede2c90f19f640816dd8227ca3ab7b8e7da71e`
+  - sha256：`7e2323858177b4c48ef6d9521bacb65037e6973be17a818a8c98cc0b2e787250`
   - 16KB zipalign 校验通过（`zipalign -c -P 16 4`）
   - `app-armeabi-v7a-release.apk`：28.9MB
   - `app-x86_64-release.apk`：29.4MB
@@ -129,6 +129,13 @@ lib/core/tavern/
 - `applicationId` / iOS bundle id 改为 `io.github.opws24.hearth`；Android `namespace` 和 Kotlin 包名仍是 `com.psyche.kelivo`，避免搬动原生源码。
 - **数据影响**：新包名会让 Android 把它当成新应用，旧 Kelivo 需先导出备份，再在 Hearth 里导入；签名未变。
 - 有意保留的内部标识：Dart 包名 `Kelivo`、`KelivoIN` provider、`.kelivo-version` 等文件标记、`psyche.kelivo://` OAuth scheme、iOS App Group `group.psyche.kelivo`、上游 QQ 群名与赞助链接。
+
+### 1.10 预设正则与选项卡交互（2026-10-26）
+
+- 预设 JSON 里的 `extensions.regex_scripts` 现在会映射成 `AssistantRegex`，保留 `placement`、`markdownOnly/promptOnly` 和 `minDepth/maxDepth`。此前只映射角色卡正则，预设里把 `<SUOT>` 换成 HTML fence 的规则被丢掉，面板自然没有卡。
+- 面板抽卡前按楼层深度套用 visual 正则（助手规则 + 预设规则）。`minDepth`/`maxDepth` 按“距离最新楼层”计算，和酒馆一致：最新楼保留选项卡，旧楼去掉选项。
+- shim 注入隐藏的 `send_textarea` / `send_but`，并在 `SillyTavern.getContext()` 暴露 `generate()`；bridge 新增 `composer.send`，点选项会直接作为用户消息发送。`extensionSettings` 写入 localStorage，卡片里的“直接发送/仅填入”开关能记住。
+- 已知限制：聊天正文仍显示模型原始的 `<SUOT>` 文本（没有在正文里隐藏卡片源）；“仅填入”模式只写隐藏 textarea，不会回填可见输入框。
 
 ---
 

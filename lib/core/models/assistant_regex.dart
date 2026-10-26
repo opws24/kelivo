@@ -9,6 +9,8 @@ class AssistantRegex {
     this.visualOnly = false,
     this.replaceOnly = false,
     this.enabled = true,
+    this.minDepth,
+    this.maxDepth,
   }) : assert(
          !(visualOnly && replaceOnly),
          'visualOnly and replaceOnly cannot both be true',
@@ -24,6 +26,11 @@ class AssistantRegex {
   final bool replaceOnly;
   final bool enabled;
 
+  /// Distance from the newest message, matching SillyTavern's depth. A rule
+  /// with a depth bound is only applied when the caller supplies a depth.
+  final int? minDepth;
+  final int? maxDepth;
+
   AssistantRegex copyWith({
     String? id,
     String? name,
@@ -34,6 +41,8 @@ class AssistantRegex {
     bool? visualOnly,
     bool? replaceOnly,
     bool? enabled,
+    int? minDepth,
+    int? maxDepth,
   }) {
     return AssistantRegex(
       id: id ?? this.id,
@@ -45,6 +54,8 @@ class AssistantRegex {
       visualOnly: visualOnly ?? this.visualOnly,
       replaceOnly: replaceOnly ?? this.replaceOnly,
       enabled: enabled ?? this.enabled,
+      minDepth: minDepth ?? this.minDepth,
+      maxDepth: maxDepth ?? this.maxDepth,
     );
   }
 
@@ -58,6 +69,8 @@ class AssistantRegex {
     'visualOnly': visualOnly,
     'replaceOnly': replaceOnly,
     'enabled': enabled,
+    if (minDepth != null) 'minDepth': minDepth,
+    if (maxDepth != null) 'maxDepth': maxDepth,
   };
 
   static AssistantRegex fromJson(Map<String, dynamic> json) {
@@ -90,6 +103,8 @@ class AssistantRegex {
       visualOnly: visualOnly,
       replaceOnly: normalizedReplaceOnly,
       enabled: json['enabled'] as bool? ?? true,
+      minDepth: (json['minDepth'] as num?)?.toInt(),
+      maxDepth: (json['maxDepth'] as num?)?.toInt(),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/assistant_regex.dart';
 import '../../models/character_card.dart';
+import '../../models/preset/chat_preset.dart';
 import 'st_macro_renderer.dart';
 
 String composeCharacterCardSystemPrompt(
@@ -33,9 +34,30 @@ String composeCharacterCardSystemPrompt(
   );
 }
 
-List<AssistantRegex> mapCharacterCardRegexScripts(CharacterCard card) {
+List<AssistantRegex> mapCharacterCardRegexScripts(CharacterCard card) =>
+    mapSillyTavernRegexScripts(card.regexScripts);
+
+/// Reads the regex extension SillyTavern stores on imported presets.
+///
+/// Preset exports keep them under `extensions.regex_scripts`; losing this map
+/// makes cards that turn text into HTML (status bars, option panels) never
+/// reach the renderer.
+List<AssistantRegex> mapPresetRegexScripts(ChatPreset? preset) {
+  final extensions = preset?.raw?['extensions'];
+  if (extensions is! Map) return const <AssistantRegex>[];
+  final scripts = extensions['regex_scripts'];
+  if (scripts is! List) return const <AssistantRegex>[];
+  return mapSillyTavernRegexScripts([
+    for (final item in scripts)
+      if (item is Map) item.cast<String, dynamic>(),
+  ]);
+}
+
+List<AssistantRegex> mapSillyTavernRegexScripts(
+  Iterable<Map<String, dynamic>> scripts,
+) {
   final rules = <AssistantRegex>[];
-  for (final raw in card.regexScripts) {
+  for (final raw in scripts) {
     final literal = parseRegexLiteral((raw['findRegex'] ?? '').toString());
     if (literal.pattern.trim().isEmpty) continue;
 
@@ -70,10 +92,18 @@ List<AssistantRegex> mapCharacterCardRegexScripts(CharacterCard card) {
         visualOnly: !promptOnly && markdownOnly,
         replaceOnly: promptOnly,
         enabled: raw['disabled'] != true,
+        minDepth: _intOrNull(raw['minDepth']),
+        maxDepth: _intOrNull(raw['maxDepth']),
       ),
     );
   }
   return rules;
+}
+
+int? _intOrNull(Object? value) {
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value);
+  return null;
 }
 
 ({String pattern, String flags}) parseRegexLiteral(String raw) {

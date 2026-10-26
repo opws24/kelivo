@@ -12,6 +12,30 @@
   var pending = new Map();
   var nextId = 1;
   var listeners = new Map();
+  var extensionSettings = {};
+
+  try {
+    var savedSettings = window.localStorage.getItem('__th_extension_settings');
+    if (savedSettings) {
+      var parsedSettings = JSON.parse(savedSettings);
+      if (parsedSettings && typeof parsedSettings === 'object') {
+        extensionSettings = parsedSettings;
+      }
+    }
+  } catch (error) {
+    console.warn('[Tavern] extension settings unavailable', error);
+  }
+
+  function saveExtensionSettings() {
+    try {
+      window.localStorage.setItem(
+        '__th_extension_settings',
+        JSON.stringify(extensionSettings)
+      );
+    } catch (error) {
+      console.warn('[Tavern] failed to persist extension settings', error);
+    }
+  }
 
   function clone(value) {
     return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -66,6 +90,46 @@
   }
 
   window.__thEmit = emit;
+
+  // Some cards (notably option panels) write into SillyTavern's composer and
+  // then call `generate()`. The panel is a single document, so provide the
+  // two nodes those scripts look up and forward the send through the bridge.
+  function sendComposerMessage() {
+    var textarea = document.getElementById('send_textarea');
+    var text = textarea ? String(textarea.value || '').trim() : '';
+    if (!text) return Promise.reject(new Error('Nothing to send'));
+    return call('composer.send', [text]);
+  }
+
+  function installComposerBridge() {
+    if (!document.body) return;
+    if (!document.getElementById('send_textarea')) {
+      var textarea = document.createElement('textarea');
+      textarea.id = 'send_textarea';
+      textarea.setAttribute('aria-hidden', 'true');
+      textarea.tabIndex = -1;
+      textarea.style.cssText = 'display:none';
+      document.body.appendChild(textarea);
+    }
+    if (!document.getElementById('send_but')) {
+      var button = document.createElement('button');
+      button.id = 'send_but';
+      button.type = 'button';
+      button.style.cssText = 'display:none';
+      button.addEventListener('click', function () {
+        sendComposerMessage().catch(function (error) {
+          console.error('[Tavern] send failed', error);
+        });
+      });
+      document.body.appendChild(button);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installComposerBridge);
+  } else {
+    installComposerBridge();
+  }
 
   function eventOn(event, callback) {
     if (typeof callback !== 'function') return;
@@ -454,7 +518,8 @@
         characterId: 0,
         this_chid: 0,
         chatMetadata: {},
-        extensionSettings: {},
+        extensionSettings: extensionSettings,
+        generate: sendComposerMessage,
         substituteParams: substitudeMacros,
         eventSource: {
           on: eventOn,
@@ -465,7 +530,7 @@
         saveChat: function () {
           return Promise.resolve();
         },
-        saveSettingsDebounced: function () {},
+        saveSettingsDebounced: saveExtensionSettings,
       };
     },
   };

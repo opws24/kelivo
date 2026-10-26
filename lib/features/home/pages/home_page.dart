@@ -1478,7 +1478,13 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildTavernPanel(BuildContext context) {
     try {
-      return TavernPanel(controller: context.watch<TavernPanelController>());
+      final controller = context.watch<TavernPanelController>();
+      return TavernPanel(
+        controller: controller,
+        onSendText: (text) async {
+          await _controller.sendMessage(ChatInputData(text: text));
+        },
+      );
     } catch (_) {
       return const SizedBox.shrink();
     }

@@ -12,9 +12,10 @@ import 'tavern_webview.dart';
 
 /// Collapsible panel shown directly above the chat input.
 class TavernPanel extends StatelessWidget {
-  const TavernPanel({super.key, required this.controller});
+  const TavernPanel({super.key, required this.controller, this.onSendText});
 
   final TavernPanelController controller;
+  final Future<void> Function(String text)? onSendText;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +77,7 @@ class TavernPanel extends StatelessWidget {
                             MaterialPageRoute<void>(
                               builder: (_) => TavernCardFullscreenPage(
                                 controller: controller,
+                                onSendText: onSendText,
                               ),
                             ),
                           );
@@ -117,7 +119,10 @@ class TavernPanel extends StatelessWidget {
                   SizedBox(
                     height: controller.panelHeight,
                     width: double.infinity,
-                    child: TavernWebView(controller: controller),
+                    child: TavernWebView(
+                      controller: controller,
+                      onSendText: onSendText,
+                    ),
                   ),
               ],
             ),

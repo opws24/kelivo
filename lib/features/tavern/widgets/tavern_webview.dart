@@ -10,9 +10,10 @@ import '../../../core/tavern/providers/tavern_panel_controller.dart';
 /// The controller owns state and MVU; this widget only reloads when the card
 /// itself changes. Variable updates arrive through the bridge without a reload.
 class TavernWebView extends StatefulWidget {
-  const TavernWebView({super.key, required this.controller});
+  const TavernWebView({super.key, required this.controller, this.onSendText});
 
   final TavernPanelController controller;
+  final Future<void> Function(String text)? onSendText;
 
   @override
   State<TavernWebView> createState() => _TavernWebViewState();
@@ -60,7 +61,7 @@ class _TavernWebViewState extends State<TavernWebView> {
       final html = await _controller.buildCurrentCardHtml();
       if (!mounted || html == null) return;
       final web = _ensureWebView();
-      _controller.attachBridge(web.runJavaScript);
+      _controller.attachBridge(web.runJavaScript, sendText: widget.onSendText);
       _loadedCardKey = key;
       await web.loadHtmlString(html);
     } catch (e, st) {

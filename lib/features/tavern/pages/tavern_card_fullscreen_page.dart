@@ -5,9 +5,14 @@ import '../../../l10n/app_localizations.dart';
 import '../widgets/tavern_webview.dart';
 
 class TavernCardFullscreenPage extends StatefulWidget {
-  const TavernCardFullscreenPage({super.key, required this.controller});
+  const TavernCardFullscreenPage({
+    super.key,
+    required this.controller,
+    this.onSendText,
+  });
 
   final TavernPanelController controller;
+  final Future<void> Function(String text)? onSendText;
 
   @override
   State<TavernCardFullscreenPage> createState() =>
@@ -31,7 +36,12 @@ class _TavernCardFullscreenPageState extends State<TavernCardFullscreenPage> {
           widget.controller.currentCard?.title ?? l10n.tavernPanelTitle,
         ),
       ),
-      body: SafeArea(child: TavernWebView(controller: widget.controller)),
+      body: SafeArea(
+        child: TavernWebView(
+          controller: widget.controller,
+          onSendText: widget.onSendText,
+        ),
+      ),
     );
   }
 }

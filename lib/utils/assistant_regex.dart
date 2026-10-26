@@ -20,13 +20,31 @@ String applyAssistantRegexes(
   required Assistant? assistant,
   required AssistantRegexScope scope,
   required AssistantRegexTransformTarget target,
+  int? depth,
+}) {
+  if (assistant == null) return input;
+  return applyRegexRules(
+    input,
+    rules: assistant.regexRules,
+    scope: scope,
+    target: target,
+    depth: depth,
+  );
+}
+
+/// Applies an explicit rule set. Used when rules come from a bound preset as
+/// well as from the assistant itself.
+String applyRegexRules(
+  String input, {
+  required Iterable<AssistantRegex> rules,
+  required AssistantRegexScope scope,
+  required AssistantRegexTransformTarget target,
+  int? depth,
 }) {
   if (input.isEmpty) return input;
-  if (assistant == null) return input;
-  if (assistant.regexRules.isEmpty) return input;
 
   String out = input;
-  for (final rule in assistant.regexRules) {
+  for (final rule in rules) {
     if (!rule.enabled) continue;
     if (!rule.scopes.contains(scope)) continue;
     if (rule.visualOnly) {
@@ -36,6 +54,7 @@ String applyAssistantRegexes(
     } else {
       if (target != AssistantRegexTransformTarget.persist) continue;
     }
+    if (!_matchesDepth(rule, depth)) continue;
     final pattern = rule.pattern.trim();
     if (pattern.isEmpty) continue;
     final flags = rule.flags.toLowerCase();
@@ -63,6 +82,16 @@ String applyAssistantRegexes(
     });
   }
   return out;
+}
+
+/// Missing depth means the caller cannot know the message position; rules with
+/// a depth window are skipped rather than applied to every message.
+bool _matchesDepth(AssistantRegex rule, int? depth) {
+  if (rule.minDepth == null && rule.maxDepth == null) return true;
+  if (depth == null) return false;
+  if (rule.minDepth != null && depth < rule.minDepth!) return false;
+  if (rule.maxDepth != null && depth > rule.maxDepth!) return false;
+  return true;
 }
 
 /// Expands replacement string with capture group references ($0, $1, $2, etc.)

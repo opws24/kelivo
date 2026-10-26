@@ -3,6 +3,8 @@
 更新：2026-10-25
 分支：`feat/context-floor-v2`（本地提交，未推送）
 应用名：**炉边 / Hearth**（2026-10-25 更名；applicationId `io.github.opws24.hearth`）
+
+> 项目主记录见 [`docs/hearth-project-record.md`](hearth-project-record.md)；本文保留 P1 细节。
 计划文件：`C:\Users\jwz\.claude\plans\swirling-wondering-castle.md`
 
 已确认范围：**P1 = 前端卡 + 变量/MVU + 输入框上方的可收起面板**；不做脚本库、用户脚本事件/按钮、`generate`、完整 slash。平台优先 Android。**push 前必须询问用户。**
@@ -98,7 +100,7 @@ lib/core/tavern/
 
 ### 1.7 测试
 
-- 新增：`test/core/tavern/` 下变量路径、快照、卡提取、楼层映射、MVU parser、MVU service、HTML builder；`st_macro_renderer_variable_test.dart`；`message_builder_worldbook_macro_test.dart`。
+- 新增：`test/core/tavern/` 下变量路径、快照、卡提取、楼层映射、MVU parser、MVU service、HTML builder；`st_macro_renderer_variable_test.dart`；`message_builder_worldbook_macro_test.dart`；`preset_regex_mapping_test.dart`（预设正则 + 楼层深度 + 抽卡）。
 - 最近通过：
   - `flutter test test/core/tavern` → **31 passed**
   - `flutter test test/core/services/sillytavern test/features/home/services/message_builder_worldbook_macro_test.dart` → **35 passed**

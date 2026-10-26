@@ -11092,6 +11092,76 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tavernSettingsHeight => '面板高度';
+
+  @override
+  String get tavernDiagnosticsTitle => '诊断';
+
+  @override
+  String get tavernDiagnosticsRescan => '重新扫描';
+
+  @override
+  String get tavernDiagnosticsPanel => '面板';
+
+  @override
+  String get tavernDiagnosticsOn => '已启用';
+
+  @override
+  String get tavernDiagnosticsOff => '未启用';
+
+  @override
+  String get tavernDiagnosticsConversation => '当前对话';
+
+  @override
+  String get tavernDiagnosticsMessages => '条消息';
+
+  @override
+  String get tavernDiagnosticsPreset => '生效预设';
+
+  @override
+  String get tavernDiagnosticsUnbound => '未绑定';
+
+  @override
+  String get tavernDiagnosticsRules => '预设正则（启用/视觉）';
+
+  @override
+  String get tavernDiagnosticsCards => '已识别卡片';
+
+  @override
+  String get tavernDiagnosticsLatest => '最新回复';
+
+  @override
+  String get tavernDiagnosticsSuot => '含 <SUOT>';
+
+  @override
+  String get tavernDiagnosticsHtml => '含 HTML 卡';
+
+  @override
+  String get tavernDiagnosticsNone => '无';
+
+  @override
+  String get tavernDiagnosticsLastScan => '上次扫描';
+
+  @override
+  String get tavernDiagnosticsDisabledHint => '启用前端卡后才会扫描当前对话。';
+
+  @override
+  String get tavernDiagnosticsNoAssistantHint => '还没有助手回复；新回复会自动扫描。';
+
+  @override
+  String get tavernDiagnosticsNoPresetHint =>
+      '最新回复里有 <SUOT>，但没有生效的预设。到「提示词预设」启用这份预设，或在助手里绑定它。';
+
+  @override
+  String get tavernDiagnosticsNoRawHint => '这份预设没有保留原始 JSON，读不到正则脚本。请重新导入预设文件。';
+
+  @override
+  String get tavernDiagnosticsNoRulesHint => '这份预设没有可用的正则脚本，无法把 <SUOT> 转成卡片。';
+
+  @override
+  String get tavernDiagnosticsNoCardHint => '正则已加载，但没有抽出卡片。展开下面的运行日志查看原因。';
+
+  @override
+  String get tavernDiagnosticsError => '最近一次错误';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -22108,6 +22178,76 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tavernSettingsHeight => '面板高度';
+
+  @override
+  String get tavernDiagnosticsTitle => '诊断';
+
+  @override
+  String get tavernDiagnosticsRescan => '重新扫描';
+
+  @override
+  String get tavernDiagnosticsPanel => '面板';
+
+  @override
+  String get tavernDiagnosticsOn => '已启用';
+
+  @override
+  String get tavernDiagnosticsOff => '未启用';
+
+  @override
+  String get tavernDiagnosticsConversation => '当前对话';
+
+  @override
+  String get tavernDiagnosticsMessages => '条消息';
+
+  @override
+  String get tavernDiagnosticsPreset => '生效预设';
+
+  @override
+  String get tavernDiagnosticsUnbound => '未绑定';
+
+  @override
+  String get tavernDiagnosticsRules => '预设正则（启用/视觉）';
+
+  @override
+  String get tavernDiagnosticsCards => '已识别卡片';
+
+  @override
+  String get tavernDiagnosticsLatest => '最新回复';
+
+  @override
+  String get tavernDiagnosticsSuot => '含 <SUOT>';
+
+  @override
+  String get tavernDiagnosticsHtml => '含 HTML 卡';
+
+  @override
+  String get tavernDiagnosticsNone => '无';
+
+  @override
+  String get tavernDiagnosticsLastScan => '上次扫描';
+
+  @override
+  String get tavernDiagnosticsDisabledHint => '启用前端卡后才会扫描当前对话。';
+
+  @override
+  String get tavernDiagnosticsNoAssistantHint => '还没有助手回复；新回复会自动扫描。';
+
+  @override
+  String get tavernDiagnosticsNoPresetHint =>
+      '最新回复里有 <SUOT>，但没有生效的预设。到「提示词预设」启用这份预设，或在助手里绑定它。';
+
+  @override
+  String get tavernDiagnosticsNoRawHint => '这份预设没有保留原始 JSON，读不到正则脚本。请重新导入预设文件。';
+
+  @override
+  String get tavernDiagnosticsNoRulesHint => '这份预设没有可用的正则脚本，无法把 <SUOT> 转成卡片。';
+
+  @override
+  String get tavernDiagnosticsNoCardHint => '正则已加载，但没有抽出卡片。展开下面的运行日志查看原因。';
+
+  @override
+  String get tavernDiagnosticsError => '最近一次错误';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33202,4 +33342,74 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tavernSettingsHeight => '面板高度';
+
+  @override
+  String get tavernDiagnosticsTitle => '診斷';
+
+  @override
+  String get tavernDiagnosticsRescan => '重新掃描';
+
+  @override
+  String get tavernDiagnosticsPanel => '面板';
+
+  @override
+  String get tavernDiagnosticsOn => '已啟用';
+
+  @override
+  String get tavernDiagnosticsOff => '未啟用';
+
+  @override
+  String get tavernDiagnosticsConversation => '目前對話';
+
+  @override
+  String get tavernDiagnosticsMessages => '則訊息';
+
+  @override
+  String get tavernDiagnosticsPreset => '生效預設';
+
+  @override
+  String get tavernDiagnosticsUnbound => '未綁定';
+
+  @override
+  String get tavernDiagnosticsRules => '預設正則（啟用/視覺）';
+
+  @override
+  String get tavernDiagnosticsCards => '已辨識卡片';
+
+  @override
+  String get tavernDiagnosticsLatest => '最新回覆';
+
+  @override
+  String get tavernDiagnosticsSuot => '含 <SUOT>';
+
+  @override
+  String get tavernDiagnosticsHtml => '含 HTML 卡';
+
+  @override
+  String get tavernDiagnosticsNone => '無';
+
+  @override
+  String get tavernDiagnosticsLastScan => '上次掃描';
+
+  @override
+  String get tavernDiagnosticsDisabledHint => '啟用前端卡後才會掃描目前對話。';
+
+  @override
+  String get tavernDiagnosticsNoAssistantHint => '還沒有助手回覆；新回覆會自動掃描。';
+
+  @override
+  String get tavernDiagnosticsNoPresetHint =>
+      '最新回覆裡有 <SUOT>，但沒有生效的預設。到「提示詞預設」啟用這份預設，或在助手裡綁定它。';
+
+  @override
+  String get tavernDiagnosticsNoRawHint => '這份預設沒有保留原始 JSON，讀不到正則腳本。請重新匯入預設檔案。';
+
+  @override
+  String get tavernDiagnosticsNoRulesHint => '這份預設沒有可用的正則腳本，無法把 <SUOT> 轉成卡片。';
+
+  @override
+  String get tavernDiagnosticsNoCardHint => '正則已載入，但沒有抽出卡片。展開下面的執行日誌查看原因。';
+
+  @override
+  String get tavernDiagnosticsError => '最近一次錯誤';
 }

@@ -57,4 +57,88 @@ void main() {
       isNull,
     );
   });
+
+  group('resolveEffectivePresetId', () {
+    const known = <String>{
+      'conversation-preset',
+      'assistant-preset',
+      'global-preset',
+    };
+    String? valid(String? id) => known.contains(id) ? id : null;
+
+    test('keeps a resolvable direct binding', () {
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: assistantWithPreset,
+          conversationExtras: const {
+            PresetBinding.idKey: 'conversation-preset',
+          },
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        'conversation-preset',
+      );
+    });
+
+    test('stale conversation id falls back like generation', () {
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: assistantWithPreset,
+          conversationExtras: const {PresetBinding.idKey: 'deleted-preset'},
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        'assistant-preset',
+      );
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: assistantWithoutPreset,
+          conversationExtras: const {PresetBinding.idKey: 'deleted-preset'},
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        'global-preset',
+      );
+    });
+
+    test('stale assistant id falls back to the global preset', () {
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: const Assistant(
+            id: 'assistant-3',
+            name: 'Assistant 3',
+            presetId: 'deleted-preset',
+          ),
+          conversationExtras: const <String, dynamic>{},
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        'global-preset',
+      );
+    });
+
+    test('an empty override still disables fallback', () {
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: assistantWithPreset,
+          conversationExtras: const {PresetBinding.idKey: ''},
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        isNull,
+      );
+    });
+
+    test('a non-string override falls back to assistant then global', () {
+      expect(
+        PresetBinding.resolveEffectivePresetId(
+          assistant: assistantWithPreset,
+          conversationExtras: const {PresetBinding.idKey: 42},
+          globalPresetId: 'global-preset',
+          validId: valid,
+        ),
+        'assistant-preset',
+      );
+    });
+  });
 }

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../core/tavern/models/tavern_diagnostics.dart';
 import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -50,6 +53,8 @@ class TavernSettingsPage extends StatelessWidget {
               ),
               if (controller.supported)
                 _PanelHeightSlider(controller: controller),
+              if (controller.supported)
+                _DiagnosticsSection(controller: controller),
               const Divider(),
               ListTile(
                 leading: const Icon(Lucide.Code),
@@ -144,6 +149,144 @@ class TavernSettingsPage extends StatelessWidget {
       ),
     );
     return result ?? false;
+  }
+}
+
+class _DiagnosticsSection extends StatelessWidget {
+  const _DiagnosticsSection({required this.controller});
+
+  final TavernPanelController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final d = controller.diagnostics;
+    final flags = <String>[
+      if (d.latestHasSuot) l10n.tavernDiagnosticsSuot,
+      if (d.latestHasHtmlCard) l10n.tavernDiagnosticsHtml,
+    ];
+    final latest = !d.hasLatestAssistant || flags.isEmpty
+        ? l10n.tavernDiagnosticsNone
+        : flags.join(' · ');
+    final conversation = d.conversationId == null
+        ? l10n.tavernDiagnosticsNone
+        : '${d.conversationTitle.trim().isEmpty ? d.conversationId : d.conversationTitle.trim()}'
+              ' · ${d.messageCount} ${l10n.tavernDiagnosticsMessages}';
+    final presetName = d.presetName?.trim() ?? '';
+    final preset = presetName.isNotEmpty
+        ? presetName
+        : d.enabled
+        ? l10n.tavernDiagnosticsUnbound
+        : l10n.tavernDiagnosticsNone;
+    final hint = _hint(l10n, d);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Lucide.Activity, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.tavernDiagnosticsTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: d.enabled
+                    ? () => unawaited(controller.refresh())
+                    : null,
+                icon: const Icon(Lucide.RefreshCw, size: 16),
+                label: Text(l10n.tavernDiagnosticsRescan),
+              ),
+            ],
+          ),
+          _row(
+            context,
+            l10n.tavernDiagnosticsPanel,
+            d.enabled ? l10n.tavernDiagnosticsOn : l10n.tavernDiagnosticsOff,
+          ),
+          _row(context, l10n.tavernDiagnosticsConversation, conversation),
+          _row(context, l10n.tavernDiagnosticsPreset, preset),
+          _row(
+            context,
+            l10n.tavernDiagnosticsRules,
+            '${d.presetRuleCount} / ${d.visualRuleCount}',
+          ),
+          _row(context, l10n.tavernDiagnosticsCards, '${d.cardCount}'),
+          _row(context, l10n.tavernDiagnosticsLatest, latest),
+          _row(
+            context,
+            l10n.tavernDiagnosticsLastScan,
+            d.refreshedAt == null
+                ? l10n.tavernDiagnosticsNone
+                : _time(d.refreshedAt!),
+          ),
+          if (d.lastError != null) ...[
+            const SizedBox(height: 6),
+            SelectableText(
+              '${l10n.tavernDiagnosticsError}: ${d.lastError}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          if (hint != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              hint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, String label, String value) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
+        ],
+      ),
+    );
+  }
+
+  String _time(DateTime value) {
+    String two(int number) => number.toString().padLeft(2, '0');
+    return '${two(value.hour)}:${two(value.minute)}:${two(value.second)}';
+  }
+
+  String? _hint(AppLocalizations l10n, TavernDiagnostics d) {
+    if (!d.enabled) return l10n.tavernDiagnosticsDisabledHint;
+    if (!d.hasLatestAssistant) return l10n.tavernDiagnosticsNoAssistantHint;
+    if (!d.latestHasSuot) return null;
+    if (d.presetName == null || d.presetName!.trim().isEmpty) {
+      return l10n.tavernDiagnosticsNoPresetHint;
+    }
+    if (!d.presetRawPresent) return l10n.tavernDiagnosticsNoRawHint;
+    if (d.presetRuleCount == 0) return l10n.tavernDiagnosticsNoRulesHint;
+    if (d.cardCount == 0) return l10n.tavernDiagnosticsNoCardHint;
+    return null;
   }
 }
 

@@ -11583,4 +11583,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tavernSettingsHeight => 'Panel height';
+
+  @override
+  String get tavernDiagnosticsTitle => 'Diagnostics';
+
+  @override
+  String get tavernDiagnosticsRescan => 'Rescan';
+
+  @override
+  String get tavernDiagnosticsPanel => 'Panel';
+
+  @override
+  String get tavernDiagnosticsOn => 'Enabled';
+
+  @override
+  String get tavernDiagnosticsOff => 'Disabled';
+
+  @override
+  String get tavernDiagnosticsConversation => 'Conversation';
+
+  @override
+  String get tavernDiagnosticsMessages => 'messages';
+
+  @override
+  String get tavernDiagnosticsPreset => 'Preset';
+
+  @override
+  String get tavernDiagnosticsUnbound => 'Not bound';
+
+  @override
+  String get tavernDiagnosticsRules => 'Preset regexes (on/visual)';
+
+  @override
+  String get tavernDiagnosticsCards => 'Cards found';
+
+  @override
+  String get tavernDiagnosticsLatest => 'Latest reply';
+
+  @override
+  String get tavernDiagnosticsSuot => 'contains <SUOT>';
+
+  @override
+  String get tavernDiagnosticsHtml => 'contains HTML card';
+
+  @override
+  String get tavernDiagnosticsNone => 'None';
+
+  @override
+  String get tavernDiagnosticsLastScan => 'Last scan';
+
+  @override
+  String get tavernDiagnosticsDisabledHint =>
+      'The current chat is scanned after frontend cards are enabled.';
+
+  @override
+  String get tavernDiagnosticsNoAssistantHint =>
+      'No assistant reply yet. A new reply is scanned automatically.';
+
+  @override
+  String get tavernDiagnosticsNoPresetHint =>
+      'The latest reply contains <SUOT>, but no preset is active. Enable this preset under Prompt presets or bind it to the assistant.';
+
+  @override
+  String get tavernDiagnosticsNoRawHint =>
+      'This preset did not keep its original JSON, so its regex scripts cannot be read. Re-import the preset file.';
+
+  @override
+  String get tavernDiagnosticsNoRulesHint =>
+      'This preset has no enabled regex scripts, so <SUOT> cannot become a card.';
+
+  @override
+  String get tavernDiagnosticsNoCardHint =>
+      'Regexes ran but no card was found. Expand the runtime log below for details.';
+
+  @override
+  String get tavernDiagnosticsError => 'Last error';
 }

@@ -9,6 +9,7 @@ import '../../models/assistant.dart';
 import '../../models/assistant_regex.dart';
 import '../../models/chat_message.dart';
 import '../../models/conversation.dart';
+import '../../models/preset/chat_preset.dart';
 import '../../providers/assistant_provider.dart';
 import '../../providers/preset_provider.dart';
 import '../../providers/user_provider.dart';
@@ -18,6 +19,7 @@ import '../../services/preset/preset_binding_resolver.dart';
 import '../../services/sillytavern/character_card_mapping.dart';
 import '../models/tavern_card.dart';
 import '../models/tavern_context.dart';
+import '../models/tavern_diagnostics.dart';
 import '../models/tavern_floor.dart';
 import '../models/tavern_variable_scope.dart';
 import '../services/tavern_bridge.dart';
@@ -47,6 +49,8 @@ class TavernPanelController extends ChangeNotifier {
        _panelHeight = settings.panelHeight {
     _events = TavernEventBus.instance.stream.listen(_onTavernEvent);
     chatService.addListener(_onChatServiceChanged);
+    presets.addListener(_onBindingChanged);
+    assistants.addListener(_onBindingChanged);
     // The controller is first read during HomePage build; defer so the first
     // notify cannot run while that build is still in progress.
     scheduleMicrotask(() {
@@ -55,6 +59,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   static const double headerHeight = 44;
+  static final RegExp _suotMarker = RegExp(r'<SUOT\b', caseSensitive: false);
 
   final ChatService chatService;
   final TavernVariableStore store;
@@ -83,8 +88,11 @@ class TavernPanelController extends ChangeNotifier {
   List<TavernFloor> _floors = const <TavernFloor>[];
   int _selectedCardIndex = 0;
   Map<String, dynamic> _state = const <String, dynamic>{};
+  TavernDiagnostics _diagnostics = const TavernDiagnostics();
   final Set<String> _backfilled = <String>{};
   final List<String> _logs = <String>[];
+  String _lastRefreshLog = '';
+  String? _lastHintLog;
 
   TavernBridge? _bridge;
   Future<void> Function(String text)? _sendTextHandler;
@@ -104,6 +112,7 @@ class TavernPanelController extends ChangeNotifier {
   int get stateRevision => _stateRevision;
   int get webViewRevision => _webViewRevision;
   Map<String, dynamic> get state => _state;
+  TavernDiagnostics get diagnostics => _diagnostics;
   List<String> get logs => List<String>.unmodifiable(_logs);
   TavernBridge? get bridge => _bridge;
 
@@ -180,6 +189,7 @@ class TavernPanelController extends ChangeNotifier {
       _floors = const <TavernFloor>[];
       _state = const <String, dynamic>{};
       _context = null;
+      _diagnostics = TavernDiagnostics(enabled: false, supported: supported);
       notifyListeners();
     }
   }
@@ -298,6 +308,8 @@ class TavernPanelController extends ChangeNotifier {
       await _doRefresh();
     } catch (e, st) {
       log('[refresh] $e\n$st');
+      _diagnostics = _diagnostics.copyWith(lastError: '$e');
+      if (!_disposed) notifyListeners();
     } finally {
       _refreshing = false;
       _initialized = true;
@@ -327,19 +339,29 @@ class TavernPanelController extends ChangeNotifier {
         _selectedCardIndex >= previousCardCount - 1;
     _conversationId = cid;
 
+    // The provider is created lazily; a refresh triggered during the first
+    // frame can otherwise run before the stored presets exist.
+    try {
+      await presets.loaded;
+    } catch (_) {
+      // Diagnostics below report the missing binding; the chat must still run.
+    }
+    if (_disposed || chatService.currentConversationId != cid) return;
+
     final allMessages = chatService.getMessages(cid);
     _lastMessageCount = allMessages.length;
     _lastVersionSignature = conversation.versionSelections.toString();
     final assistant = _assistantFor(conversation);
     final presetId = _presetIdFor(assistant, conversation);
     final preset = presetId == null ? null : presets.byId(presetId);
+    final presetRules = mapPresetRegexScripts(preset);
     // Frontend-card presets commonly turn a plain text block into an HTML
     // fence through a visual-only regex. The chat renderer owns that transform
     // for its own text, so the card extractor must apply the same rules (with
     // floor depth) before looking for fences.
     final cardRegexRules = <AssistantRegex>[
       ...?assistant?.regexRules,
-      ...mapPresetRegexScripts(preset),
+      ...presetRules,
     ];
     final selected = store.selectedMessages(cid);
     final cards = <TavernCard>[];
@@ -355,6 +377,54 @@ class TavernPanelController extends ChangeNotifier {
         ),
       );
     }
+    ChatMessage? latestAssistant;
+    for (var index = selected.length - 1; index >= 0; index--) {
+      if (selected[index].role == 'assistant') {
+        latestAssistant = selected[index];
+        break;
+      }
+    }
+    final latestHasSuot =
+        latestAssistant != null &&
+        _suotMarker.hasMatch(latestAssistant.content);
+    final latestHasHtmlCard =
+        latestAssistant != null &&
+        TavernCardExtractor.extractFromMessage(latestAssistant).isNotEmpty;
+    final enabledPresetRules = presetRules.where((rule) => rule.enabled).length;
+    final visualRuleCount = presetRules
+        .where(
+          (rule) =>
+              rule.enabled &&
+              rule.visualOnly &&
+              rule.scopes.contains(AssistantRegexScope.assistant),
+        )
+        .length;
+    _diagnostics = TavernDiagnostics(
+      enabled: _enabled,
+      supported: supported,
+      conversationId: cid,
+      conversationTitle: conversation.title,
+      messageCount: allMessages.length,
+      presetId: preset?.id,
+      presetName: preset?.name,
+      presetRawPresent: preset?.raw != null,
+      presetRuleCount: enabledPresetRules,
+      visualRuleCount: visualRuleCount,
+      cardCount: cards.length,
+      hasLatestAssistant: latestAssistant != null,
+      latestHasSuot: latestHasSuot,
+      latestHasHtmlCard: latestHasHtmlCard,
+      refreshedAt: DateTime.now(),
+    );
+    _logRefresh(
+      selectedCount: selected.length,
+      preset: preset,
+      presetRuleCount: enabledPresetRules,
+      visualRuleCount: visualRuleCount,
+      cardCount: cards.length,
+      latestHasSuot: latestHasSuot,
+      latestHasHtmlCard: latestHasHtmlCard,
+    );
     _cards = cards;
     if (cards.isEmpty) {
       _selectedCardIndex = 0;
@@ -375,7 +445,7 @@ class TavernPanelController extends ChangeNotifier {
     final context = TavernContext(
       conversationId: cid,
       assistantId: assistantId,
-      presetId: _presetIdFor(assistant, conversation),
+      presetId: presetId,
     );
     _context = context;
 
@@ -457,6 +527,7 @@ class TavernPanelController extends ChangeNotifier {
     _cards = const <TavernCard>[];
     _floors = const <TavernFloor>[];
     _state = const <String, dynamic>{};
+    _diagnostics = TavernDiagnostics(enabled: _enabled, supported: supported);
     notifyListeners();
   }
 
@@ -468,17 +539,70 @@ class TavernPanelController extends ChangeNotifier {
     return assistants.currentAssistant;
   }
 
+  /// Mirrors the preset fallback used by generation, including the case where
+  /// a conversation still points at a preset id that no longer exists.
   String? _presetIdFor(Assistant? assistant, Conversation conversation) {
     try {
-      final id = PresetBinding.resolvePresetId(
+      return PresetBinding.resolveEffectivePresetId(
         assistant: assistant,
         conversationExtras: conversation.extras,
         globalPresetId: presets.activePresetId,
+        validId: (candidate) => presets.byId(candidate)?.id,
       );
-      return presets.byId(id)?.id;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Records one compact line per distinct detection state, plus a hint when a
+  /// `<SUOT>` block is present but no rule can turn it into a card.
+  void _logRefresh({
+    required int selectedCount,
+    required ChatPreset? preset,
+    required int presetRuleCount,
+    required int visualRuleCount,
+    required int cardCount,
+    required bool latestHasSuot,
+    required bool latestHasHtmlCard,
+  }) {
+    final line =
+        '[refresh] messages=$selectedCount '
+        'preset=${preset?.name ?? '<none>'} '
+        'rules=$presetRuleCount/$visualRuleCount '
+        'cards=$cardCount suot=$latestHasSuot html=$latestHasHtmlCard';
+    if (line != _lastRefreshLog) {
+      _lastRefreshLog = line;
+      log(line);
+    }
+
+    String? hint;
+    if (preset == null && latestHasSuot) {
+      hint = 'no-preset';
+    } else if (preset != null && preset.raw == null) {
+      hint = 'no-raw';
+    } else if (preset != null && presetRuleCount == 0 && latestHasSuot) {
+      hint = 'no-rules';
+    } else if (presetRuleCount > 0 && cardCount == 0 && latestHasSuot) {
+      hint = 'no-card';
+    }
+    if (hint == null) {
+      _lastHintLog = null;
+      return;
+    }
+    if (hint == _lastHintLog) return;
+    _lastHintLog = hint;
+    log(switch (hint) {
+      'no-preset' =>
+        '[refresh] found <SUOT> but no preset is bound; bind one in Prompt presets.',
+      'no-raw' =>
+        '[refresh] preset "${preset?.name}" has no raw JSON; re-import it so '
+            'its regex scripts are available.',
+      'no-rules' =>
+        '[refresh] preset "${preset?.name}" has no enabled regex scripts.',
+      _ =>
+        '[refresh] regexes ran but no card was extracted; inspect the '
+            'visual rules above.',
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -704,6 +828,11 @@ class TavernPanelController extends ChangeNotifier {
     }
   }
 
+  void _onBindingChanged() {
+    if (_disposed || !_enabled) return;
+    refreshSoon();
+  }
+
   void _onTavernEvent(TavernEvent event) {
     if (_disposed || !_enabled) return;
     if (event.conversationId != null &&
@@ -721,6 +850,8 @@ class TavernPanelController extends ChangeNotifier {
     unawaited(_events?.cancel());
     _events = null;
     chatService.removeListener(_onChatServiceChanged);
+    presets.removeListener(_onBindingChanged);
+    assistants.removeListener(_onBindingChanged);
     _bridge = null;
     super.dispose();
   }

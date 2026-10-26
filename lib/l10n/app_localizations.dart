@@ -20858,6 +20858,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Panel height'**
   String get tavernSettingsHeight;
+
+  /// No description provided for @tavernDiagnosticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get tavernDiagnosticsTitle;
+
+  /// No description provided for @tavernDiagnosticsRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get tavernDiagnosticsRescan;
+
+  /// No description provided for @tavernDiagnosticsPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel'**
+  String get tavernDiagnosticsPanel;
+
+  /// No description provided for @tavernDiagnosticsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get tavernDiagnosticsOn;
+
+  /// No description provided for @tavernDiagnosticsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get tavernDiagnosticsOff;
+
+  /// No description provided for @tavernDiagnosticsConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get tavernDiagnosticsConversation;
+
+  /// No description provided for @tavernDiagnosticsMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'messages'**
+  String get tavernDiagnosticsMessages;
+
+  /// No description provided for @tavernDiagnosticsPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get tavernDiagnosticsPreset;
+
+  /// No description provided for @tavernDiagnosticsUnbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not bound'**
+  String get tavernDiagnosticsUnbound;
+
+  /// No description provided for @tavernDiagnosticsRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset regexes (on/visual)'**
+  String get tavernDiagnosticsRules;
+
+  /// No description provided for @tavernDiagnosticsCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards found'**
+  String get tavernDiagnosticsCards;
+
+  /// No description provided for @tavernDiagnosticsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reply'**
+  String get tavernDiagnosticsLatest;
+
+  /// No description provided for @tavernDiagnosticsSuot.
+  ///
+  /// In en, this message translates to:
+  /// **'contains <SUOT>'**
+  String get tavernDiagnosticsSuot;
+
+  /// No description provided for @tavernDiagnosticsHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'contains HTML card'**
+  String get tavernDiagnosticsHtml;
+
+  /// No description provided for @tavernDiagnosticsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get tavernDiagnosticsNone;
+
+  /// No description provided for @tavernDiagnosticsLastScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Last scan'**
+  String get tavernDiagnosticsLastScan;
+
+  /// No description provided for @tavernDiagnosticsDisabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The current chat is scanned after frontend cards are enabled.'**
+  String get tavernDiagnosticsDisabledHint;
+
+  /// No description provided for @tavernDiagnosticsNoAssistantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No assistant reply yet. A new reply is scanned automatically.'**
+  String get tavernDiagnosticsNoAssistantHint;
+
+  /// No description provided for @tavernDiagnosticsNoPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest reply contains <SUOT>, but no preset is active. Enable this preset under Prompt presets or bind it to the assistant.'**
+  String get tavernDiagnosticsNoPresetHint;
+
+  /// No description provided for @tavernDiagnosticsNoRawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This preset did not keep its original JSON, so its regex scripts cannot be read. Re-import the preset file.'**
+  String get tavernDiagnosticsNoRawHint;
+
+  /// No description provided for @tavernDiagnosticsNoRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This preset has no enabled regex scripts, so <SUOT> cannot become a card.'**
+  String get tavernDiagnosticsNoRulesHint;
+
+  /// No description provided for @tavernDiagnosticsNoCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Regexes ran but no card was found. Expand the runtime log below for details.'**
+  String get tavernDiagnosticsNoCardHint;
+
+  /// No description provided for @tavernDiagnosticsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error'**
+  String get tavernDiagnosticsError;
 }
 
 class _AppLocalizationsDelegate

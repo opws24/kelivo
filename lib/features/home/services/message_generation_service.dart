@@ -147,23 +147,18 @@ class MessageGenerationService {
       provider = null;
     }
     if (provider == null) return null;
+    final presetProvider = provider;
     // The provider is created lazily; the first generation after a cold start
     // must wait for the stored presets instead of silently sending none.
-    await provider.loaded;
+    await presetProvider.loaded;
     final extras = conversation?.extras ?? const <String, dynamic>{};
-    final id = PresetBinding.resolvePresetId(
+    final id = PresetBinding.resolveEffectivePresetId(
       assistant: assistant,
       conversationExtras: extras,
-      globalPresetId: provider.activePresetId,
+      globalPresetId: presetProvider.activePresetId,
+      validId: (candidate) => presetProvider.byId(candidate)?.id,
     );
-    final primary = provider.byId(id);
-    if (primary != null) return primary;
-    if (PresetBinding.hasExplicitOverride(extras)) {
-      final raw = extras[PresetBinding.idKey];
-      if (raw is String && raw.trim().isEmpty) return null;
-      return provider.byId(assistant?.presetId) ?? provider.activePreset;
-    }
-    return provider.byId(assistant?.presetId) ?? provider.activePreset;
+    return presetProvider.byId(id);
   }
 
   UserProvider? _user() {

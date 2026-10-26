@@ -28,6 +28,33 @@ class PresetBinding {
     return global == null || global.isEmpty ? null : global;
   }
 
+  /// Resolves the preset that generation will actually use.
+  ///
+  /// A stale id (for example after re-importing a preset) must not make the
+  /// panel disagree with the prompt pipeline: when the direct id is unknown,
+  /// fall back to the assistant preset and then the app-wide preset. An empty
+  /// conversation override still means "no preset", as in [resolvePresetId].
+  static String? resolveEffectivePresetId({
+    required Assistant? assistant,
+    required Map<String, dynamic> conversationExtras,
+    required String? globalPresetId,
+    required String? Function(String? id) validId,
+  }) {
+    final direct = validId(
+      resolvePresetId(
+        assistant: assistant,
+        conversationExtras: conversationExtras,
+        globalPresetId: globalPresetId,
+      ),
+    );
+    if (direct != null) return direct;
+    if (hasExplicitOverride(conversationExtras)) {
+      final raw = conversationExtras[idKey];
+      if (raw is String && raw.trim().isEmpty) return null;
+    }
+    return validId(assistant?.presetId) ?? validId(globalPresetId);
+  }
+
   static bool hasExplicitOverride(Map<String, dynamic> conversationExtras) =>
       conversationExtras.containsKey(idKey);
 

@@ -115,6 +115,7 @@ lib/core/tavern/
 - `flutter build apk --release --split-per-abi` 成功：
   - `app-arm64-v8a-release.apk`：**28.7MB**（瘦身前 35.9MB）
   - sha256：`7e2323858177b4c48ef6d9521bacb65037e6973be17a818a8c98cc0b2e787250`
+  - 2026-10-26 晚最新包（含预设同步/诊断）：`b64d6a24…b2005f5`，见主记录 §12
   - 16KB zipalign 校验通过（`zipalign -c -P 16 4`）
   - `app-armeabi-v7a-release.apk`：28.9MB
   - `app-x86_64-release.apk`：29.4MB
@@ -139,14 +140,31 @@ lib/core/tavern/
 - shim 注入隐藏的 `send_textarea` / `send_but`，并在 `SillyTavern.getContext()` 暴露 `generate()`；bridge 新增 `composer.send`，点选项会直接作为用户消息发送。`extensionSettings` 写入 localStorage，卡片里的“直接发送/仅填入”开关能记住。
 - 已知限制：聊天正文仍显示模型原始的 `<SUOT>` 文本（没有在正文里隐藏卡片源）；“仅填入”模式只写隐藏 textarea，不会回填可见输入框。
 
+### 1.11 预设解析同步与诊断（2026-10-26 晚）
+
+- 真机反馈“还是没有前端”。用真实预设文件跑脚本验证：11 条正则 → 1 条视觉规则 →
+  抽出「夏瑾 · 回应选项」卡，抽卡核心正常。
+- 发现并修复两个运行时问题：
+  - `PresetProvider` 懒加载，首帧刷新可能早于预设加载完成，且之后没有监听器重扫。
+    现在 `_doRefresh` 先 `await presets.loaded`，并监听 Preset/Assistant 绑定变化。
+  - 对话里残留失效的 `preset.id` 时，生成会回退到助手/全局预设，面板却返回 null。
+    新增 `PresetBinding.resolveEffectivePresetId`，生成与面板共用同一套回退。
+- 设置 → 酒馆前端新增诊断区：面板开关、当前对话、生效预设、预设正则（启用/视觉）、
+  卡片数、最新回复是否含 `<SUOT>`/HTML 卡、上次扫描、最近错误、重新扫描。
+- 日志每次扫描输出一行 `[refresh] ...`；无预设/无规则/无卡时追加原因。
+- 重要：桌面 `工具\apk` 里 10 月 24 日的旧 `kelivo-1.2.6-tavern.apk`
+  包名 `com.psyche.kelivo`、无面板代码；必须安装 `io.github.opws24.hearth` / 炉边。
+
 ---
 
 ## 2. 正在进行 / 待验证
 
 1. **真机 E2E**：
-   - 打开设置 → 酒馆前端 → 启用（过安全警告）。
+   - 确认装的是 `io.github.opws24.hearth` / 炉边，不是旧 `com.psyche.kelivo` / Kelivo。
+   - 打开设置 → 酒馆前端 → 启用（过安全警告），确认生效预设正确。
+   - 看诊断区：面板已启用、预设正则 10/1、卡片数 > 0、最新回复含 `<SUOT>`。
    - 导入带 ` ```html ` 状态栏 + `[InitVar]` 世界书的角色卡。
-   - 确认面板出现、状态栏渲染、变量可见。
+   - 确认面板出现、状态栏渲染、变量可见；这份预设的旧楼层也会各有一张卡，属正常。
    - 模型输出 `<UpdateVariable>` 后数字变化。
    - 重启/切聊天后变量仍在。
    - 100+ 楼滚动确认只有一个 WebView、无明显卡顿。

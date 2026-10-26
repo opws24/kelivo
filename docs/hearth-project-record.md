@@ -3,7 +3,8 @@
 更新：2026-10-26
 分支：`feat/context-floor-v2`（本地提交，未推送）
 仓库：`C:\Users\jwz\dev\kelivo`
-主 APK：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+主 APK：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`（另有一份在
+`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-fix-2026-10-26-arm64.apk`）
 
 > 这是本项目的**主记录**。更细的 P1 交接材料在
 > [`docs/tavern-p1-progress.md`](tavern-p1-progress.md)，但日常恢复上下文先读本文。
@@ -15,9 +16,11 @@
 - 这是 Kelivo 的个人分支，已改名 **Hearth / 炉边 / 爐邊**；Android 包名
   `io.github.opws24.hearth`，Dart 包名仍是 `Kelivo`。
 - 已完成：酒馆前端卡 P1（变量/MVU/宏/面板/WebView/shim）、M0 瘦身、品牌更名、
-  预设正则与选项卡发送修复。
+  预设正则与选项卡发送修复、预设绑定/冷启动刷新修复、前端诊断面板。
 - 已出包：arm64 28.7MB，sha256
-  `7e2323858177b4c48ef6d9521bacb65037e6973be17a818a8c98cc0b2e787250`。
+  `b64d6a24fcb18f5b5b17f05dca9b746ca80d44e49e02a9231b31e9178b2005f5`。
+- **装包提醒**：旧包 `com.psyche.kelivo` / 标签 `Kelivo`（桌面 `工具\apk` 里 10 月 24 日
+  的 94MB 包）**根本没有前端面板代码**。必须安装 `io.github.opws24.hearth` / `炉边`。
 - 尚未做：真机 E2E；聊天正文里的原始 `<SUOT>` 还没有隐藏；“仅填入”模式未回填输入框。
 - 规矩：**push 前必须问用户**；缓存位置取舍归用户；不复制 JS-Slash-Runner 代码。
 
@@ -268,12 +271,34 @@ Kelivo 之前只映射角色卡正则，预设 `extensions.regex_scripts` 被忽
   - `markdownOnly: true` 且非 promptOnly → 仅显示（visual）。
   - 两者都 false → 持久化（persist）。
 - 面板抽卡前对每条消息计算 `depth = selected.length - 1 - index`，套用
-  assistant + preset 的 visual 规则。深度规则只作用于对应楼层：
-  - 最新楼 depth 0：保留 `<SUOT>`，然后被 HTML 规则替换成卡。
-  - 旧楼 depth ≥ 1：先删掉 `<SUOT>`，不再生成卡。
+  assistant + preset 的 visual 规则；`minDepth/maxDepth` 只影响声明了它的规则。
+- 用户这份「夏瑾 天琴座」预设的真实规则：
+  - `行动选项2`：`promptOnly` + `minDepth: 1` → 只影响发送给模型的旧楼，不影响显示。
+  - `行动选项1`：`markdownOnly`、无深度限制 → **每一楼**的 `<SUOT>` 都会变成卡。
+  - 因此面板会为所有含 `<SUOT>` 的楼层各生成一张卡，默认选最新一张，标题下拉可切旧卡。
 - 裸 fence（``` 没有语言）只要内容含 `<body>` / `</body>` 就当作 HTML 卡，这是预设替换
   的常见形态。
 - `$1` 捕获组展开支持替换串里的 `${...}` 模板字面量（只匹配 `$` + 1–2 位数字）。
+
+### 6.6 面板预设解析与诊断（2026-10-26 晚）
+
+**背景**：真机反馈“还是没有前端”。用真实预设跑 Dart 脚本验证：11 条正则、1 条视觉规则、
+转换后能抽出 1 张卡，说明抽卡核心没问题；问题在运行时链路或装错包。
+
+**修复**：
+
+- 面板现在先 `await presets.loaded` 再扫描。`PresetProvider` 是懒加载的，首帧刷新可能
+  早于预设加载完成，之前会永久错过，直到下一条消息。
+- 监听 `PresetProvider` / `AssistantProvider`，绑定或导入变化后自动重扫。
+- 新增 `PresetBinding.resolveEffectivePresetId`：与生成管线一致，对话绑定的预设 id
+  失效时回退到助手预设、再回退到全局预设；空字符串覆盖仍然表示“明确禁用”。
+  生成管线也改用这个函数，避免两边判断分叉。
+- `TavernPanelController` 每次扫描后记录一行：
+  `[refresh] messages=… preset=… rules=总/视觉 cards=… suot=… html=…`；
+  若最新回复含 `<SUOT>` 但没有预设/没有规则/没抽到卡，会追加一条原因日志。
+- 「设置 → 酒馆前端」新增诊断区：面板开关、当前对话、生效预设、预设正则（启用/视觉）、
+  已识别卡片数、最新回复是否含 `<SUOT>`/HTML 卡、上次扫描时间、最近错误，以及
+  “重新扫描”按钮。面板无卡时会整块隐藏，诊断区是唯一能直接看出断在哪一步的地方。
 
 **卡内交互**：
 
@@ -291,7 +316,8 @@ Kelivo 之前只映射角色卡正则，预设 `extensions.regex_scripts` 被忽
 
 - 设置 → **酒馆前端**（面板隐藏时也能进）。
 - 首次启用弹安全警告：任意 JS、可读当前对话、可访问网络。
-- 设置项：总开关、MVU 开关、面板高度、变量查看、清空当前聊天变量、运行日志、缓存提示。
+- 设置项：总开关、MVU 开关、面板高度、**诊断区**、变量查看、清空当前聊天变量、
+  运行日志、缓存提示。
 - 非移动平台：开关禁用，显示“目前只在 Android 和 iOS 上可用”。
 
 ### 7.2 面板/查看器
@@ -408,6 +434,8 @@ Kelivo 之前只映射角色卡正则，预设 `extensions.regex_scripts` 被忽
 - cargokit 关键 `.so` 存在：`libsuper_native_extensions.so`、
   `libirondash_engine_context_native.so`。
 - 已确认 APK 内 shim 包含 `composer.send`、`send_textarea`、`generate`。
+- 已确认 AOT 含 `mapPresetRegexScripts`、`resolveEffectivePresetId`、`TavernDiagnostics`。
+- 已用真实预设文件跑脚本验证：11 条正则 → 1 条视觉规则 → 抽出「夏瑾 · 回应选项」卡。
 - 没有 Android 设备连接（`adb devices` 为空），**没有做真机 E2E**。
 
 ---
@@ -464,8 +492,9 @@ sha256sum "$APK"
 | 项 | 值 |
 | --- | --- |
 | 路径 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` |
-| 大小 | 28.7MB |
-| sha256 | `7e2323858177b4c48ef6d9521bacb65037e6973be17a818a8c98cc0b2e787250` |
+| 方便路径 | `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-fix-2026-10-26-arm64.apk` |
+| 大小 | 28.7MB（30,137,549 bytes） |
+| sha256 | `b64d6a24fcb18f5b5b17f05dca9b746ca80d44e49e02a9231b31e9178b2005f5` |
 | 包名 | `io.github.opws24.hearth` |
 | 版本 | 1.2.6（arm64 versionCode 2073） |
 | 其他 ABI | `app-armeabi-v7a-release.apk` 28.9MB、`app-x86_64-release.apk` 29.4MB |
@@ -491,18 +520,22 @@ sha256sum "$APK"
 
 ### 13.2 构建 / 环境坑
 
-1. `sqlite3` 必须保持 `3.5.2`。
-2. 每次构建确认 `android/app/src/main/jniLibs/<abi>/` 有
+1. **不要装错包**：`com.psyche.kelivo` / 标签 `Kelivo` 的旧包没有面板；Hearth 是独立
+   applicationId，不会覆盖旧 Kelivo。装完桌面应出现「炉边 / Hearth」。
+2. **面板无卡会整块隐藏**：测试卡是否生效时，先看「设置 → 酒馆前端 → 诊断」：
+   面板开关、生效预设、正则条数、卡片数、最新回复是否含 `<SUOT>` 一目了然。
+3. `sqlite3` 必须保持 `3.5.2`。
+4. 每次构建确认 `android/app/src/main/jniLibs/<abi>/` 有
    `libsuper_native_extensions.so` 和 `libirondash_engine_context_native.so`；否则可能黑屏。
-3. `android/gradle.properties`、`linux/macos/windows` generated plugin 文件有本地改动，
+5. `android/gradle.properties`、`linux/macos/windows` generated plugin 文件有本地改动，
    不要盲目 checkout。
-4. `analysis_options.yaml` 有本地改动（排除 platform 目录），未提交。
-5. 卡检测要求 fenced `html/htm/rawhtml/raw_html` 且含 `<body>` / `</body>`；裸 fence
+6. `analysis_options.yaml` 有本地改动（排除 platform 目录），未提交。
+7. 卡检测要求 fenced `html/htm/rawhtml/raw_html` 且含 `<body>` / `</body>`；裸 fence
    只要含 `<body>` 也接受；未闭合 fence 不渲染（流式安全）。
-6. 一个 `WebViewController` 只能挂一个 `WebViewWidget`；全屏页退出靠 `reloadWebView()`。
-7. `TavernPanelController` 初次 refresh 用微任务延后，避免 build 期间 notify。
-8. HomePage 读取 panel controller 包在 try/catch 中，测试环境没有 provider 时退化为隐藏。
-9. 变量宏逐轮变化：放前缀会破坏缓存；设置页只提示，不做隐式改位置。
+8. 一个 `WebViewController` 只能挂一个 `WebViewWidget`；全屏页退出靠 `reloadWebView()`。
+9. `TavernPanelController` 初次 refresh 用微任务延后，避免 build 期间 notify。
+10. HomePage 读取 panel controller 包在 try/catch 中，测试环境没有 provider 时退化为隐藏。
+11. 变量宏逐轮变化：放前缀会破坏缓存；设置页只提示，不做隐式改位置。
 
 ---
 
@@ -511,6 +544,7 @@ sha256sum "$APK"
 ### 14.1 本分支关键提交
 
 ```
+e49d551d fix(tavern): keep preset cards detectable
 83f21967 fix(tavern): apply preset regexes before extracting cards
 1cec49fe chore: rebrand the app as Hearth
 26b188cf docs(tavern): sync the test count and settings list
@@ -560,15 +594,21 @@ tool/create_v4_skeleton.dart                  # 调查脚本，去留待定
 
 用新 APK：
 
-1. 旧 Kelivo 先导出备份；新 Hearth 全新安装后导入（包名不同）。
-2. 设置 → 酒馆前端 → 启用（过安全警告）。
-3. 打开带选项卡/状态栏的聊天：
-   - 面板出现，标题正确。
-   - 最新的 `<SUOT>` 在面板变成“选项卡”，旧楼层不再出卡。
+1. 旧 Kelivo 先导出备份；新 Hearth 全新安装后导入（包名不同）。确认装的是
+   `io.github.opws24.hearth` / 炉边，不是旧 `com.psyche.kelivo` / Kelivo。
+2. 设置 → 酒馆前端 → 启用（过安全警告），并确认生效预设是「夏瑾 天琴座」。
+3. 看设置页「诊断」：应显示面板已启用、生效预设、正则 10/1、卡片数 > 0、
+   最新回复含 `<SUOT>`。若卡片数为 0，按提示处理：
+   - 预设“未绑定” → 到提示词预设里启用/绑定；
+   - 正则 0/0 → 预设没有带 `regex_scripts`，重新导入原始 JSON。
+4. 打开带选项卡/状态栏的聊天：
+   - 面板出现，默认选最新卡；这份预设的视觉规则不限深度，旧楼层也会各有一张，
+     标题下拉可切换。`行动选项2` 是 prompt-only，只影响发给模型的旧楼。
    - 点选项 → 直接作为用户消息发送。
    - MVU 数字变化、重启/切会话后仍保留。
-4. 100+ 楼滚动，确认只有一个 WebView、无 OOM/明显卡顿。
-5. 看设置页运行日志，有报错就按卡实际缺的 API 补 shim。
+5. 100+ 楼滚动，确认只有一个 WebView、无 OOM/明显卡顿。
+6. 看设置页运行日志，有报错就按卡实际缺的 API 补 shim。
+7. 若仍然没有面板：把诊断区截图/数值和运行日志发回来，按 `[refresh]` 那一行定位。
 
 ### 后续 P1 打磨
 

@@ -52,8 +52,6 @@ class TavernSettingsPage extends StatelessWidget {
                     : null,
               ),
               if (controller.supported)
-                _PanelHeightSlider(controller: controller),
-              if (controller.supported)
                 _DiagnosticsSection(controller: controller),
               const Divider(),
               ListTile(
@@ -287,40 +285,5 @@ class _DiagnosticsSection extends StatelessWidget {
     if (d.presetRuleCount == 0) return l10n.tavernDiagnosticsNoRulesHint;
     if (d.cardCount == 0) return l10n.tavernDiagnosticsNoCardHint;
     return null;
-  }
-}
-
-class _PanelHeightSlider extends StatefulWidget {
-  const _PanelHeightSlider({required this.controller});
-
-  final TavernPanelController controller;
-
-  @override
-  State<_PanelHeightSlider> createState() => _PanelHeightSliderState();
-}
-
-class _PanelHeightSliderState extends State<_PanelHeightSlider> {
-  late double _value = widget.controller.panelHeight.clamp(120, 480).toDouble();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return ListTile(
-      title: Row(
-        children: [
-          Expanded(child: Text(l10n.tavernSettingsHeight)),
-          Text('${_value.round()} px'),
-        ],
-      ),
-      subtitle: Slider(
-        value: _value,
-        min: 120,
-        max: 480,
-        divisions: 12,
-        label: '${_value.round()} px',
-        onChanged: (value) => setState(() => _value = value),
-        onChangeEnd: widget.controller.setPanelHeight,
-      ),
-    );
   }
 }

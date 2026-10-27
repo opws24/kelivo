@@ -72,4 +72,45 @@ $body
     expect(cards, hasLength(2));
     expect(cards.map((card) => card.blockIndex), <int>[0, 1]);
   });
+
+  test('removes only card fences from the displayed text', () {
+    const body = '<body><div>card</div></body>';
+    final display = TavernCardExtractor.extractDisplay('''
+前文
+```html
+$body
+```
+中段
+```dart
+void main() {}
+```
+后文
+''');
+    expect(display.cards, hasLength(1));
+    expect(display.text, '前文\n中段\n```dart\nvoid main() {}\n```\n后文');
+  });
+
+  test('hides a message that is only a card', () {
+    const body = '<body><div>card</div></body>';
+    final display = TavernCardExtractor.extractDisplay('''
+```html
+$body
+```
+''');
+    expect(display.cards, hasLength(1));
+    expect(display.text, isEmpty);
+  });
+
+  test('stripCardBlocks keeps non-card text and fences', () {
+    const body = '<body><div>card</div></body>';
+    final text = TavernCardExtractor.stripCardBlocks('''
+段落
+```html
+$body
+```
+```html
+<body>unclosed
+''');
+    expect(text, '段落\n```html\n<body>unclosed');
+  });
 }

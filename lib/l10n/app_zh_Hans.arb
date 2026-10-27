@@ -4160,7 +4160,7 @@
   "tavernPanelSettings": "前端设置",
   "tavernSettingsTitle": "酒馆前端",
   "tavernSettingsEnabled": "启用前端卡",
-  "tavernSettingsEnabledHint": "在沙盒 WebView 中渲染助手消息里的 HTML 卡。",
+  "tavernSettingsEnabledHint": "在对应的助手消息楼层内直接渲染 HTML 卡，聊天正文不再显示原始 HTML。",
   "tavernSettingsMvu": "变量更新（MVU）",
   "tavernSettingsMvuHint": "解析 [InitVar] 与 <UpdateVariable> 指令，按楼层保存状态。",
   "tavernSettingsCacheTitle": "提示词缓存",

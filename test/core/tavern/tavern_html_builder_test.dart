@@ -56,6 +56,42 @@ void main() {
     expect(html, isNot(contains('"</script><script>alert(1)')));
   });
 
+  test('only injects libraries the card names', () {
+    final html = TavernHtmlBuilder.build(
+      card: card,
+      state: const {},
+      shim: 'window.shim = true;',
+      libraries: const {
+        'jquery.min.js': 'window.jQuery = {};',
+        'vue.global.prod.js': 'window.Vue = {};',
+      },
+      libraryNames: const ['vue.global.prod.js'],
+    );
+    expect(html, isNot(contains('data-kelivo-lib="jquery.min.js"')));
+    expect(html, contains('data-kelivo-lib="vue.global.prod.js"'));
+    expect(html, contains('data-kelivo-height="true"'));
+  });
+
+  test('detectLibraries finds jquery, lodash, vue and zod', () {
+    expect(
+      TavernHtmlBuilder.detectLibraries(
+        r'''<body><script>$(function(){ _.set("a", 1); Vue.createApp({}); z.object({}); })</script></body>''',
+      ),
+      containsAll(<String>[
+        'jquery.min.js',
+        'lodash.min.js',
+        'vue.global.prod.js',
+        'zod.umd.js',
+      ]),
+    );
+    expect(
+      TavernHtmlBuilder.detectLibraries(
+        '<body><div>plain html card</div></body>',
+      ),
+      isEmpty,
+    );
+  });
+
   test('wraps a fragment without a head', () {
     final html = TavernHtmlBuilder.build(
       card: const TavernCard(

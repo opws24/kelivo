@@ -66,7 +66,9 @@ class TavernFloorMapper {
     required Map<String, int> versionSelections,
     String userName = 'User',
     String assistantName = 'Assistant',
+    String Function(String content)? contentTransform,
   }) {
+    final transform = contentTransform ?? (content) => content;
     if (messages.isEmpty) return const <TavernFloor>[];
     final byGroup = <String, List<ChatMessage>>{};
     final order = <String>[];
@@ -113,10 +115,10 @@ class TavernFloorMapper {
           version: message.version,
           role: message.role,
           name: message.role == 'user' ? userName : assistantName,
-          content: message.content,
+          content: transform(message.content),
           variables: variables,
           isHidden: message.extras['tavern.hidden'] == true,
-          swipes: [for (final version in versions) version.content],
+          swipes: [for (final version in versions) transform(version.content)],
           swipeId: selectedVersionIndex < 0 ? 0 : selectedVersionIndex,
         ),
       );

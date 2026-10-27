@@ -5135,7 +5135,7 @@
   "tavernPanelSettings": "Frontend settings",
   "tavernSettingsTitle": "Tavern frontend",
   "tavernSettingsEnabled": "Enable frontend cards",
-  "tavernSettingsEnabledHint": "Render HTML cards from assistant messages in a sandboxed WebView.",
+  "tavernSettingsEnabledHint": "Render HTML cards inline in their assistant message. The raw HTML block is hidden from the chat body.",
   "tavernSettingsMvu": "Variable updates (MVU)",
   "tavernSettingsMvuHint": "Parse [InitVar] and <UpdateVariable> commands into per-message state.",
   "tavernSettingsCacheTitle": "Prompt cache",

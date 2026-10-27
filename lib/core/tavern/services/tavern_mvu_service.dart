@@ -75,6 +75,9 @@ class TavernMvuService {
     TavernContext context,
     ChatMessage message,
   ) async {
+    if (!TavernMvuParser.mayContainUpdates(message.content)) {
+      return _messageVariables(message);
+    }
     final selected = store.selectedMessages(context.conversationId);
     final groupId = message.groupId ?? message.id;
     final groupIndex = selected.indexWhere(

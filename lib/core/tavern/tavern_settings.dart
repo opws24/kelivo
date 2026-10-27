@@ -9,7 +9,6 @@ class TavernSettings {
 
   static const String enabledKey = 'tavern.panel.enabled';
   static const String mvuEnabledKey = 'tavern.mvu.enabled';
-  static const String heightKey = 'tavern.panel.height';
 
   final BusinessPreferences preferences;
 
@@ -17,14 +16,8 @@ class TavernSettings {
 
   bool get mvuEnabled => preferences.getBool(mvuEnabledKey) ?? true;
 
-  double get panelHeight =>
-      (preferences.getDouble(heightKey) ?? 240).clamp(120, 480);
-
   Future<void> setEnabled(bool value) => preferences.setBool(enabledKey, value);
 
   Future<void> setMvuEnabled(bool value) =>
       preferences.setBool(mvuEnabledKey, value);
-
-  Future<void> setPanelHeight(double value) =>
-      preferences.setDouble(heightKey, value.clamp(120, 480));
 }

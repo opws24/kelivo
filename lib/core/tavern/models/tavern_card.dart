@@ -1,5 +1,16 @@
 import '../../models/chat_message.dart';
 
+/// One message split into the text the chat should show and the cards that
+/// replace the fenced HTML blocks.
+class TavernCardDisplay {
+  const TavernCardDisplay({required this.text, required this.cards});
+
+  final String text;
+  final List<TavernCard> cards;
+
+  bool get hasCards => cards.isNotEmpty;
+}
+
 /// One rendered frontend card found inside a chat message.
 class TavernCard {
   const TavernCard({
@@ -35,9 +46,27 @@ class TavernCardExtractor {
     ChatMessage message, {
     int floorIndex = 0,
   }) {
+    return extractDisplay(
+      message.content,
+      messageId: message.id,
+      floorIndex: floorIndex,
+    ).cards;
+  }
+
+  /// Extracts cards and returns the remaining text in one pass.
+  ///
+  /// The remaining text keeps every non-card fence verbatim; only the blocks
+  /// that become live cards disappear from the chat bubble.
+  static TavernCardDisplay extractDisplay(
+    String content, {
+    String messageId = '',
+    int floorIndex = 0,
+  }) {
+    final lines = content.split('\n');
+    final blocks = _fencedBlocks(lines);
     final cards = <TavernCard>[];
-    final blocks = _fencedBlocks(message.content);
-    var blockIndex = 0;
+    final cardRanges = <(int, int)>[];
+
     for (final block in blocks) {
       final language = block.language.toLowerCase();
       final html = block.content;
@@ -46,27 +75,39 @@ class TavernCardExtractor {
           (html.contains('<body') &&
               html.contains('</body>') &&
               language.isEmpty);
-      if (!isHtml) {
-        blockIndex++;
-        continue;
-      }
-      if (!html.contains('<body') || !html.contains('</body>')) {
-        blockIndex++;
-        continue;
-      }
+      if (!isHtml) continue;
+      if (!html.contains('<body') || !html.contains('</body>')) continue;
       cards.add(
         TavernCard(
-          messageId: message.id,
+          messageId: messageId,
           floorIndex: floorIndex,
           html: html,
           title: _titleOf(html),
-          blockIndex: blockIndex,
+          blockIndex: block.index,
           language: language,
         ),
       );
-      blockIndex++;
+      cardRanges.add((block.startLine, block.endLine));
     }
-    return cards;
+
+    if (cardRanges.isEmpty) {
+      return TavernCardDisplay(text: content.trim(), cards: cards);
+    }
+
+    final kept = <String>[];
+    var cursor = 0;
+    for (final (start, end) in cardRanges) {
+      kept.addAll(lines.sublist(cursor, start));
+      cursor = end + 1;
+    }
+    if (cursor < lines.length) kept.addAll(lines.sublist(cursor));
+    return TavernCardDisplay(text: kept.join('\n').trim(), cards: cards);
+  }
+
+  /// Text with card blocks removed, for display and height estimation.
+  static String stripCardBlocks(String content) {
+    if (!_mightContainFence(content)) return content;
+    return extractDisplay(content).text;
   }
 
   static String _titleOf(String html) {
@@ -87,10 +128,13 @@ class TavernCardExtractor {
     return '前端界面';
   }
 
-  static List<_FencedBlock> _fencedBlocks(String content) {
-    final lines = content.split('\n');
+  static bool _mightContainFence(String content) =>
+      content.contains('`') || content.contains('~');
+
+  static List<_FencedBlock> _fencedBlocks(List<String> lines) {
     final blocks = <_FencedBlock>[];
     var index = 0;
+    var blockIndex = 0;
     while (index < lines.length) {
       final line = lines[index];
       final match = RegExp(r'^(\s*)(`{3,}|~{3,})(.*)$').firstMatch(line);
@@ -120,8 +164,15 @@ class TavernCardExtractor {
       }
       if (closed) {
         blocks.add(
-          _FencedBlock(language: language, content: buffer.toString()),
+          _FencedBlock(
+            language: language,
+            content: buffer.toString(),
+            startLine: index,
+            endLine: cursor,
+            index: blockIndex,
+          ),
         );
+        blockIndex++;
         index = cursor + 1;
       } else {
         // Streaming/incomplete fence: do not render a partial card.
@@ -133,8 +184,17 @@ class TavernCardExtractor {
 }
 
 class _FencedBlock {
-  const _FencedBlock({required this.language, required this.content});
+  const _FencedBlock({
+    required this.language,
+    required this.content,
+    required this.startLine,
+    required this.endLine,
+    required this.index,
+  });
 
   final String language;
   final String content;
+  final int startLine;
+  final int endLine;
+  final int index;
 }

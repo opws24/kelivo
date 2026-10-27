@@ -31,10 +31,12 @@ import '../services/tavern_mvu_service.dart';
 import '../services/tavern_variable_store.dart';
 import '../tavern_settings.dart';
 
-/// Owns the single WebView-backed frontend panel for the current chat.
+/// Owns the frontend-card runtime for the current chat.
 ///
-/// Card selection, MVU initialization and the state snapshot live here; the
-/// widget layer only renders [currentCard] and forwards bridge messages.
+/// Cards are rendered inline by the message list; each live card opens its own
+/// WebView but shares this controller's variable snapshot, MVU state and event
+/// bus. The controller also keeps the per-floor TavernHelper state that the
+/// card shims read synchronously.
 class TavernPanelController extends ChangeNotifier {
   TavernPanelController({
     required this.chatService,
@@ -45,8 +47,7 @@ class TavernPanelController extends ChangeNotifier {
     required this.presets,
     required this.users,
     required this.settings,
-  }) : _enabled = settings.enabled,
-       _panelHeight = settings.panelHeight {
+  }) : _enabled = settings.enabled {
     _events = TavernEventBus.instance.stream.listen(_onTavernEvent);
     chatService.addListener(_onChatServiceChanged);
     presets.addListener(_onBindingChanged);
@@ -58,7 +59,6 @@ class TavernPanelController extends ChangeNotifier {
     });
   }
 
-  static const double headerHeight = 44;
   static final RegExp _suotMarker = RegExp(r'<SUOT\b', caseSensitive: false);
 
   final ChatService chatService;
@@ -71,13 +71,11 @@ class TavernPanelController extends ChangeNotifier {
   final TavernSettings settings;
 
   bool _enabled;
-  bool _expanded = true;
-  double _panelHeight;
   bool _disposed = false;
   bool _refreshing = false;
   bool _refreshQueued = false;
   int _stateRevision = 0;
-  int _webViewRevision = 0;
+  int _mvuEpoch = 0;
   int _lastMessageCount = -1;
   String _lastVersionSignature = '';
   bool _initialized = false;
@@ -85,8 +83,9 @@ class TavernPanelController extends ChangeNotifier {
   String? _conversationId;
   TavernContext? _context;
   List<TavernCard> _cards = const <TavernCard>[];
+  List<AssistantRegex> _presetRules = const <AssistantRegex>[];
+  Map<String, int> _cardCountsByMessage = const <String, int>{};
   List<TavernFloor> _floors = const <TavernFloor>[];
-  int _selectedCardIndex = 0;
   Map<String, dynamic> _state = const <String, dynamic>{};
   TavernDiagnostics _diagnostics = const TavernDiagnostics();
   final Set<String> _backfilled = <String>{};
@@ -94,51 +93,46 @@ class TavernPanelController extends ChangeNotifier {
   String _lastRefreshLog = '';
   String? _lastHintLog;
 
-  TavernBridge? _bridge;
+  final Map<int, TavernBridge> _bridges = <int, TavernBridge>{};
+  int _nextBridgeId = 1;
   Future<void> Function(String text)? _sendTextHandler;
   StreamSubscription<TavernEvent>? _events;
   Timer? _refreshTimer;
   String? _shimSource;
-  Map<String, String>? _libraries;
+  final Map<String, String> _libraryCache = <String, String>{};
   Map<String, String>? _styles;
 
   bool get enabled => _enabled;
   bool get mvuEnabled => settings.mvuEnabled;
-  bool get expanded => _expanded;
-  double get panelHeight => _panelHeight;
   bool get loading => _refreshing && !_initialized;
   List<TavernCard> get cards => _cards;
-  int get selectedCardIndex => _selectedCardIndex;
+  Map<String, int> get cardCountsByMessage => _cardCountsByMessage;
+  List<AssistantRegex> get presetVisualRules => _presetRules
+      .where(
+        (rule) =>
+            rule.enabled &&
+            rule.visualOnly &&
+            rule.scopes.contains(AssistantRegexScope.assistant),
+      )
+      .toList(growable: false);
   int get stateRevision => _stateRevision;
-  int get webViewRevision => _webViewRevision;
+
+  /// Bumped when the deferred MVU backfill finishes; live cards reload once so
+  /// their initial render sees the computed per-floor variables.
+  int get mvuEpoch => _mvuEpoch;
   Map<String, dynamic> get state => _state;
+  bool get stateReady => _initialized && _state.isNotEmpty;
   TavernDiagnostics get diagnostics => _diagnostics;
   List<String> get logs => List<String>.unmodifiable(_logs);
-  TavernBridge? get bridge => _bridge;
 
-  TavernCard? get currentCard {
-    if (_cards.isEmpty) return null;
-    final index = _selectedCardIndex.clamp(0, _cards.length - 1);
-    return _cards[index];
-  }
-
-  /// Desktop uses a separate WebView stack; P1 ships the panel on mobile only.
+  /// Desktop does not ship embedded cards; the chat keeps the raw HTML there.
   bool get supported => PlatformUtils.isMobile;
 
-  bool get visible => supported && _enabled && _cards.isNotEmpty;
-
-  /// Space the panel takes away from the chat list above the input bar.
-  double get reservedHeight {
-    if (!visible) return 0;
-    return _expanded ? headerHeight + _panelHeight : headerHeight;
-  }
-
-  void attachBridge(
-    TavernJsExecutor execute, {
-    Future<void> Function(String text)? sendText,
-  }) {
-    _sendTextHandler = sendText;
-    _bridge = TavernBridge(
+  /// Registers one card WebView. Every view gets its own bridge id so responses
+  /// resolve in the document that asked, while all views share the state.
+  int registerBridge(TavernJsExecutor execute) {
+    final id = _nextBridgeId++;
+    final bridge = TavernBridge(
       execute: execute,
       replaceVariables: _replaceVariables,
       setChatMessages: _setChatMessages,
@@ -152,12 +146,28 @@ class TavernPanelController extends ChangeNotifier {
       parseMvuMessage: _parseMvuMessage,
       log: log,
     );
-    if (_state.isNotEmpty) unawaited(_bridge!.updateState(_state));
+    _bridges[id] = bridge;
+    if (_state.isNotEmpty) unawaited(bridge.updateState(_state));
+    return id;
   }
 
-  void detachBridge() {
-    _bridge = null;
-    _sendTextHandler = null;
+  void unregisterBridge(int id) {
+    _bridges.remove(id);
+  }
+
+  Future<void> handleBridgeMessage(int bridgeId, String message) async {
+    await _bridges[bridgeId]?.handleMessage(message);
+  }
+
+  Future<void> updateBridgeState(int bridgeId) async {
+    final bridge = _bridges[bridgeId];
+    if (bridge == null || _state.isEmpty) return;
+    await bridge.updateState(_state);
+  }
+
+  /// Called by the chat surface once; every inline card sends through it.
+  void setSendHandler(Future<void> Function(String text) handler) {
+    _sendTextHandler = handler;
   }
 
   Future<void> _sendComposerMessage(String text) async {
@@ -166,10 +176,6 @@ class TavernPanelController extends ChangeNotifier {
       throw StateError('sending is unavailable in this view');
     }
     await handler(text);
-  }
-
-  Future<void> handleBridgeMessage(String message) async {
-    await _bridge?.handleMessage(message);
   }
 
   void log(String message) {
@@ -186,6 +192,8 @@ class TavernPanelController extends ChangeNotifier {
       await refresh();
     } else {
       _cards = const <TavernCard>[];
+      _cardCountsByMessage = const <String, int>{};
+      _presetRules = const <AssistantRegex>[];
       _floors = const <TavernFloor>[];
       _state = const <String, dynamic>{};
       _context = null;
@@ -199,25 +207,6 @@ class TavernPanelController extends ChangeNotifier {
     final cid = _conversationId;
     if (cid != null) _backfilled.remove(cid);
     await refresh();
-  }
-
-  Future<void> setPanelHeight(double value) async {
-    _panelHeight = value.clamp(120, 480);
-    notifyListeners();
-    await settings.setPanelHeight(_panelHeight);
-  }
-
-  void setExpanded(bool value) {
-    if (_expanded == value) return;
-    _expanded = value;
-    notifyListeners();
-  }
-
-  /// Forces the embedded WebView to rebuild after a fullscreen page owned the
-  /// bridge.
-  void reloadWebView() {
-    _webViewRevision++;
-    notifyListeners();
   }
 
   /// Clears chat-scoped and per-message variables for the current chat.
@@ -242,20 +231,12 @@ class TavernPanelController extends ChangeNotifier {
     await refresh();
   }
 
-  void selectCard(int index) {
-    if (index < 0 || index >= _cards.length || index == _selectedCardIndex) {
-      return;
-    }
-    _selectedCardIndex = index;
-    notifyListeners();
-  }
-
-  /// Builds the complete HTML document for [currentCard].
-  Future<String?> buildCurrentCardHtml() async {
-    final card = currentCard;
-    if (card == null) return null;
+  /// Builds the complete self-contained document for one inline card.
+  Future<String?> buildCardHtml(TavernCard card) async {
+    if (!stateReady) return null;
     _shimSource ??= await rootBundle.loadString('assets/tavern/shim.js');
-    final libraries = _libraries ??= await _loadLibraries();
+    final libraryNames = TavernHtmlBuilder.detectLibraries(card.html);
+    final libraries = await _librariesFor(libraryNames);
     final styles = _styles ??= await _loadStyles();
     return TavernHtmlBuilder.build(
       card: card,
@@ -263,6 +244,7 @@ class TavernPanelController extends ChangeNotifier {
       shim: _shimSource!,
       libraries: libraries,
       styles: styles,
+      libraryNames: libraryNames,
     );
   }
 
@@ -278,14 +260,20 @@ class TavernPanelController extends ChangeNotifier {
     return result;
   }
 
-  Future<Map<String, String>> _loadLibraries() async {
+  Future<Map<String, String>> _librariesFor(Set<String> names) async {
     final result = <String, String>{};
-    for (final name in TavernHtmlBuilder.libraryOrder) {
-      try {
-        result[name] = await rootBundle.loadString('assets/tavern/$name');
-      } catch (e) {
-        log('[assets] failed to load $name: $e');
+    for (final name in names) {
+      var source = _libraryCache[name];
+      if (source == null) {
+        try {
+          source = await rootBundle.loadString('assets/tavern/$name');
+          _libraryCache[name] = source;
+        } catch (e) {
+          log('[assets] failed to load $name: $e');
+          continue;
+        }
       }
+      result[name] = source;
     }
     return result;
   }
@@ -331,12 +319,6 @@ class TavernPanelController extends ChangeNotifier {
       _clearConversationState();
       return;
     }
-    final previousConversationId = _conversationId;
-    final previousCardCount = _cards.length;
-    final wasFollowingLatest =
-        previousConversationId != cid ||
-        previousCardCount == 0 ||
-        _selectedCardIndex >= previousCardCount - 1;
     _conversationId = cid;
 
     // The provider is created lazily; a refresh triggered during the first
@@ -355,6 +337,7 @@ class TavernPanelController extends ChangeNotifier {
     final presetId = _presetIdFor(assistant, conversation);
     final preset = presetId == null ? null : presets.byId(presetId);
     final presetRules = mapPresetRegexScripts(preset);
+    _presetRules = presetRules;
     // Frontend-card presets commonly turn a plain text block into an HTML
     // fence through a visual-only regex. The chat renderer owns that transform
     // for its own text, so the card extractor must apply the same rules (with
@@ -365,17 +348,20 @@ class TavernPanelController extends ChangeNotifier {
     ];
     final selected = store.selectedMessages(cid);
     final cards = <TavernCard>[];
+    final cardCounts = <String, int>{};
     for (var index = 0; index < selected.length; index++) {
-      cards.addAll(
-        TavernCardExtractor.extractFromMessage(
-          _applyCardRegex(
-            selected[index],
-            depth: selected.length - 1 - index,
-            rules: cardRegexRules,
-          ),
-          floorIndex: index,
+      final message = selected[index];
+      final extracted = TavernCardExtractor.extractFromMessage(
+        _applyCardRegex(
+          message,
+          depth: selected.length - 1 - index,
+          rules: cardRegexRules,
         ),
+        floorIndex: index,
       );
+      if (extracted.isEmpty) continue;
+      cards.addAll(extracted);
+      cardCounts[message.id] = (cardCounts[message.id] ?? 0) + extracted.length;
     }
     ChatMessage? latestAssistant;
     for (var index = selected.length - 1; index >= 0; index--) {
@@ -388,8 +374,7 @@ class TavernPanelController extends ChangeNotifier {
         latestAssistant != null &&
         _suotMarker.hasMatch(latestAssistant.content);
     final latestHasHtmlCard =
-        latestAssistant != null &&
-        TavernCardExtractor.extractFromMessage(latestAssistant).isNotEmpty;
+        latestAssistant != null && cardCounts.containsKey(latestAssistant.id);
     final enabledPresetRules = presetRules.where((rule) => rule.enabled).length;
     final visualRuleCount = presetRules
         .where(
@@ -426,18 +411,7 @@ class TavernPanelController extends ChangeNotifier {
       latestHasHtmlCard: latestHasHtmlCard,
     );
     _cards = cards;
-    if (cards.isEmpty) {
-      _selectedCardIndex = 0;
-      _floors = const <TavernFloor>[];
-      _state = const <String, dynamic>{};
-      notifyListeners();
-      return;
-    }
-    if (wasFollowingLatest && cards.length > previousCardCount) {
-      _selectedCardIndex = cards.length - 1;
-    } else {
-      _selectedCardIndex = _selectedCardIndex.clamp(0, cards.length - 1);
-    }
+    _cardCountsByMessage = cardCounts;
 
     final assistantId = conversation.assistantId?.trim().isNotEmpty == true
         ? conversation.assistantId!.trim()
@@ -449,12 +423,9 @@ class TavernPanelController extends ChangeNotifier {
     );
     _context = context;
 
-    if (settings.mvuEnabled && _backfilled.add(cid)) {
-      await _backfillMvu(context, selected);
-    }
-
+    final shouldBackfill = settings.mvuEnabled && _backfilled.add(cid);
     final snapshot = await store.snapshot(context);
-    final userName = users.name.trim().isEmpty ? 'User' : users.name.trim();
+    var userName = users.name.trim().isEmpty ? 'User' : users.name.trim();
     final assistantLabel = (assistant?.name ?? '').trim();
     final assistantName = assistantLabel.isEmpty ? 'Assistant' : assistantLabel;
     final floors = TavernFloorMapper.build(
@@ -462,6 +433,7 @@ class TavernPanelController extends ChangeNotifier {
       versionSelections: conversation.versionSelections,
       userName: userName,
       assistantName: assistantName,
+      contentTransform: TavernCardExtractor.stripCardBlocks,
     );
     _floors = floors;
 
@@ -473,8 +445,9 @@ class TavernPanelController extends ChangeNotifier {
       'characterId': assistantId,
       'lastMessageId': floors.length - 1,
       'floors': [
-        for (final floor in floors)
-          floor.toChatMessageJson(includeSwipes: true),
+        // Full swipe arrays multiply the injected JSON; a 100-floor chat only
+        // needs the selected text for cards to render.
+        for (final floor in floors) floor.toChatMessageJson(),
       ],
       'variables': snapshot.toBridgeJson(),
       'mvuEnabled': settings.mvuEnabled,
@@ -482,7 +455,34 @@ class TavernPanelController extends ChangeNotifier {
     };
     _stateRevision++;
     notifyListeners();
-    await _bridge?.updateState(_state);
+    _broadcastState();
+
+    if (shouldBackfill) {
+      unawaited(_backfillMvuDeferred(cid, context, selected));
+    }
+  }
+
+  /// The first refresh must not wait for a hundred floors of MVU parsing.
+  /// Cards open immediately with the stored state; when the backfill finishes
+  /// [mvuEpoch] bumps and the live cards reload once with the computed values.
+  Future<void> _backfillMvuDeferred(
+    String conversationId,
+    TavernContext context,
+    List<ChatMessage> selected,
+  ) async {
+    final startedAt = DateTime.now();
+    await _backfillMvu(context, selected);
+    if (_disposed || _conversationId != conversationId) return;
+    _mvuEpoch++;
+    final millis = DateTime.now().difference(startedAt).inMilliseconds;
+    log('[mvu] backfill done in ${millis}ms');
+    await refresh();
+  }
+
+  void _broadcastState() {
+    for (final bridge in _bridges.values) {
+      unawaited(bridge.updateState(_state));
+    }
   }
 
   Future<void> _backfillMvu(
@@ -525,6 +525,8 @@ class TavernPanelController extends ChangeNotifier {
     _conversationId = null;
     _context = null;
     _cards = const <TavernCard>[];
+    _cardCountsByMessage = const <String, int>{};
+    _presetRules = const <AssistantRegex>[];
     _floors = const <TavernFloor>[];
     _state = const <String, dynamic>{};
     _diagnostics = TavernDiagnostics(enabled: _enabled, supported: supported);
@@ -840,6 +842,23 @@ class TavernPanelController extends ChangeNotifier {
         event.conversationId != _conversationId) {
       return;
     }
+    final name = switch (event.type) {
+      TavernEventType.chatChanged => 'CHAT_CHANGED',
+      TavernEventType.messageSent => 'MESSAGE_SENT',
+      TavernEventType.messageReceived => 'MESSAGE_RECEIVED',
+      TavernEventType.messageUpdated => 'MESSAGE_UPDATED',
+      TavernEventType.messageDeleted => 'MESSAGE_DELETED',
+      TavernEventType.generationStarted => 'GENERATION_STARTED',
+      TavernEventType.generationEnded => 'GENERATION_ENDED',
+      TavernEventType.generationStopped => 'GENERATION_STOPPED',
+    };
+    final data = <String, dynamic>{
+      if (event.messageId != null) 'message_id': event.messageId,
+      ...event.data,
+    };
+    for (final bridge in _bridges.values) {
+      unawaited(bridge.emit(name, data));
+    }
     refreshSoon();
   }
 
@@ -852,7 +871,7 @@ class TavernPanelController extends ChangeNotifier {
     chatService.removeListener(_onChatServiceChanged);
     presets.removeListener(_onBindingChanged);
     assistants.removeListener(_onBindingChanged);
-    _bridge = null;
+    _bridges.clear();
     super.dispose();
   }
 }

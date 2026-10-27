@@ -11532,7 +11532,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tavernSettingsEnabledHint =>
-      'Render HTML cards from assistant messages in a sandboxed WebView.';
+      'Render HTML cards inline in their assistant message. The raw HTML block is hidden from the chat body.';
 
   @override
   String get tavernSettingsMvu => 'Variable updates (MVU)';

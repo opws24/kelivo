@@ -20766,7 +20766,7 @@ abstract class AppLocalizations {
   /// No description provided for @tavernSettingsEnabledHint.
   ///
   /// In en, this message translates to:
-  /// **'Render HTML cards from assistant messages in a sandboxed WebView.'**
+  /// **'Render HTML cards inline in their assistant message. The raw HTML block is hidden from the chat body.'**
   String get tavernSettingsEnabledHint;
 
   /// No description provided for @tavernSettingsMvu.

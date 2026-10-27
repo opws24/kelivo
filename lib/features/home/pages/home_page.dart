@@ -62,8 +62,8 @@ import '../widgets/learning_prompt_sheet.dart';
 import '../widgets/scroll_nav_buttons.dart';
 import '../widgets/message_list_view.dart';
 import '../widgets/chat_input_section.dart';
+import '../../../core/models/assistant_regex.dart';
 import '../../../core/tavern/providers/tavern_panel_controller.dart';
-import '../../tavern/widgets/tavern_panel.dart';
 import '../widgets/chat_input_overlay_layout.dart';
 import '../widgets/chat_selection_app_bar.dart';
 import '../widgets/chat_selection_delete_bar.dart';
@@ -1067,8 +1067,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildMobileBody(BuildContext context, ColorScheme cs) {
-    final bottomContentPadding =
-        _controller.inputBarHeight + 16 + _tavernReservedHeight(context);
+    final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
 
@@ -1263,8 +1262,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildTabletBody(BuildContext context, ColorScheme cs) {
-    final bottomContentPadding =
-        _controller.inputBarHeight + 16 + _tavernReservedHeight(context);
+    final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
 
@@ -1370,6 +1368,20 @@ class _HomePageState extends State<HomePage>
     final settings = context.watch<SettingsProvider>();
     final suggestionsEnabled = settings.isSuggestionGenerationEnabled;
     final assistant = context.watch<AssistantProvider>().currentAssistant;
+    TavernPanelController? tavern;
+    try {
+      tavern = context.watch<TavernPanelController>();
+    } catch (_) {}
+    final tavernCardCounts = <String, int>{};
+    if (tavern != null) {
+      for (final card in tavern.cards) {
+        tavernCardCounts[card.messageId] =
+            (tavernCardCounts[card.messageId] ?? 0) + 1;
+      }
+      tavern.setSendHandler((text) async {
+        await _controller.sendMessage(ChatInputData(text: text));
+      });
+    }
     return MessageListView(
       processingFilesMessageId: _controller.processingFilesMessageId,
       scrollController: _scrollController,
@@ -1423,6 +1435,10 @@ class _HomePageState extends State<HomePage>
       showUserAvatar: settings.showUserAvatar,
       showTokenStats: settings.showTokenStats,
       assistant: assistant,
+      tavernController: tavern,
+      tavernInlineEnabled: tavern != null && tavern.enabled && tavern.supported,
+      tavernPresetRules: tavern?.presetVisualRules ?? const <AssistantRegex>[],
+      tavernCardCounts: tavernCardCounts,
       onVersionChange: (groupId, version) async {
         await _controller.setSelectedVersion(groupId, version);
       },
@@ -1466,28 +1482,6 @@ class _HomePageState extends State<HomePage>
         _controller.toggleReasoningSegment(messageId, segmentIndex);
       },
     );
-  }
-
-  double _tavernReservedHeight(BuildContext context) {
-    try {
-      return context.watch<TavernPanelController>().reservedHeight;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  Widget _buildTavernPanel(BuildContext context) {
-    try {
-      final controller = context.watch<TavernPanelController>();
-      return TavernPanel(
-        controller: controller,
-        onSendText: (text) async {
-          await _controller.sendMessage(ChatInputData(text: text));
-        },
-      );
-    } catch (_) {
-      return const SizedBox.shrink();
-    }
   }
 
   Widget _buildChatInputBar(BuildContext context, {required bool isTablet}) {
@@ -1647,10 +1641,7 @@ class _HomePageState extends State<HomePage>
       onSetContextFloor: _showContextFloorDialog,
       backgroundImageActive: _assistantBackgroundActive(context),
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [_buildTavernPanel(context), input],
-    );
+    return Column(mainAxisSize: MainAxisSize.min, children: [input]);
   }
 
   Widget _buildScrollButtons() {

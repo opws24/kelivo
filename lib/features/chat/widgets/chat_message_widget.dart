@@ -37,6 +37,9 @@ import '../../../core/providers/settings_provider.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../core/providers/model_provider.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/tavern/models/tavern_card.dart';
+import '../../../core/tavern/providers/tavern_panel_controller.dart';
+import '../../tavern/widgets/tavern_inline_card.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
 import '../../../shared/widgets/ios_tactile.dart';
@@ -1062,6 +1065,16 @@ class ChatMessageWidget extends StatefulWidget {
   final bool? showToolCards;
   final void Function(String imageKey, double aspectRatio)? onInlineImageAspect;
 
+  /// Frontend-card runtime. Null keeps the plain chat renderer (previews,
+  /// exports, desktop and the disabled setting).
+  final TavernPanelController? tavernController;
+  final bool tavernInlineEnabled;
+  final List<AssistantRegex> tavernPresetRules;
+  final int? tavernDepth;
+  final double? tavernCardHeight;
+  final ScrollController? tavernScrollController;
+  final void Function(String messageId, double height)? onTavernCardHeight;
+
   const ChatMessageWidget({
     super.key,
     required this.message,
@@ -1108,6 +1121,13 @@ class ChatMessageWidget extends StatefulWidget {
     this.showThinkingCards,
     this.showToolCards,
     this.onInlineImageAspect,
+    this.tavernController,
+    this.tavernInlineEnabled = false,
+    this.tavernPresetRules = const <AssistantRegex>[],
+    this.tavernDepth,
+    this.tavernCardHeight,
+    this.tavernScrollController,
+    this.onTavernCardHeight,
   });
 
   @override
@@ -1140,6 +1160,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   // the content changes every frame anyway.
   final Map<String, String> _visualRegexMemo = <String, String>{};
   String _visualRegexMemoSignature = '';
+  String? _tavernDisplaySource;
+  TavernCardDisplay? _tavernDisplayMemo;
   // Search-result extraction is keyed by tool-part list identity.
   List<ToolUIPart>? _searchItemsParts;
   List<Map<String, dynamic>>? _searchItemsCache;
@@ -1260,10 +1282,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     return parsed;
   }
 
-  String _visualRegexSignature(Assistant assistant) {
+  String _visualRegexSignature(List<AssistantRegex> rules) {
     // String signature (not a hash) so rule edits can never collide into a
     // stale memo hit.
-    return assistant.regexRules
+    return rules
         .map(
           (rule) =>
               '${rule.enabled}|${rule.pattern}|${rule.replacement}|'
@@ -1278,30 +1300,38 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     required Assistant? assistant,
     required AssistantRegexScope scope,
   }) {
-    if (input.isEmpty ||
-        assistant == null ||
-        assistant.regexRules.isEmpty ||
-        widget.message.isStreaming) {
-      return applyAssistantRegexes(
+    if (input.isEmpty) return input;
+    // During streaming the closing fence is not there yet and a 20 KB card
+    // replacement would re-run on every token. The completed message rebuilds
+    // with the preset rules.
+    final presetRules = widget.message.isStreaming
+        ? const <AssistantRegex>[]
+        : widget.tavernPresetRules;
+    final rules = <AssistantRegex>[...?assistant?.regexRules, ...presetRules];
+    if (rules.isEmpty) return input;
+    if (widget.message.isStreaming) {
+      return applyRegexRules(
         input,
-        assistant: assistant,
+        rules: rules,
         scope: scope,
         target: AssistantRegexTransformTarget.visual,
+        depth: widget.tavernDepth,
       );
     }
-    final signature = _visualRegexSignature(assistant);
+    final signature = _visualRegexSignature(rules);
     if (signature != _visualRegexMemoSignature) {
       _visualRegexMemo.clear();
       _visualRegexMemoSignature = signature;
     }
     if (_visualRegexMemo.length >= 8) _visualRegexMemo.clear();
     return _visualRegexMemo.putIfAbsent(
-      '${scope.index}\u0000$input',
-      () => applyAssistantRegexes(
+      '${scope.index}\u0000${widget.tavernDepth}\u0000$input',
+      () => applyRegexRules(
         input,
-        assistant: assistant,
+        rules: rules,
         scope: scope,
         target: AssistantRegexTransformTarget.visual,
+        depth: widget.tavernDepth,
       ),
     );
   }
@@ -2768,11 +2798,39 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final parsedInlineThinking = _legacyInlineThinkingFor(widget);
     final extractedThinking = parsedInlineThinking.thinkingTexts.join('\n\n');
     final contentWithoutThink = parsedInlineThinking.visibleContent;
-    final visualContent = _applyVisualAssistantRegexes(
+    var visualContent = _applyVisualAssistantRegexes(
       contentWithoutThink,
       assistant: assistant,
       scope: AssistantRegexScope.assistant,
     );
+    final tavernController = widget.tavernController;
+    final inlineCards = <TavernCard>[];
+    if (widget.tavernInlineEnabled && tavernController != null) {
+      if (widget.message.isStreaming) {
+        // The regex transform only lands after the closing tag. Hide the raw
+        // protocol block in the meantime so the bubble does not flash it.
+        final start = visualContent.toLowerCase().indexOf('<suot');
+        if (start >= 0) {
+          visualContent = visualContent.substring(0, start).trimRight();
+        }
+      } else {
+        TavernCardDisplay? display;
+        final source = '${widget.message.id}\u0000$visualContent';
+        if (_tavernDisplaySource == source) {
+          display = _tavernDisplayMemo;
+        }
+        if (display == null) {
+          display = TavernCardExtractor.extractDisplay(
+            visualContent,
+            messageId: widget.message.id,
+          );
+          _tavernDisplaySource = source;
+          _tavernDisplayMemo = display;
+        }
+        visualContent = display.text;
+        inlineCards.addAll(display.cards);
+      }
+    }
     final visualTranslation = widget.message.translation != null
         ? _applyVisualAssistantRegexes(
             widget.message.translation!,
@@ -3039,6 +3097,30 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               }
               return widgets;
             }(),
+            if (inlineCards.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              for (var i = 0; i < inlineCards.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: TavernInlineCard(
+                    key: ValueKey<String>('tavern-card:${inlineCards[i].key}'),
+                    controller: tavernController!,
+                    card: inlineCards[i],
+                    scrollController: widget.tavernScrollController,
+                    initialHeight:
+                        widget.tavernCardHeight ??
+                        TavernInlineCard.defaultHeight,
+                    onHeightChanged: (height) {
+                      widget.onTavernCardHeight?.call(
+                        widget.message.id,
+                        height,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ],
             if (showProducedFiles &&
                 _producedWorkspaceParts(widget.toolParts).isNotEmpty) ...[
               const SizedBox(height: 8),

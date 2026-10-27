@@ -39,6 +39,28 @@ class TavernMvuParser {
     caseSensitive: false,
   );
 
+  static final RegExp _legacyCommand = RegExp(
+    r'^\s*(?:set|insert|delete|add|move)\|',
+    multiLine: true,
+  );
+
+  static final RegExp _mvuCall = RegExp(
+    r'\b_\s*\.\s*(?:set|insert|delete|add|move)\s*\(',
+  );
+
+  /// Cheap pre-check so a 100-floor backfill does not query and parse every
+  /// message that never carried an update.
+  static bool mayContainUpdates(String message) {
+    if (_updateBlock.hasMatch(message)) return true;
+    if (RegExp(
+      r'```(?:html|htm|rawhtml|raw_html)[\s\S]*?<body',
+      caseSensitive: false,
+    ).hasMatch(message)) {
+      return false;
+    }
+    return _mvuCall.hasMatch(message) || _legacyCommand.hasMatch(message);
+  }
+
   /// Applies MVU commands found in [message] to a copy of [base].
   ///
   /// `base` is the whole MvuData map (`stat_data`, optional `display_data`).

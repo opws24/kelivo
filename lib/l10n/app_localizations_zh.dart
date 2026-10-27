@@ -11043,7 +11043,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tavernSettingsEnabled => '启用前端卡';
 
   @override
-  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手消息里的 HTML 卡。';
+  String get tavernSettingsEnabledHint =>
+      '在对应的助手消息楼层内直接渲染 HTML 卡，聊天正文不再显示原始 HTML。';
 
   @override
   String get tavernSettingsMvu => '变量更新（MVU）';
@@ -22129,7 +22130,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tavernSettingsEnabled => '启用前端卡';
 
   @override
-  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手消息里的 HTML 卡。';
+  String get tavernSettingsEnabledHint =>
+      '在对应的助手消息楼层内直接渲染 HTML 卡，聊天正文不再显示原始 HTML。';
 
   @override
   String get tavernSettingsMvu => '变量更新（MVU）';
@@ -33293,7 +33295,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tavernSettingsEnabled => '啟用前端卡';
 
   @override
-  String get tavernSettingsEnabledHint => '在沙盒 WebView 中渲染助手訊息裡的 HTML 卡。';
+  String get tavernSettingsEnabledHint =>
+      '在對應的助手訊息樓層內直接渲染 HTML 卡，聊天正文不再顯示原始 HTML。';
 
   @override
   String get tavernSettingsMvu => '變數更新（MVU）';

@@ -14,6 +14,8 @@ import '../../../core/models/chat_message.dart';
 import '../../../core/models/message_part.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/tavern/models/tavern_card.dart';
+import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
@@ -161,6 +163,10 @@ class MessageListView extends StatefulWidget {
     this.showUserAvatar = true,
     this.showTokenStats = false,
     this.assistant,
+    this.tavernController,
+    this.tavernInlineEnabled = false,
+    this.tavernPresetRules = const <AssistantRegex>[],
+    this.tavernCardCounts = const <String, int>{},
   });
 
   final ScrollController scrollController;
@@ -281,6 +287,12 @@ class MessageListView extends StatefulWidget {
   final bool showTokenStats;
   final Assistant? assistant;
 
+  /// Frontend-card runtime shared by every inline card in this list.
+  final TavernPanelController? tavernController;
+  final bool tavernInlineEnabled;
+  final List<AssistantRegex> tavernPresetRules;
+  final Map<String, int> tavernCardCounts;
+
   @visibleForTesting
   static const Key windowSkeletonKey = ValueKey<String>(
     'timeline-window-skeleton',
@@ -314,6 +326,7 @@ class _MessageListViewState extends State<MessageListView> {
   late Map<String, int> _slotIndexById;
   late Map<String, int> _messageIndexById;
   final Map<String, int> _lastToolSignatures = <String, int>{};
+  final Map<String, double> _tavernCardHeights = <String, double>{};
   final ToolExtentInvalidationQueue _toolExtentQueue =
       ToolExtentInvalidationQueue();
   var _awaitingAttachFlush = false;
@@ -353,6 +366,27 @@ class _MessageListViewState extends State<MessageListView> {
     _refreshRenderModels();
     _synchronizeExtentCache(oldWidget, oldRenderModels);
     _snapshotToolSignatures();
+    _syncTavernCardCounts(oldWidget);
+  }
+
+  void _syncTavernCardCounts(MessageListView oldWidget) {
+    if (!oldWidget.tavernInlineEnabled && !widget.tavernInlineEnabled) return;
+    if (oldWidget.tavernInlineEnabled != widget.tavernInlineEnabled) {
+      for (final model in _effectiveRenderModels) {
+        _invalidateToolExtentForMessage(model.message.id);
+      }
+      return;
+    }
+    final ids = <String>{
+      ...oldWidget.tavernCardCounts.keys,
+      ...widget.tavernCardCounts.keys,
+    };
+    for (final id in ids) {
+      if ((oldWidget.tavernCardCounts[id] ?? 0) !=
+          (widget.tavernCardCounts[id] ?? 0)) {
+        _invalidateToolExtentForMessage(id);
+      }
+    }
   }
 
   void _refreshRenderModels() {
@@ -400,6 +434,14 @@ class _MessageListViewState extends State<MessageListView> {
     final previous = timelineImageAspects[imageKey];
     if (previous != null && (previous - aspectRatio).abs() < 0.001) return;
     timelineImageAspects[imageKey] = aspectRatio;
+    _invalidateToolExtentForMessage(messageId);
+  }
+
+  void _onTavernCardHeight(String messageId, double height) {
+    if (!height.isFinite || height <= 0) return;
+    final previous = _tavernCardHeights[messageId];
+    if (previous != null && (previous - height).abs() < 1) return;
+    _tavernCardHeights[messageId] = height;
     _invalidateToolExtentForMessage(messageId);
   }
 
@@ -519,6 +561,9 @@ class _MessageListViewState extends State<MessageListView> {
 
   /// Height of a collapsed inline thinking card.
   static const double _estimateCollapsedCard = 44.0;
+
+  /// Placeholder height for a card that has not measured itself yet.
+  static const double _tavernCardFallbackHeight = 280.0;
 
   /// Expand-steps row shown when a timeline block is collapsed.
   static const double _estimateExpandRow = 36.0;
@@ -644,6 +689,12 @@ class _MessageListViewState extends State<MessageListView> {
       snapshot?.reasoningFinishedAt,
       message.isStreaming,
     );
+    final tavernCardCount = widget.tavernInlineEnabled
+        ? (widget.tavernCardCounts[message.id] ?? 0)
+        : 0;
+    final tavernCardHeight =
+        _tavernCardHeights[message.id] ?? _tavernCardFallbackHeight;
+    final tavernSignature = Object.hash(tavernCardCount, tavernCardHeight);
     final estimateContent = text;
     final cached = _extentEstimateCache[message.id];
     if (cached != null &&
@@ -654,7 +705,8 @@ class _MessageListViewState extends State<MessageListView> {
         cached.reasoningSignature == reasoningSignature &&
         cached.toolSignature == toolSignature &&
         cached.partsSignature == partsSignature &&
-        cached.streamingSignature == streamingSignature) {
+        cached.streamingSignature == streamingSignature &&
+        cached.tavernSignature == tavernSignature) {
       return cached.extent;
     }
 
@@ -677,6 +729,7 @@ class _MessageListViewState extends State<MessageListView> {
         toolSignature: toolSignature,
         partsSignature: partsSignature,
         streamingSignature: streamingSignature,
+        tavernSignature: tavernSignature,
         extent: 0,
       );
       return 0;
@@ -754,11 +807,15 @@ class _MessageListViewState extends State<MessageListView> {
             codeLineRatio: codeFontSize / fontSize,
             collapsedCodeLines: settings.collapsedCodeLines,
           );
+    final cardExtent = tavernCardCount == 0
+        ? 0.0
+        : 10.0 + tavernCardCount * (tavernCardHeight + 10.0);
     final extent =
         bodyLines * lineHeight +
         _estimateChrome +
         collapsedCards * _estimateCollapsedCard +
-        timeline.extent;
+        timeline.extent +
+        cardExtent;
 
     if (_extentEstimateCache.length > _extentEstimateCacheLimit) {
       _extentEstimateCache.clear();
@@ -772,6 +829,7 @@ class _MessageListViewState extends State<MessageListView> {
       toolSignature: toolSignature,
       partsSignature: partsSignature,
       streamingSignature: streamingSignature,
+      tavernSignature: tavernSignature,
       extent: extent,
     );
     return extent;
@@ -969,12 +1027,21 @@ class _MessageListViewState extends State<MessageListView> {
     String text, {
     AssistantRegexScope scope = AssistantRegexScope.assistant,
   }) {
-    return applyAssistantRegexes(
+    final rules = <AssistantRegex>[
+      ...?widget.assistant?.regexRules,
+      if (scope == AssistantRegexScope.assistant && widget.tavernInlineEnabled)
+        ...widget.tavernPresetRules,
+    ];
+    if (rules.isEmpty) return text;
+    final transformed = applyRegexRules(
       text,
-      assistant: widget.assistant,
+      rules: rules,
       scope: scope,
       target: AssistantRegexTransformTarget.visual,
     );
+    return widget.tavernInlineEnabled
+        ? TavernCardExtractor.stripCardBlocks(transformed)
+        : transformed;
   }
 
   bool _isPendingApproval({
@@ -2418,6 +2485,14 @@ class _MessageListViewState extends State<MessageListView> {
       onInlineImageAspect: (imageKey, aspectRatio) {
         _onInlineImageAspect(message.id, imageKey, aspectRatio);
       },
+      tavernController: widget.tavernController,
+      tavernInlineEnabled:
+          widget.tavernInlineEnabled && message.role == 'assistant',
+      tavernPresetRules: widget.tavernPresetRules,
+      tavernDepth: widget.messages.length - 1 - index,
+      tavernCardHeight: _tavernCardHeights[message.id],
+      tavernScrollController: widget.scrollController,
+      onTavernCardHeight: _onTavernCardHeight,
     );
   }
 
@@ -2437,9 +2512,13 @@ class _MessageListViewState extends State<MessageListView> {
   }
 
   int _visualRegexEstimateSignature(Assistant? assistant) {
-    if (assistant == null || assistant.regexRules.isEmpty) return 0;
+    final rules = <AssistantRegex>[
+      ...?assistant?.regexRules,
+      if (widget.tavernInlineEnabled) ...widget.tavernPresetRules,
+    ];
+    if (rules.isEmpty) return 0;
     return Object.hashAll([
-      for (final rule in assistant.regexRules)
+      for (final rule in rules)
         Object.hash(
           rule.enabled,
           rule.pattern,
@@ -2552,6 +2631,7 @@ final class _ExtentEstimate {
     required this.toolSignature,
     required this.partsSignature,
     required this.streamingSignature,
+    required this.tavernSignature,
     required this.extent,
   });
 
@@ -2563,6 +2643,7 @@ final class _ExtentEstimate {
   final int toolSignature;
   final int partsSignature;
   final int streamingSignature;
+  final int tavernSignature;
   final double extent;
 }
 

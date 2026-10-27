@@ -48,6 +48,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
   int _lastStateRevision = -1;
   int _lastMvuEpoch = -1;
   Timer? _scrollSettle;
+  Future<void> _bridgeQueue = Future<void>.value();
 
   double _dragDy = 0;
   double _dragDx = 0;
@@ -226,11 +227,19 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
         'TavernBridge',
         onMessageReceived: (message) {
           final id = _bridgeId;
-          if (id != null) {
-            unawaited(
-              widget.controller.handleBridgeMessage(id, message.message),
-            );
-          }
+          if (id == null) return;
+          // Fill/send and variable writes must reach Dart in the order the card
+          // issued them; the channel callbacks themselves are not serialized.
+          _bridgeQueue = _bridgeQueue
+              .then(
+                (_) =>
+                    widget.controller.handleBridgeMessage(id, message.message),
+              )
+              .catchError((Object error, StackTrace stack) {
+                widget.controller.log(
+                  '[card:${widget.card.key}] bridge failed: $error\n$stack',
+                );
+              });
         },
       )
       ..addJavaScriptChannel(

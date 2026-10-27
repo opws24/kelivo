@@ -1379,7 +1379,16 @@ class _HomePageState extends State<HomePage>
             (tavernCardCounts[card.messageId] ?? 0) + 1;
       }
       tavern.setSendHandler((text) async {
+        if (_inputController.text == text) {
+          _inputController.clear();
+        }
         await _controller.sendMessage(ChatInputData(text: text));
+      });
+      tavern.setFillComposerHandler((text) async {
+        _inputController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
       });
     }
     return MessageListView(

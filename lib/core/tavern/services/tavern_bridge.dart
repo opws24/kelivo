@@ -31,6 +31,7 @@ class TavernBridge {
     required this.deleteChatMessages,
     required this.triggerSlash,
     required this.sendMessage,
+    required this.fillComposer,
     required this.injectPrompts,
     required this.uninjectPrompts,
     required this.replaceMvuData,
@@ -50,6 +51,7 @@ class TavernBridge {
   final Future<void> Function(List<dynamic> ids) deleteChatMessages;
   final Future<String> Function(String command) triggerSlash;
   final Future<void> Function(String text) sendMessage;
+  final Future<void> Function(String text) fillComposer;
   final Future<void> Function(List<dynamic> prompts) injectPrompts;
   final Future<void> Function(List<dynamic> ids) uninjectPrompts;
   final Future<void> Function(Map<String, dynamic> data, String? messageId)
@@ -112,6 +114,9 @@ class TavernBridge {
         final text = args.isEmpty ? '' : args[0].toString().trim();
         if (text.isEmpty) throw StateError('cannot send an empty message');
         await sendMessage(text);
+        return null;
+      case 'composer.fill':
+        await fillComposer(args.isEmpty ? '' : args[0].toString());
         return null;
       case 'prompts.inject':
         await injectPrompts(args.isEmpty ? const [] : args[0] as List);

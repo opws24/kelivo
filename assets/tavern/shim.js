@@ -123,6 +123,15 @@
       });
       document.body.appendChild(button);
     }
+    var existing = document.getElementById('send_textarea');
+    if (existing && !existing.__kelivoFillBound) {
+      existing.__kelivoFillBound = true;
+      var mirror = function () {
+        call('composer.fill', [String(existing.value || '')]).catch(function () {});
+      };
+      existing.addEventListener('input', mirror);
+      existing.addEventListener('change', mirror);
+    }
   }
 
   if (document.readyState === 'loading') {

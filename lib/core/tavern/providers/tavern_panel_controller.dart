@@ -96,6 +96,7 @@ class TavernPanelController extends ChangeNotifier {
   final Map<int, TavernBridge> _bridges = <int, TavernBridge>{};
   int _nextBridgeId = 1;
   Future<void> Function(String text)? _sendTextHandler;
+  Future<void> Function(String text)? _fillComposerHandler;
   StreamSubscription<TavernEvent>? _events;
   Timer? _refreshTimer;
   String? _shimSource;
@@ -140,6 +141,7 @@ class TavernPanelController extends ChangeNotifier {
       deleteChatMessages: _deleteChatMessages,
       triggerSlash: _triggerSlash,
       sendMessage: _sendComposerMessage,
+      fillComposer: _fillComposer,
       injectPrompts: _injectPrompts,
       uninjectPrompts: _uninjectPrompts,
       replaceMvuData: _replaceMvuData,
@@ -170,11 +172,22 @@ class TavernPanelController extends ChangeNotifier {
     _sendTextHandler = handler;
   }
 
+  /// Mirrors a card's "fill only" mode into the chat composer.
+  void setFillComposerHandler(Future<void> Function(String text) handler) {
+    _fillComposerHandler = handler;
+  }
+
   Future<void> _sendComposerMessage(String text) async {
     final handler = _sendTextHandler;
     if (handler == null) {
       throw StateError('sending is unavailable in this view');
     }
+    await handler(text);
+  }
+
+  Future<void> _fillComposer(String text) async {
+    final handler = _fillComposerHandler;
+    if (handler == null) return;
     await handler(text);
   }
 

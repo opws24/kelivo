@@ -177,6 +177,8 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
     final controller = widget.controller;
     if (!controller.stateReady) return;
     final loadId = ++_loadId;
+    _lastStateRevision = controller.stateRevision;
+    _lastMvuEpoch = controller.mvuEpoch;
     _started = true;
     if (!_ready && mounted) {
       setState(() {

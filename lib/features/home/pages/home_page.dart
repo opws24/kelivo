@@ -1378,7 +1378,7 @@ class _HomePageState extends State<HomePage>
         tavern.conversationId == _controller.currentConversation?.id;
     var tavernPresetRules = const <AssistantRegex>[];
     if (tavern != null) {
-      if (tavernMatchesConversation) {
+      if (tavern.enabled && tavern.supported && tavernMatchesConversation) {
         tavernPresetRules = tavern.presetVisualRules;
         for (final card in tavern.cards) {
           tavernCardCounts[card.messageId] =
@@ -1456,7 +1456,6 @@ class _HomePageState extends State<HomePage>
           tavern != null &&
           tavern.enabled &&
           tavern.supported &&
-          tavern.stateReady &&
           tavernMatchesConversation,
       tavernPresetRules: tavernPresetRules,
       tavernCardCounts: tavernCardCounts,

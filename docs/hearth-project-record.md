@@ -4,7 +4,7 @@
 分支：`feat/context-floor-v2`（本地提交，未推送）
 仓库：`C:\Users\jwz\dev\kelivo`
 主 APK：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`（另有一份在
-`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-fix-2026-10-26-arm64.apk`）
+`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`）
 
 > 这是本项目的**主记录**。更细的 P1 交接材料在
 > [`docs/tavern-p1-progress.md`](tavern-p1-progress.md)，但日常恢复上下文先读本文。
@@ -15,19 +15,70 @@
 
 - 这是 Kelivo 的个人分支，已改名 **Hearth / 炉边 / 爐邊**；Android 包名
   `io.github.opws24.hearth`，Dart 包名仍是 `Kelivo`。
-- 已完成：酒馆前端卡 P1（变量/MVU/宏/面板/WebView/shim）、M0 瘦身、品牌更名、
-  预设正则与选项卡发送修复、预设绑定/冷启动刷新修复、前端诊断面板。
+- 已完成：酒馆前端卡 P1（变量/MVU/宏/shim）、**卡片内嵌到助手楼层**、M0 瘦身、品牌更名、
+  预设正则与选项卡发送修复、预设绑定/冷启动刷新修复、前端诊断。
 - 已出包：arm64 28.7MB，sha256
-  `b64d6a24fcb18f5b5b17f05dca9b746ca80d44e49e02a9231b31e9178b2005f5`。
+  `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5`。
 - **装包提醒**：旧包 `com.psyche.kelivo` / 标签 `Kelivo`（桌面 `工具\apk` 里 10 月 24 日
-  的 94MB 包）**根本没有前端面板代码**。必须安装 `io.github.opws24.hearth` / `炉边`。
-- 尚未做：真机 E2E；聊天正文里的原始 `<SUOT>` 还没有隐藏；“仅填入”模式未回填输入框。
+  的 94MB 包）**根本没有前端卡代码**。必须安装 `io.github.opws24.hearth` / `炉边`。
+- 尚未做：真机 E2E（滚动手感、卡片高度、长聊天内存）；真机确认后再决定是否需要活跃卡上限。
 - 规矩：**push 前必须问用户**；缓存位置取舍归用户；不复制 JS-Slash-Runner 代码。
 
 ### 0.1 迭代日志（每完成一版追加一条）
 
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
+
+#### 2026-10-27 · 前端卡内嵌版（去面板）
+
+**目标**：底部面板方案有三宗罪：聊天正文仍显示原始 HTML、面板要占大半屏才能看全、
+加载要十几到几十秒。改为把卡片直接放进对应的助手消息楼层，正文不再出现卡源码。
+
+**改动**：
+
+- `ChatMessageWidget`：助手可见文本先套助手 + 预设 `visualOnly` 正则（带楼层深度），
+  再用 `TavernCardExtractor.extractDisplay` 剥离卡 fence，在消息内渲染 `TavernInlineCard`；
+  流式期间先隐藏半截 `<SUOT>`，避免原文闪现。抽卡结果按“消息 id + 内容”缓存。
+- 新增 `TavernInlineCard`：**每个可见卡一个 WebView**，滚出缓存窗口即销毁；滚动停止
+  140ms 后才创建，避免快速滑动时批量起 WebView。卡片把自然高度报到 Dart，
+  列表用该高度估算/失效行高；最高占屏 85%，超出时卡内滚动。每张卡独立 bridge，
+  变量快照共享；MVU 回填完成后只重载一次。
+- 控制器：多 WebView bridge 注册表；`buildCardHtml` 按需加载库（真实预设这张卡
+  一个库都不用，只注入 shim）；注入状态去掉 `swipes`；MVU 回填改为首屏之后异步执行，
+  并对没有 `<SUOT>`/`<UpdateVariable>` 的楼层先做 cheap skip。
+- 去掉 `TavernPanel` / `TavernWebView` / 全屏页与输入框上方预留高度；设置页删掉面板高度滑杆。
+- 选项卡“仅填入”模式：shim 把隐藏输入框的 `input/change` 转成 `composer.fill`，
+  HomePage 写入可见输入框；同一张卡的 bridge 消息串行处理，保证先填后发。
+
+**验证**：
+
+- 真实预设：11 条正则 → 1 条视觉规则 → 1 张 22.4KB 卡；`detectLibraries` 结果为空，
+  页内只需 shim + 卡，不再解析 600KB 全量库。
+- Chrome 离屏验证（用自造的两行选项）：卡渲染出 2 个选项、高度 269px；点击选项后
+  隐藏输入框拿到文本；“直接发送”开启时调用顺序为 `composer.fill` ×2 → `composer.send`。
+- `flutter test`：tavern + 预设正则 + 消息列表相关 **68 passed**；`dart analyze --fatal-infos`
+  改动目录 **No issues found**。全量聊天组件测试里 `structured image restores viewer`
+  仍失败（点图被 overlay 挡住），该路径不在本次改动内，未处理。
+- APK：28.7MB，arm64，包名/标签/关键 `.so`/16KB zipalign 通过；AOT 含
+  `TavernInlineCard` / `TavernCardDisplay` / `detectLibraries` / `TavernHeight`。
+
+**产物**：
+
+- `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+- 复制到 `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`
+- 30,143,001 bytes，sha256
+  `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5`
+
+**提交**：`7676e200 feat(tavern): render frontend cards inline in message floors`；
+`0eae5042 fix(tavern): mirror card option clicks into the chat composer`。未 push。
+
+**限制 / 待真机确认**：
+
+- 每张可见卡是独立 WebView，滚回历史楼层会重新加载（本地页，通常几百毫秒）；
+  卡内 JS 局部状态不跨滚动保留。
+- 卡片区域吃掉触摸；已加“内容不滚动时把纵向拖动转发给聊天列表”的兜底，真机需确认手感。
+- 跨卡 `initializeGlobal` / 共享全局对象不等价于酒馆单页多 iframe；复杂脚本库卡仍属 P2。
+- 长聊天里一次挂多张卡的内存需真机观察；如吃紧再加活跃卡上限/截图占位。
 
 #### 2026-10-26 晚 · 前端卡可诊断版
 
@@ -96,14 +147,15 @@
 - MVU：`[InitVar]`、`<initvar>`、`<UpdateVariable>`、`_.set/insert/delete/add/move`、旧格式
   `set|path=old→new|`。
 - 酒馆变量宏 `{{get_*_variable::path}}` / `{{format_*_variable::path}}` 进入预设与世界书。
-- 输入框上方**一个常驻、可收起的面板**；全屏、变量查看、设置、日志。
+- 卡片**内嵌在对应助手消息的楼层里**，自然高度随聊天滚动；设置、变量查看、日志。
+- 可见卡各用一个 WebView，滚出缓存窗口即销毁；不做“整个聊天改网页渲染”。
 
 不做（P1）：
 
 - JS-Slash-Runner 的脚本库、用户脚本事件/按钮。
 - 完整 `generate` / `generateRaw` / 完整 `triggerSlash`。
 - 世界书/预设写入 API。
-- 每条消息一个 WebView。
+- 跨卡共享 `initializeGlobal` 的完整酒馆单页语义。
 
 ### 1.3 不可违背的约束
 
@@ -538,9 +590,9 @@ sha256sum "$APK"
 | 项 | 值 |
 | --- | --- |
 | 路径 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` |
-| 方便路径 | `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-fix-2026-10-26-arm64.apk` |
-| 大小 | 28.7MB（30,137,549 bytes） |
-| sha256 | `b64d6a24fcb18f5b5b17f05dca9b746ca80d44e49e02a9231b31e9178b2005f5` |
+| 方便路径 | `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk` |
+| 大小 | 28.7MB（30,143,001 bytes） |
+| sha256 | `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5` |
 | 包名 | `io.github.opws24.hearth` |
 | 版本 | 1.2.6（arm64 versionCode 2073） |
 | 其他 ABI | `app-armeabi-v7a-release.apk` 28.9MB、`app-x86_64-release.apk` 29.4MB |
@@ -551,25 +603,27 @@ sha256sum "$APK"
 
 ### 13.1 功能限制
 
-1. **真机 E2E 未做**：没有设备；面板渲染、变量持久化、MVU 数字变化只经过单元测试和构建验证。
+1. **真机 E2E 未做**：没有设备；内嵌卡渲染、滚动手感、长聊天内存只经过单元测试、
+   Chrome 离屏验证和构建验证。
 2. **依赖 CDN 的卡**：部分卡 `import` `testingcf.jsdelivr.net` 的 Pinia/async-wait-until；
    本机 curl 访问该域名失败，手机网络未验证。P1 不拦截 CDN。
 3. **`injectPrompts` 只存不拼**：存在 `conversation.extras['tavern.injections']`，生成时没有
    拼进请求。
 4. **编辑消息不级联**：只重算该楼 MVU，不改后续楼层。
-5. **聊天正文仍显示原始 `<SUOT>`**：面板显示卡，但正文没有隐藏卡片源；同一个选项卡会出现
-   两份（一份原文、一份面板）。
-6. **“仅填入”模式未回填**：卡片写进隐藏 textarea，不会填到可见输入框；默认“直接发送”
-   已可用。
-7. **桌面端不支持面板**：Windows/Linux 的 WebView 栈不同，开关禁用。
-8. **不保证所有 JSR 卡**：P1 不执行任意用户脚本；依赖完整 TavernHelper 表面的卡可能报错。
+5. **历史卡按需重载**：每张可见卡是一个 WebView；滚出列表缓存窗口后销毁，滚回来重新加载。
+   卡内局部 JS 状态不跨滚动保留。
+6. **卡区域吃触摸**：内容不滚动时会把纵向拖动转发给聊天列表（兜底），但手感需真机确认；
+   卡内本身可滚动时不转发。
+7. **桌面端不内嵌卡**：Windows/Linux 的 WebView 栈不同，开关禁用，聊天保持原始 HTML。
+8. **不保证所有 JSR 卡**：P1 不执行任意用户脚本；跨卡 `initializeGlobal`、依赖完整
+   TavernHelper 表面或 ST DOM 的卡可能报错。
 
 ### 13.2 构建 / 环境坑
 
-1. **不要装错包**：`com.psyche.kelivo` / 标签 `Kelivo` 的旧包没有面板；Hearth 是独立
+1. **不要装错包**：`com.psyche.kelivo` / 标签 `Kelivo` 的旧包没有前端卡；Hearth 是独立
    applicationId，不会覆盖旧 Kelivo。装完桌面应出现「炉边 / Hearth」。
-2. **面板无卡会整块隐藏**：测试卡是否生效时，先看「设置 → 酒馆前端 → 诊断」：
-   面板开关、生效预设、正则条数、卡片数、最新回复是否含 `<SUOT>` 一目了然。
+2. **卡片不在正文时先看诊断**：设置 → 酒馆前端 → 诊断应显示已启用、生效预设、
+   正则条数、卡片数、最新回复是否含 `<SUOT>`。卡片数为 0 时按提示查预设绑定/原始 JSON。
 3. `sqlite3` 必须保持 `3.5.2`。
 4. 每次构建确认 `android/app/src/main/jniLibs/<abi>/` 有
    `libsuper_native_extensions.so` 和 `libirondash_engine_context_native.so`；否则可能黑屏。
@@ -578,9 +632,11 @@ sha256sum "$APK"
 6. `analysis_options.yaml` 有本地改动（排除 platform 目录），未提交。
 7. 卡检测要求 fenced `html/htm/rawhtml/raw_html` 且含 `<body>` / `</body>`；裸 fence
    只要含 `<body>` 也接受；未闭合 fence 不渲染（流式安全）。
-8. 一个 `WebViewController` 只能挂一个 `WebViewWidget`；全屏页退出靠 `reloadWebView()`。
+8. 一个 `WebViewController` 只能挂一个 `WebViewWidget`；内嵌卡每个可见卡各建一个 controller，
+   行销毁时解绑 bridge 并加载 `about:blank`。
 9. `TavernPanelController` 初次 refresh 用微任务延后，避免 build 期间 notify。
-10. HomePage 读取 panel controller 包在 try/catch 中，测试环境没有 provider 时退化为隐藏。
+10. 卡片高度由页内 `TavernHeight` 通道回传；列表用它更新估算并 `invalidateExtent`。
+    改高度脚本时不要再把 `documentElement.scrollHeight` 算进去，否则短卡会被视口高度卡住。
 11. 变量宏逐轮变化：放前缀会破坏缓存；设置页只提示，不做隐式改位置。
 
 ---
@@ -590,6 +646,8 @@ sha256sum "$APK"
 ### 14.1 本分支关键提交
 
 ```
+0eae5042 fix(tavern): mirror card option clicks into the chat composer
+7676e200 feat(tavern): render frontend cards inline in message floors
 e49d551d fix(tavern): keep preset cards detectable
 83f21967 fix(tavern): apply preset regexes before extracting cards
 1cec49fe chore: rebrand the app as Hearth
@@ -643,26 +701,28 @@ tool/create_v4_skeleton.dart                  # 调查脚本，去留待定
 1. 旧 Kelivo 先导出备份；新 Hearth 全新安装后导入（包名不同）。确认装的是
    `io.github.opws24.hearth` / 炉边，不是旧 `com.psyche.kelivo` / Kelivo。
 2. 设置 → 酒馆前端 → 启用（过安全警告），并确认生效预设是「夏瑾 天琴座」。
-3. 看设置页「诊断」：应显示面板已启用、生效预设、正则 10/1、卡片数 > 0、
+3. 看设置页「诊断」：应显示已启用、生效预设、正则 10/1、卡片数 > 0、
    最新回复含 `<SUOT>`。若卡片数为 0，按提示处理：
    - 预设“未绑定” → 到提示词预设里启用/绑定；
    - 正则 0/0 → 预设没有带 `regex_scripts`，重新导入原始 JSON。
 4. 打开带选项卡/状态栏的聊天：
-   - 面板出现，默认选最新卡；这份预设的视觉规则不限深度，旧楼层也会各有一张，
-     标题下拉可切换。`行动选项2` 是 prompt-only，只影响发给模型的旧楼。
-   - 点选项 → 直接作为用户消息发送。
+   - 卡片直接出现在对应助手消息下方，正文里的卡 fence/`<SUOT>` 消失；卡片高度随内容，
+     不再固定 240px。这份预设的视觉规则不限深度，旧楼层也会各有一张。
+     `行动选项2` 是 prompt-only，只影响发给模型的旧楼。
+   - 点选项 → “直接发送”开启时作为用户消息发送；关闭时填入可见输入框。
+   - 向上滚出缓存再滚回，卡会短暂重载；属预期。
    - MVU 数字变化、重启/切会话后仍保留。
-5. 100+ 楼滚动，确认只有一个 WebView、无 OOM/明显卡顿。
-6. 看设置页运行日志，有报错就按卡实际缺的 API 补 shim。
-7. 若仍然没有面板：把诊断区截图/数值和运行日志发回来，按 `[refresh]` 那一行定位。
+5. 100+ 楼滚动，观察是否有 OOM/明显卡顿；卡内拖动和聊天滚动的起手区域是否顺手。
+6. 看设置页运行日志：`[inline]` 行有 HTML 字节数和构建毫秒数；有报错按卡缺的 API 补 shim。
+7. 若卡片仍不出现：把诊断区数值和运行日志发回来，按 `[refresh]` 那一行定位。
 
 ### 后续 P1 打磨
 
-- 隐藏聊天正文里的卡片源（视觉正则已算出 HTML，可在启用面板时把卡 fence 从正文隐藏）。
-- “仅填入”回填可见输入框（bridge `composer.fill` + 输入控制器）。
 - `injectPrompts` 拼到请求尾部（与预设 tail 一致，避免破坏前缀缓存）。
 - 变量查看器支持编辑。
 - CDN 依赖卡的处理（本地化 Pinia/async-wait-until 或资源拦截）。
+- 真机确认后按需加“同时活跃卡上限”或静态截图占位，控制长聊天内存。
+- 清理已不再使用的面板 l10n 键（`tavernPanel*`、`tavernSettingsHeight`）。
 
 ### M6（单独 lean 分支）
 
@@ -675,13 +735,14 @@ tool/create_v4_skeleton.dart                  # 调查脚本，去留待定
 
 | 决策 | 原因 |
 | --- | --- |
-| 一个会话一个面板 WebView | 每条消息一个 Chromium 实例会 30–50MB/个，100 楼直接 OOM；共享父页面才能支持 `initializeGlobal` |
+| 可见卡各一个 WebView，滚出即销毁 | 酒馆本体是网页，能在一条消息里塞 iframe；Flutter 原生列表无法把一张 WebView 切成多块。折中是只为可见卡建 WebView，并用共享 Dart 状态维持变量一致 |
+| 卡片自然高度、85% 屏高封顶 | 固定面板高度会截断长卡；让高度进入消息流，超屏再卡内滚动 |
 | 自己写 shim，不搬 JSR | JSR 是前端运行时依赖 ST DOM/100+ API，且许可证不兼容 |
 | MVU 用 Dart 原生核心 | 不执行上游 bundle；只实现卡实际需要的命令子集 |
 | 变量用 extras + entity rows | 不新增 schema；备份/同步自动覆盖 |
 | 变量宏不自动挪位置 | 前缀内容逐轮变化会破坏前缀缓存；取舍交给用户 |
 | 预设正则只在抽卡前应用 visual | 保持消息原文不变；和酒馆 `markdownOnly` 语义一致 |
-| 深度规则在面板里计算 | 酒馆的 `minDepth/maxDepth` 依赖“距离最新楼层”，不能用全局规则一把套 |
+| 深度规则在抽卡前计算 | 酒馆的 `minDepth/maxDepth` 依赖“距离最新楼层”，不能用全局规则一把套 |
 | `composer.send` 而不是完整 `generate` | 只是为了选项卡把选中文本发出去；不打开完整生成 API 的口子 |
 | 保留 Dart 包名 / 换 applicationId | 包名改动会波及全项目 import；applicationId 决定安装身份和数据沙盒 |
 | 保留 `psyche.kelivo` scheme / App Group | 与安装包名解耦，改了对用户没有收益，反而可能破坏 OAuth/签名 |
@@ -691,11 +752,14 @@ tool/create_v4_skeleton.dart                  # 调查脚本，去留待定
 ## 17. 上下文被压缩后，先读这里
 
 - **先读 §0.1 最新一条迭代日志**，再看 §0 的一分钟接手。
-- 当前状态：**P1 + M0 + 更名 + 预设正则 + 预设绑定/诊断已完成，APK 已出，未推送，
-  等真机验收。**
-- 当前要验证的场景：装对「炉边」包 → 启用面板并绑定预设 → 诊断区卡片数 > 0 →
-  输入框上方出现选项卡 → 点击选项直接发送。
+- 当前状态：**P1 + M0 + 更名 + 预设正则 + 预设绑定/诊断 + 卡片内嵌已完成，APK 已出，
+  未推送，等真机验收。**
+- 当前要验证的场景：装对「炉边」包 → 启用前端卡并绑定预设 → 诊断区卡片数 > 0 →
+  助手消息下方直接出现选项卡（正文无 HTML）→ 点选项发送/填入可见输入框。
 - 改代码前先看：`lib/core/tavern/providers/tavern_panel_controller.dart`、
+  `lib/features/tavern/widgets/tavern_inline_card.dart`、
+  `lib/features/chat/widgets/chat_message_widget.dart`、
+  `lib/features/home/widgets/message_list_view.dart`、
   `lib/core/services/sillytavern/character_card_mapping.dart`、
   `assets/tavern/shim.js`、`lib/utils/assistant_regex.dart`。
 - 出包前确认三件事：`sqlite3 3.5.2`、cargokit 两个 `.so`、`flutter gen-l10n` 已跑。

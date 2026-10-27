@@ -1,6 +1,6 @@
 # Hearth（原 Kelivo）× 酒馆前端卡 P1 — 进度交接
 
-更新：2026-10-25
+更新：2026-10-27
 分支：`feat/context-floor-v2`（本地提交，未推送）
 应用名：**炉边 / Hearth**（2026-10-25 更名；applicationId `io.github.opws24.hearth`）
 
@@ -8,7 +8,7 @@
 > 主记录 §0.1；本文保留 P1 细节。
 计划文件：`C:\Users\jwz\.claude\plans\swirling-wondering-castle.md`
 
-已确认范围：**P1 = 前端卡 + 变量/MVU + 输入框上方的可收起面板**；不做脚本库、用户脚本事件/按钮、`generate`、完整 slash。平台优先 Android。**push 前必须询问用户。**
+已确认范围：**P1 = 前端卡 + 变量/MVU + 卡片内嵌在助手消息楼层**；不做脚本库、用户脚本事件/按钮、`generate`、完整 slash。平台优先 Android。**push 前必须询问用户。**
 
 ---
 
@@ -72,18 +72,17 @@ lib/core/tavern/
 - MVU 受 `tavern.panel.enabled` + `tavern.mvu.enabled` 两个开关控制。
 - `[InitVar]` 来源：当前助手激活世界书中 `name` 含 `[InitVar]` 的启用条目。
 
-### 1.5 前端面板
+### 1.5 卡片内嵌（2026-10-27 起）
 
-- P1 只在 Android/iOS 显示；Windows/Linux 开关禁用（WebView 栈不同）。
-- 一个会话一个常驻 WebView，位于输入框上方；可收起；无卡自动隐藏。
-- 面板高度默认 240，clamp 120–480；`bottomContentPadding` 已加 `reservedHeight`。
-- 多张卡时标题可下拉选择；默认跟随最新卡。
-- 头部：刷新、变量、全屏、设置、收起/展开。
-- 全屏页复用同一 controller；退出时 `reloadWebView()` 让主面板重新挂 bridge。
-- 设置入口：**设置 → 酒馆前端**（面板隐藏时也能进入）。
+- P1 只在 Android/iOS 内嵌；Windows/Linux 开关禁用（WebView 栈不同）。
+- 助手消息先套 assistant + 预设 visual 正则，再把卡 fence 从正文剥离；卡作为
+  `TavernInlineCard` 挂在同一条消息内容下方，不再有底部面板。
+- 每个可见卡一个 WebView，滚出列表缓存窗口销毁；滚动停止 140ms 后才创建。
+- 卡高由 `TavernHeight` 通道回传，列表更新估算并失效行高；自然高度，85% 屏高封顶。
 - 首次启用有安全警告（任意 JS、可读当前对话、可联网）。
-- 设置页：总开关、MVU 开关、面板高度、变量查看、清空当前聊天变量、运行日志、缓存提示。
-- l10n：`app_en/zh/zh_Hans/zh_Hant.arb` 已加键并跑过 `flutter gen-l10n`。
+- 设置入口：**设置 → 酒馆前端**；设置页：总开关、MVU 开关、诊断、变量查看、清空变量、
+  运行日志、缓存提示。旧的“面板高度/全屏”已删除。
+- l10n：`app_en/zh/zh_Hans/zh_Hant.arb` 已改并跑过 `flutter gen-l10n`。
 
 ### 1.6 WebView 运行时
 
@@ -92,10 +91,13 @@ lib/core/tavern/
   - 异步写：变量 replace、`setChatMessages`（文本/swipe/hidden）、`Mvu.replaceMvuData/parseMessage`。
   - 事件：`eventOn/Once/Emit/RemoveListener`。
   - `initializeGlobal` / `waitGlobalInitialized` / `errorCatched` / `getScriptId`。
-  - `SillyTavern.getContext()` 最小只读对象。
+  - `SillyTavern.getContext()` 最小只读对象；`generate()` 走 bridge `composer.send`。
+  - 隐藏 `send_textarea` 的 input/change → bridge `composer.fill`，写入可见输入框。
 - 内置库（未改上游，MIT）：jQuery 3.7.1、Lodash 4.17.21、Zod 3.23.8、Vue 3.5.13、Showdown 2.1.0、Toastr 2.1.4、js-yaml 4.1.0、SortableJS 1.15.2；清单见 `assets/tavern/LICENSES.md`。
-- 状态在库和卡脚本之前注入；卡片 HTML 里的 `<head>` 后插入。
+  **2026-10-27 起按卡实际引用选择**，不再每张卡注入全部 ~600KB。
+- 状态在库和卡脚本之前注入；卡片 HTML 里的 `<head>` 后插入；页尾注入 `TavernHeight` 高度探针。
 - 导航只允许 `about:` / `data:` / `blob:`，顶层跳转一律拦截。
+- 每张卡一个独立 bridge；控制器广播状态、串行处理同一张卡的写操作。
 - `triggerSlash` P1 只支持 `/hide`、`/unhide`；`createChatMessages` / `deleteChatMessages` 目前打日志不执行。
 - `injectPrompts` 已存到 `conversation.extras['tavern.injections']`，但**还没接入生成流程**。
 
@@ -156,6 +158,23 @@ lib/core/tavern/
 - 重要：桌面 `工具\apk` 里 10 月 24 日的旧 `kelivo-1.2.6-tavern.apk`
   包名 `com.psyche.kelivo`、无面板代码；必须安装 `io.github.opws24.hearth` / 炉边。
 
+### 1.12 卡片内嵌与去面板（2026-10-27）
+
+- 去掉输入框上方的面板、全屏页和固定高度。助手消息现在先套预设 visual 正则，再把
+  卡片 fence 从正文剥离，在消息内挂 `TavernInlineCard`。
+- 每个可见卡一个 WebView；滚出缓存窗口销毁，滚动停止 140ms 后才创建。卡高由页内
+  `TavernHeight` 通道回传，列表用它估算并失效行高；最高 85% 屏高，超出卡内滚动。
+- 控制器改为多 bridge 注册表；每张卡独立 bridge、共享变量快照。`buildCardHtml` 只注入
+  卡实际引用的库（这份真实预设的卡一个库都不用）；注入状态去掉 `swipes`。
+- MVU 回填改为首屏后异步，回填完成 bump `mvuEpoch`，在屏卡重载一次；没有命令的楼层
+  先 cheap skip，不再逐楼查库。
+- “仅填入”模式补上：shim 把隐藏 textarea 的 input/change 转成 `composer.fill`，
+  HomePage 写进可见输入框；每张卡的 bridge 消息串行，保证先填后发。
+- 性能验证：真实卡 22.4KB + shim，Chrome 离屏用自造两选项跑通渲染/高度/点击；
+  点击顺序 `composer.fill` ×2 → `composer.send`（直接发送开）。
+- APK `hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`，sha256
+  `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5`。
+
 ---
 
 ## 2. 正在进行 / 待验证
@@ -163,12 +182,14 @@ lib/core/tavern/
 1. **真机 E2E**：
    - 确认装的是 `io.github.opws24.hearth` / 炉边，不是旧 `com.psyche.kelivo` / Kelivo。
    - 打开设置 → 酒馆前端 → 启用（过安全警告），确认生效预设正确。
-   - 看诊断区：面板已启用、预设正则 10/1、卡片数 > 0、最新回复含 `<SUOT>`。
+   - 看诊断区：已启用、预设正则 10/1、卡片数 > 0、最新回复含 `<SUOT>`。
    - 导入带 ` ```html ` 状态栏 + `[InitVar]` 世界书的角色卡。
-   - 确认面板出现、状态栏渲染、变量可见；这份预设的旧楼层也会各有一张卡，属正常。
+   - 确认卡片直接出现在对应助手消息下方、正文无原始 HTML、高度随内容；这份预设的旧楼层
+     也会各有一张卡，属正常。滚出缓存再滚回会短暂重载。
+   - 点选项卡：直接发送开 → 作为用户消息发出；关闭 → 填入可见输入框。
    - 模型输出 `<UpdateVariable>` 后数字变化。
    - 重启/切聊天后变量仍在。
-   - 100+ 楼滚动确认只有一个 WebView、无明显卡顿。
+   - 100+ 楼滚动观察内存/卡顿，以及“卡上起手拖动”能否滚动聊天。
 2. **CDN 依赖卡**：示例卡 `_th_template/dist/角色卡示例/界面/状态栏/index.html` 直接 `import` 了 `testingcf.jsdelivr.net` 的 Pinia/async-wait-until。本机 curl 访问该域名失败；手机网络能否访问未验证。P1 不拦截 CDN，后续可考虑本地化 Pinia/async-wait-until 或资源拦截。
 3. **`injectPrompts` 未接入生成**：只存不拼。
 4. **编辑消息后的 MVU 级联**：P1 只重算该楼，不级联后续楼层。
@@ -245,10 +266,12 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "super_native|i
 - `analysis_options.yaml` 有本地改动（排除 platform 目录），未提交。
 - **Cargokit 黑屏**：每次构建必须确认 `android/app/src/main/jniLibs/<abi>/` 有 `libsuper_native_extensions.so` 和 `libirondash_engine_context_native.so`；APK 内必须 6 个 `.so`。
 - 卡检测要求 fenced `html/htm/rawhtml/raw_html` 且同时含 `<body...>` 与 `</body>`；未闭合 fence 不渲染。
-- WebView 一个 controller 只能挂一个 `WebViewWidget`；全屏页退出靠 `reloadWebView()` 重新挂 bridge。
+- WebView 一个 controller 只能挂一个 `WebViewWidget`；内嵌卡每张卡各建 controller，
+  行销毁时解绑 bridge 并 `about:blank`。
 - `TavernPanelController` 首次在 HomePage build 时创建，初次 `refresh` 用 microtask 延后，避免 build 期间 notify。
-- HomePage 对 `TavernPanelController` 的读取包在 try/catch 里，测试环境没有 provider 时退化为隐藏。
-- MVU 只在面板启用 + MVU 开关打开时运行；关闭面板时聊天行为与旧版一致。
+- HomePage 对 `TavernPanelController` 的读取包在 try/catch 里，测试环境没有 provider 时退化。
+- MVU 只在前端卡开关 + MVU 开关打开时运行；关闭时聊天行为与旧版一致。
+- 卡高探针只取 `body` 内容高度；把 `documentElement.scrollHeight` 算进去会把短卡钉在视口高度。
 - 变量宏逐轮变化：放前缀会破坏 provider 前缀缓存。设置页已提示，不做隐式改位置。
 - 不复制 JS-Slash-Runner 代码（PolyForm 非商业）；MVU 是 MIT，shim 为 clean-room。
 - **push 前询问用户**；改动只本地提交。
@@ -261,6 +284,8 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "super_native|i
 本分支新增的关键提交：
 
 ```
+0eae5042 fix(tavern): mirror card option clicks into the chat composer
+7676e200 feat(tavern): render frontend cards inline in message floors
 89830219 feat(tavern): add the long-lived frontend card panel
 dabb988b feat(tavern): feed MVU state and chat events from the home pipeline
 c3de7f5a feat(tavern): add variables, MVU core and prompt macros
@@ -289,4 +314,6 @@ tool/create_v4_skeleton.dart
 
 ## 7. 一句话状态
 
-P1 的变量/MVU、宏、事件、WebView 面板、设置/变量/全屏 UI 都已实现并通过相关测试；M0 瘦身完成（删 17 个死文件、移除 sherpa/onnx），arm64 APK 降到 **28.7MB**，原生库和前端资源齐全；**下一步是真机 E2E**。
+P1 的变量/MVU、宏、事件、**卡片内嵌**、设置/变量 UI 都已实现；面板已删除，
+选项卡“直接发送/仅填入”都接到聊天。M0 瘦身完成，arm64 APK **28.7MB**，
+原生库和前端资源齐全；**下一步是真机 E2E（滚动手感、卡高、长聊天内存）**。

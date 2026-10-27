@@ -173,7 +173,7 @@ lib/core/tavern/
 - 性能验证：真实卡 22.4KB + shim，Chrome 离屏用自造两选项跑通渲染/高度/点击；
   点击顺序 `composer.fill` ×2 → `composer.send`（直接发送开）。
 - APK `hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`，sha256
-  `9e50e870e700d6334b1303c957f81901622d09fdda37197233a046f6271d2143`。
+  `ae760c03a3cfaa6eb46c23d340375d847254bf8b847605842b451670a9804ffd`。
 
 ---
 
@@ -284,6 +284,7 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "super_native|i
 本分支新增的关键提交：
 
 ```
+2948144a fix(tavern): avoid raw-card flashes and spurious reloads
 57deba13 fix(tavern): make inline card readiness conversation-safe
 40cefb44 fix(tavern): gate inline cards to the controller's conversation
 0eae5042 fix(tavern): mirror card option clicks into the chat composer

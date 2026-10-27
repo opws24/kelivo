@@ -20853,6 +20853,12 @@ abstract class AppLocalizations {
   /// **'Frontend cards are available on Android and iOS only.'**
   String get tavernSettingsMobileOnly;
 
+  /// No description provided for @tavernCardLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Frontend card failed to load'**
+  String get tavernCardLoadFailed;
+
   /// No description provided for @tavernSettingsHeight.
   ///
   /// In en, this message translates to:
@@ -20874,7 +20880,7 @@ abstract class AppLocalizations {
   /// No description provided for @tavernDiagnosticsPanel.
   ///
   /// In en, this message translates to:
-  /// **'Panel'**
+  /// **'Inline cards'**
   String get tavernDiagnosticsPanel;
 
   /// No description provided for @tavernDiagnosticsOn.

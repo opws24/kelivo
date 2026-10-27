@@ -11092,6 +11092,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 
   @override
+  String get tavernCardLoadFailed => '前端卡加载失败';
+
+  @override
   String get tavernSettingsHeight => '面板高度';
 
   @override
@@ -11101,7 +11104,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tavernDiagnosticsRescan => '重新扫描';
 
   @override
-  String get tavernDiagnosticsPanel => '面板';
+  String get tavernDiagnosticsPanel => '内嵌卡';
 
   @override
   String get tavernDiagnosticsOn => '已启用';
@@ -22179,6 +22182,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 
   @override
+  String get tavernCardLoadFailed => '前端卡加载失败';
+
+  @override
   String get tavernSettingsHeight => '面板高度';
 
   @override
@@ -22188,7 +22194,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tavernDiagnosticsRescan => '重新扫描';
 
   @override
-  String get tavernDiagnosticsPanel => '面板';
+  String get tavernDiagnosticsPanel => '内嵌卡';
 
   @override
   String get tavernDiagnosticsOn => '已启用';
@@ -33344,6 +33350,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tavernSettingsMobileOnly => '前端卡目前只在 Android 和 iOS 上可用。';
 
   @override
+  String get tavernCardLoadFailed => '前端卡載入失敗';
+
+  @override
   String get tavernSettingsHeight => '面板高度';
 
   @override
@@ -33353,7 +33362,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tavernDiagnosticsRescan => '重新掃描';
 
   @override
-  String get tavernDiagnosticsPanel => '面板';
+  String get tavernDiagnosticsPanel => '內嵌卡';
 
   @override
   String get tavernDiagnosticsOn => '已啟用';

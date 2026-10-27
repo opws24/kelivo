@@ -122,10 +122,18 @@ class TavernPanelController extends ChangeNotifier {
   /// their initial render sees the computed per-floor variables.
   int get mvuEpoch => _mvuEpoch;
   Map<String, dynamic> get state => _state;
-  bool get stateReady => _initialized && _state.isNotEmpty;
+  bool get stateReady => _state.isNotEmpty;
 
   /// Conversation whose state/cards the controller currently holds.
-  String? get conversationId => _conversationId;
+  ///
+  /// Prefer the id embedded in the built state: during a switch the controller
+  /// can already point at the new chat while the old snapshot is still live.
+  String? get conversationId {
+    final built = _state['conversationId'];
+    if (built is String && built.isNotEmpty) return built;
+    return _conversationId;
+  }
+
   TavernDiagnostics get diagnostics => _diagnostics;
   List<String> get logs => List<String>.unmodifiable(_logs);
 

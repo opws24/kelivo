@@ -6,6 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/tavern/models/tavern_card.dart';
 import '../../../core/tavern/providers/tavern_panel_controller.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// One live frontend card embedded in its assistant message.
 ///
@@ -49,6 +50,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
   int _lastMvuEpoch = -1;
   Timer? _scrollSettle;
   Future<void> _bridgeQueue = Future<void>.value();
+  int _loadId = 0;
 
   double _dragDy = 0;
   double _dragDx = 0;
@@ -131,7 +133,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
     final epoch = controller.mvuEpoch;
     if (epoch != _lastMvuEpoch) {
       _lastMvuEpoch = epoch;
-      unawaited(_load(reload: true));
+      if (_started) unawaited(_load(reload: true));
     }
   }
 
@@ -174,6 +176,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
     if (!reload && _started) return;
     final controller = widget.controller;
     if (!controller.stateReady) return;
+    final loadId = ++_loadId;
     _started = true;
     if (!_ready && mounted) {
       setState(() {
@@ -183,7 +186,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
     final startedAt = DateTime.now();
     try {
       final html = await controller.buildCardHtml(widget.card);
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       if (html == null) {
         _started = false;
         return;
@@ -208,7 +211,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
       );
     } catch (error, stack) {
       controller.log('[inline] ${widget.card.key} load failed: $error\n$stack');
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _error = true;
         _ready = false;
@@ -314,12 +317,16 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
     if (_dragDy.abs() < 6 || _dragDy.abs() <= _dragDx.abs()) return;
     final scroll = widget.scrollController;
     if (scroll == null || !scroll.hasClients) return;
-    final position = scroll.position;
-    final target = (position.pixels - event.delta.dy).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    position.jumpTo(target);
+    try {
+      final position = scroll.position;
+      final target = (position.pixels - event.delta.dy).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      position.jumpTo(target);
+    } catch (_) {
+      // The list can detach while the gesture is still in flight.
+    }
   }
 
   void _onPointerUp(PointerUpEvent event) {
@@ -333,6 +340,7 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final height = _height ?? widget.initialHeight;
     final web = _web;
     return SizedBox(
@@ -358,12 +366,17 @@ class _TavernInlineCardState extends State<TavernInlineCard> {
                 ),
                 child: Center(
                   child: _error
-                      ? Text('前端卡加载失败', style: theme.textTheme.bodySmall)
-                      : const SizedBox(
+                      ? Text(
+                          l10n?.tavernCardLoadFailed ?? 'Frontend card error',
+                          style: theme.textTheme.bodySmall,
+                        )
+                      : _started
+                      ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
             ),

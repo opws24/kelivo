@@ -1456,6 +1456,7 @@ class _HomePageState extends State<HomePage>
           tavern != null &&
           tavern.enabled &&
           tavern.supported &&
+          tavern.stateReady &&
           tavernMatchesConversation,
       tavernPresetRules: tavernPresetRules,
       tavernCardCounts: tavernCardCounts,

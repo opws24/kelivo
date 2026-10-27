@@ -11582,6 +11582,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Frontend cards are available on Android and iOS only.';
 
   @override
+  String get tavernCardLoadFailed => 'Frontend card failed to load';
+
+  @override
   String get tavernSettingsHeight => 'Panel height';
 
   @override
@@ -11591,7 +11594,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tavernDiagnosticsRescan => 'Rescan';
 
   @override
-  String get tavernDiagnosticsPanel => 'Panel';
+  String get tavernDiagnosticsPanel => 'Inline cards';
 
   @override
   String get tavernDiagnosticsOn => 'Enabled';

@@ -18,7 +18,7 @@
 - 已完成：酒馆前端卡 P1（变量/MVU/宏/shim）、**卡片内嵌到助手楼层**、M0 瘦身、品牌更名、
   预设正则与选项卡发送修复、预设绑定/冷启动刷新修复、前端诊断。
 - 已出包：arm64 28.7MB，sha256
-  `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5`。
+  `9e50e870e700d6334b1303c957f81901622d09fdda37197233a046f6271d2143`。
 - **装包提醒**：旧包 `com.psyche.kelivo` / 标签 `Kelivo`（桌面 `工具\apk` 里 10 月 24 日
   的 94MB 包）**根本没有前端卡代码**。必须安装 `io.github.opws24.hearth` / `炉边`。
 - 尚未做：真机 E2E（滚动手感、卡片高度、长聊天内存）；真机确认后再决定是否需要活跃卡上限。
@@ -66,11 +66,13 @@
 
 - `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
 - 复制到 `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`
-- 30,143,001 bytes，sha256
-  `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5`
+- 30,144,669 bytes，sha256
+  `9e50e870e700d6334b1303c957f81901622d09fdda37197233a046f6271d2143`
 
 **提交**：`7676e200 feat(tavern): render frontend cards inline in message floors`；
-`0eae5042 fix(tavern): mirror card option clicks into the chat composer`。未 push。
+`0eae5042 fix(tavern): mirror card option clicks into the chat composer`；
+`40cefb44 fix(tavern): gate inline cards to the controller's conversation`；
+`57deba13 fix(tavern): make inline card readiness conversation-safe`。未 push。
 
 **限制 / 待真机确认**：
 
@@ -591,8 +593,8 @@ sha256sum "$APK"
 | --- | --- |
 | 路径 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` |
 | 方便路径 | `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk` |
-| 大小 | 28.7MB（30,143,001 bytes） |
-| sha256 | `b255741ef9fb4ce8e62aa61a05debf3c031064b4e0d3dcadb66020e388a48fe5` |
+| 大小 | 28.7MB（30,144,669 bytes） |
+| sha256 | `9e50e870e700d6334b1303c957f81901622d09fdda37197233a046f6271d2143` |
 | 包名 | `io.github.opws24.hearth` |
 | 版本 | 1.2.6（arm64 versionCode 2073） |
 | 其他 ABI | `app-armeabi-v7a-release.apk` 28.9MB、`app-x86_64-release.apk` 29.4MB |
@@ -646,6 +648,8 @@ sha256sum "$APK"
 ### 14.1 本分支关键提交
 
 ```
+57deba13 fix(tavern): make inline card readiness conversation-safe
+40cefb44 fix(tavern): gate inline cards to the controller's conversation
 0eae5042 fix(tavern): mirror card option clicks into the chat composer
 7676e200 feat(tavern): render frontend cards inline in message floors
 e49d551d fix(tavern): keep preset cards detectable

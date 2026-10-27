@@ -123,6 +123,9 @@ class TavernPanelController extends ChangeNotifier {
   int get mvuEpoch => _mvuEpoch;
   Map<String, dynamic> get state => _state;
   bool get stateReady => _initialized && _state.isNotEmpty;
+
+  /// Conversation whose state/cards the controller currently holds.
+  String? get conversationId => _conversationId;
   TavernDiagnostics get diagnostics => _diagnostics;
   List<String> get logs => List<String>.unmodifiable(_logs);
 

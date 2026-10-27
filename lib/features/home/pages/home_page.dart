@@ -1373,10 +1373,17 @@ class _HomePageState extends State<HomePage>
       tavern = context.watch<TavernPanelController>();
     } catch (_) {}
     final tavernCardCounts = <String, int>{};
+    final tavernMatchesConversation =
+        tavern != null &&
+        tavern.conversationId == _controller.currentConversation?.id;
+    var tavernPresetRules = const <AssistantRegex>[];
     if (tavern != null) {
-      for (final card in tavern.cards) {
-        tavernCardCounts[card.messageId] =
-            (tavernCardCounts[card.messageId] ?? 0) + 1;
+      if (tavernMatchesConversation) {
+        tavernPresetRules = tavern.presetVisualRules;
+        for (final card in tavern.cards) {
+          tavernCardCounts[card.messageId] =
+              (tavernCardCounts[card.messageId] ?? 0) + 1;
+        }
       }
       tavern.setSendHandler((text) async {
         if (_inputController.text == text) {
@@ -1445,8 +1452,12 @@ class _HomePageState extends State<HomePage>
       showTokenStats: settings.showTokenStats,
       assistant: assistant,
       tavernController: tavern,
-      tavernInlineEnabled: tavern != null && tavern.enabled && tavern.supported,
-      tavernPresetRules: tavern?.presetVisualRules ?? const <AssistantRegex>[],
+      tavernInlineEnabled:
+          tavern != null &&
+          tavern.enabled &&
+          tavern.supported &&
+          tavernMatchesConversation,
+      tavernPresetRules: tavernPresetRules,
       tavernCardCounts: tavernCardCounts,
       onVersionChange: (groupId, version) async {
         await _controller.setSelectedVersion(groupId, version);

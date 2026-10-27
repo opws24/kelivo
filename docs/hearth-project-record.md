@@ -1,6 +1,6 @@
 # Hearth 工程记录书（Kelivo 分支）
 
-更新：2026-10-26
+更新：2026-10-27
 分支：`feat/context-floor-v2`（本地提交，未推送）
 仓库：`C:\Users\jwz\dev\kelivo`
 主 APK：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`（另有一份在
@@ -23,6 +23,52 @@
   的 94MB 包）**根本没有前端面板代码**。必须安装 `io.github.opws24.hearth` / `炉边`。
 - 尚未做：真机 E2E；聊天正文里的原始 `<SUOT>` 还没有隐藏；“仅填入”模式未回填输入框。
 - 规矩：**push 前必须问用户**；缓存位置取舍归用户；不复制 JS-Slash-Runner 代码。
+
+### 0.1 迭代日志（每完成一版追加一条）
+
+> **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
+> 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
+
+#### 2026-10-26 晚 · 前端卡可诊断版
+
+**目标**：真机反馈“还是没有前端”。先用真实预设验证抽卡核心，再修运行时链路，
+并让“面板为什么不出现”可以直接在应用里看到。
+
+**改动**：
+
+- `PresetBinding.resolveEffectivePresetId`：生成与面板共用同一套预设回退；对话里残留
+  失效的 `preset.id` 时，回退到助手预设，再回退到全局预设；空字符串仍表示明确禁用。
+- `TavernPanelController`：
+  - 扫描前 `await presets.loaded`，修掉冷启动时预设尚未加载、面板永久错过的问题；
+  - 监听 `PresetProvider` / `AssistantProvider`，绑定或导入变化后自动重扫；
+  - 每次扫描记录一行 `[refresh] messages=… preset=… rules=总/视觉 cards=… suot=… html=…`；
+    无预设、无原始 JSON、无规则、无卡片时追加原因提示。
+- 「设置 → 酒馆前端」新增诊断区：面板开关、当前对话、生效预设、预设正则（启用/视觉）、
+  已识别卡片数、最新回复是否含 `<SUOT>` / HTML 卡、上次扫描、最近错误、重新扫描。
+- 诊断文案新增 23 个 l10n 键 × 4 语言，并重新生成 `app_localizations*.dart`。
+
+**验证**：
+
+- 真实预设脚本：11 条 `regex_scripts` → 10 条启用 / 1 条视觉规则 → 抽出
+  「夏瑾 · 回应选项」卡；证明正则映射、`$1` 展开、裸 fence 抽卡都正常。
+- `flutter test`：tavern + 预设正则 + 预设绑定 **44 passed**；
+  SillyTavern + preset + 世界书宏 **63 passed**。
+- `dart analyze --fatal-infos`（改动目录）：**No issues found**。
+- APK：包名/标签/11 个 tavern 资源/关键 `.so`/16KB zipalign 全部通过；
+  AOT 含 `mapPresetRegexScripts`、`resolveEffectivePresetId`、`TavernDiagnostics`。
+
+**产物**：
+
+- `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+- 复制到 `C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-fix-2026-10-26-arm64.apk`
+- 28.7MB，sha256 `b64d6a24fcb18f5b5b17f05dca9b746ca80d44e49e02a9231b31e9178b2005f5`
+
+**提交**：`e49d551d fix(tavern): keep preset cards detectable`；
+`28b1aca7 docs: record the panel diagnostics and new APK`。未 push。
+
+**重要发现 / 待办**：桌面 `工具\apk` 里 10 月 24 日的 `kelivo-1.2.6-tavern.apk`
+（`com.psyche.kelivo` / Kelivo）没有面板代码；必须装 `io.github.opws24.hearth` / 炉边。
+真机验收时先看诊断区，卡片数为 0 按提示处理；详细步骤见 §15。
 
 ---
 
@@ -644,8 +690,11 @@ tool/create_v4_skeleton.dart                  # 调查脚本，去留待定
 
 ## 17. 上下文被压缩后，先读这里
 
-- 当前状态：**P1 + M0 + 更名 + 预设正则修复已完成，APK 已出，未推送，等真机验收。**
-- 当前要验证的场景：预设把 `<SUOT>` 换成选项卡 → 面板显示 → 点击选项直接发送。
+- **先读 §0.1 最新一条迭代日志**，再看 §0 的一分钟接手。
+- 当前状态：**P1 + M0 + 更名 + 预设正则 + 预设绑定/诊断已完成，APK 已出，未推送，
+  等真机验收。**
+- 当前要验证的场景：装对「炉边」包 → 启用面板并绑定预设 → 诊断区卡片数 > 0 →
+  输入框上方出现选项卡 → 点击选项直接发送。
 - 改代码前先看：`lib/core/tavern/providers/tavern_panel_controller.dart`、
   `lib/core/services/sillytavern/character_card_mapping.dart`、
   `assets/tavern/shim.js`、`lib/utils/assistant_regex.dart`。

@@ -4,7 +4,8 @@
 分支：`feat/context-floor-v2`（本地提交，未推送）
 应用名：**炉边 / Hearth**（2026-10-25 更名；applicationId `io.github.opws24.hearth`）
 
-> 项目主记录见 [`docs/hearth-project-record.md`](hearth-project-record.md)；本文保留 P1 细节。
+> 项目主记录见 [`docs/hearth-project-record.md`](hearth-project-record.md)；每版迭代记录见
+> 主记录 §0.1；本文保留 P1 细节。
 计划文件：`C:\Users\jwz\.claude\plans\swirling-wondering-castle.md`
 
 已确认范围：**P1 = 前端卡 + 变量/MVU + 输入框上方的可收起面板**；不做脚本库、用户脚本事件/按钮、`generate`、完整 slash。平台优先 Android。**push 前必须询问用户。**

@@ -29,6 +29,64 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-10-28 · 转向 TauriTavern + Kelivo 数据迁移器
+
+**目标**：内嵌卡在真机上仍然“显示不全”，用户决定不再继续修 Flutter 内嵌方案，
+改用现成的酒馆安卓应用做底座，只要能把 Kelivo 数据搬过去。
+
+**调研结论**：
+
+- **选定 `Darkatse/TauriTavern`**：把 SillyTavern 1.19.0 前端原样保留、后端 Rust/Tauri
+  重写的原生壳，Android/桌面都有官方包；前端卡就是酒馆自己的楼层渲染，支持
+  JS-Slash-Runner / Tavern-Helper 扩展生态，AGPL-3.0。
+- 不选 `Sanitised/ST-android`：真跑 Node 版 ST，但 README 明说扩展未正确支持。
+- 不选 `MiaoWuNYA/rikkahub-sillytavern-android`：原生 Kotlin 重实现，前端卡很可能仍是
+  同类近似方案，无法保证酒馆级兼容。
+
+**改动**：
+
+- 新建独立工具仓库 `C:\Users\jwz\dev\kelivo-st-migrator`（不属于 Hearth 仓库）：
+  `kelivo_to_st.py` 把 Kelivo 备份转成 `data/default-user/...` 的 TauriTavern/SillyTavern
+  数据归档。
+- 映射：助手/`characterCard.raw` → PNG V2/V3 角色卡（`chara` tEXt）；对话/消息/版本
+  → JSONL（`swipes` + `swipe_id`）；消息 `tavern.variables` → 消息顶层 `variables[]`
+  （按 swipe 对齐，酒馆助手/MVU 直接读取）；对话变量 → header `chat_metadata.variables`；
+  角色变量 → `TavernHelper_characterScriptVariables`；世界书/绑定 → `worlds/*.json` +
+  `data.extensions.world`；预设 `raw` → `presets/openai/*.json` 等；助手正则 →
+  `extensions.regex_scripts`。
+- Hearth 本轮不改 Dart 代码；旧内嵌卡方案保留在分支上，作为回退。
+
+**验证**：
+
+- `python -m unittest discover -s tests -v`：1 个端到端用例通过，覆盖角色卡、swipe、
+  消息变量、聊天变量、世界书、预设、正则。
+- 用 2026-09-13 的旧 Kelivo 备份实跑：83 助手 / 304 对话 / 49,174 条选中消息
+  （51,562 行含版本）；输出 82MB zip，304 个 JSONL 全部逐行 strict parse 通过，
+  1,404 条多 swipe 消息，PNG `chara` 全部可解码，聊天目录与角色 stem 全部对齐。
+- 官方 Android APK / Windows portable 均用 GitHub Release digest 校验 sha256 通过。
+- **未做**：第三方 Windows 二进制在本机启动被权限分类器拦截，未做桌面端导入冒烟；
+  真机 TauriTavern 尚未安装/验证。
+
+**产物**：
+
+- TauriTavern Android arm64 官方包：
+  `C:\Users\jwz\Desktop\工具\apk\TauriTavern-2.4.0-android-arm64-v8a.apk`
+  106,293,132 bytes，sha256
+  `4f0d90c746723fccb57ec4bfea1ce229fc168440d1ba07a28b81812815c06fe2`
+- TauriTavern Windows portable 官方包（本机测试用，未启动）：
+  `C:\Users\jwz\Desktop\工具\apk\TauriTavern-2.4.0-windows-x64-portable.exe`
+  sha256 `a03aac59ebc27357f54aedea29d73a000483ad290106693d982006d41f00ceb8`
+- 迁移器：`C:\Users\jwz\dev\kelivo-st-migrator`，本地提交 `cbef920`（未 push）
+- 旧备份试跑产物：`kelivo-st-migrator/work/kelivo-to-st-test.zip`（82MB，未交付）
+
+**待办**：
+
+- 用户安装官方 TauriTavern APK，装 JS-Slash-Runner，先用一张真实前端卡验证楼层显示。
+- 用户从当前 Hearth 导出**新备份**（旧备份没有 2026-10-24 之后的预设/世界书/MVU 数据），
+  再跑迁移器；当前 9 月旧备份只能验证聊天/角色搬运。
+- 若官方 APK 验证通过、且需要“应用内一键导入”，再 fork TauriTavern 把转换器接进
+  Rust 后端；本机尚无 Rust/NDK，fork 构建是下一步独立工作。
+
 #### 2026-10-27 · 前端卡内嵌版（去面板）
 
 **目标**：底部面板方案有三宗罪：聊天正文仍显示原始 HTML、面板要占大半屏才能看全、

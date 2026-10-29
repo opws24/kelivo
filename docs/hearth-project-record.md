@@ -29,6 +29,32 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-10-29 · TauriTavern arm64 包安装失败 → 改用官方 v7a 包
+
+**目标**：用户在手机上安装 TauriTavern 2.4.0 arm64 APK 时，系统提示“安装包无开发者证书”，
+需要判断是包签名问题还是机型/安装器问题，并给出可安装的包。
+
+**排查**：
+
+- 本机 `apksigner verify --print-certs` 检查 arm64 包：v2/v3 签名均通过，签名者
+  `CN=Darkatse`，证书 SHA-256 `53f6f4dc…0248f8`，不是未签名包；文件 sha256 也与官方
+  Release digest 一致。
+- 查 TauriTavern issue #327「最新版本安卓无法安装」：vivo 用户同样的报错，维护者确认
+  2.2.0/2.3.0 都有 v2 证书，最终**换 armeabi-v7a 包后正常**。
+- 结论：优先按已知兼容问题处理，改用官方 32 位 ABI 包，不改签名、不重打包。
+
+**产物**：
+
+- 官方 v7a 包：`C:\Users\jwz\Desktop\工具\apk\TauriTavern-2.4.0-android-armeabi-v7a.apk`
+  86,058,179 bytes，sha256
+  `a4a28451e76659360f66f343105e0e0bac313a4bf4344964c4744e1804fea6dd`（与官方 digest 一致）
+- 签名验证同上：v2/v3 通过，`CN=Darkatse`；`minSdk 26`，`native-code: armeabi-v7a`。
+
+**待办**：
+
+- 用户装 v7a 包；若仍失败，再走 ADB 安装或按机型关闭纯净模式；仍不行才考虑双 ABI
+  通用包重签（会改变签名，后续官方包需先卸载）。
+
 #### 2026-10-28 · 转向 TauriTavern + Kelivo 数据迁移器
 
 **目标**：内嵌卡在真机上仍然“显示不全”，用户决定不再继续修 Flutter 内嵌方案，

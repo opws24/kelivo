@@ -29,6 +29,40 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-03 · 炉边备份转换器 GUI（Windows 单文件 exe）
+
+**目标**：用户不想敲命令行，要一个能直接双击的备份转换软件：选炉边备份 → 生成
+TauriTavern 可导入 zip。
+
+**改动**：
+
+- `kelivo_to_st.py` 增加 `run_conversion(...)` / `ConversionResult`，GUI 与 CLI 共用；
+  `convert(...)` 增加进度回调（读取/角色/世界书/预设/对话/打包），CLI 行为保持不变。
+- 新增 `hearth_backup_converter.pyw`（Tkinter）：选择备份/输出、用户名、按角色筛选、
+  每个角色最多对话、只导角色卡；后台线程转换 + 队列刷新 UI；日志、进度、打开输出目录；
+  备份 zip 拖到 exe 上自动填入。
+- 新增 `hearth-converter.ico`、`version_info.txt`、`build_gui.bat`；README 增加 GUI 用法和截图。
+- 打包为 Windows 单文件 `HearthBackupConverter.exe`（PyInstaller 6.22.3 / Python 3.13）。
+
+**验证**：
+
+- `python -m unittest discover -s tests -v`：2 个用例通过（原端到端 + 新增 `run_conversion`
+  进度/产物测试）。
+- 用测试夹具生成的小备份跑 GUI 冒烟：角色 1 / 对话 1 / 消息 3 / 世界书 1 / 预设 1，
+  输出 zip 生成；日志和状态正常。
+- 打包后的 exe 启动验证：窗口、图标、版本信息正常；用 PrintWindow 截图检查布局，
+  修正了标题副标题裁切、选项提示截断、日志区高度。
+- **未做**：用用户真实新备份跑全量；真机 TauriTavern 导入仍待用户验证。
+
+**产物**：
+
+- 交付目录：`C:\Users\jwz\Desktop\工具\炉边备份转换器\`
+  - `HearthBackupConverter.exe`，13,347,818 bytes，sha256
+    `e3e9630e3e889371dca6321d0a60442b6310927ef1b204372d20b3617dc652d1`
+  - `使用说明.txt`
+- 源码：`C:\Users\jwz\dev\kelivo-st-migrator`，本地提交 `e91dfa5`（未 push）
+- 界面截图：`kelivo-st-migrator/docs/hearth-backup-converter.png`
+
 #### 2026-10-29 · TauriTavern arm64 包安装失败 → 改用官方 v7a 包
 
 **目标**：用户在手机上安装 TauriTavern 2.4.0 arm64 APK 时，系统提示“安装包无开发者证书”，

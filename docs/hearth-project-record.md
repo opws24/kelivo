@@ -70,8 +70,13 @@ TavernHelper，因此把请求侧算法移植成 Dart，不依赖前端。
   `lib/core/services/preset/tavern_{protection_profile,protection_resolver,request_enricher}.dart`。
 - 预设：`C:\Users\jwz\Desktop\新建文件夹\Meowssiah-2.1.7-守护版.json`（strong+抗截断）、
   `Meowssiah-2.1.7-守护加强版.json`（再开 charm/know=mid）。
+- APK：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-tavern-protection-2026-11-22-arm64.apk`
+  （35,982,925 bytes，sha256
+  `4b51926600589ee01e6bac30e5e7a26cd628cd992149272fca823e4aab14214e`）。
+  构建命令：`JAVA_HOME=D:/360Downloads/Java_JDK21`
+  `ANDROID_HOME=C:/Users/jwz/android-sdk flutter build apk --release --target-platform android-arm64`。
 - **未做**：前端开关面板；`desens` 设定段脱敏；幽灵名探针/双通道指纹；工具破甲；
-  直接导入 TavernHelper `.json` 脚本。**未出包**。
+  直接导入 TavernHelper `.json` 脚本。
 
 #### 2026-11-04 · 备份转换器 v1.1：按角色拆分导入包
 

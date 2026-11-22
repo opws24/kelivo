@@ -29,6 +29,50 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-22 · 预设守护层：防截断 / 破甲 / 防路由 / 叙述层
+
+**目标**：导入的 SillyTavern 预设（Meowssiah 一类）和酒馆插件（卢克之光 Anti-Route 4.6.7）
+在 Hearth 里也能得到防截断、破甲破限、文风/防全知和防路由效果。插件是 JS，Hearth 不跑
+TavernHelper，因此把请求侧算法移植成 Dart，不依赖前端。
+
+**改动**（`feat/tavern-protection`，提交 `408c39d4`）：
+
+- 新增 `TavernProtectionConfig`（模型）与 `luke467` 内置档案；配置写在预设自身 JSON 的
+  `extensions.kelivo.protection`，也接受对话 `extras['tavern.protection']` 覆盖。
+- 新增 `TavernRequestEnricher`，在生成前最后一步只改请求副本：
+  - 话术中和（仅 system 段；标签/代码/宏/链接整段放过）；
+  - 叙述层（charm/know：off/lite/mid/full，贴末条 user）；
+  - 抗截断（字数锚 1800、收尾契约、不要收尾语；预设自带同类规则时自动让位）；
+  - 破甲档（off/safe/strong/supreme/only）：授权头、稀释垫片、创作政策、底部接管、
+    至尊声明；全部带 marker 幂等；
+  - 路由钉死：OpenAI 兼容渠道 `allow_fallbacks=false`；Gemini `safetySettings=BLOCK_NONE`；
+  - `max_tokens` 只抬不降：1800 字锚 → 3496，上限 8192。
+- 运行时防截断：`sendMessageStream` 在 `length`/`max_tokens` 时自动续写（默认最多 2 轮），
+  吞掉中间 `Finish`，第二轮的文本按同一 id 并入同一条消息；`stop`/工具轮不触发。
+- 防路由观测：`Finish` 新增返回模型名（OpenAI chat/Responses、Gemini、Claude 均已接入），
+  与请求模型归一化比较，不一致时 `debugPrint` 记录，不改消息。
+- `tool/apply_tavern_protection.dart`：把档案写进预设 JSON，重新导入 Hearth 即生效。
+
+**验证**：
+
+- 新增 17 个单测：配置解析/覆盖、话术中和、叙述层、抗截断让位、token 保底、路由字段、
+  safe/only 档、模型名归一化、两轮续写合并（loopback SSE）。
+- `test/core/services/preset` 全绿（41 项，含旧预设解析/渲染/采样用例）。
+- `dart analyze --fatal-infos lib`：新增代码零问题；剩余告警均为分支既有
+  （mcp_provider、openai_images、生成的 app_database.g.dart）。
+- `claude_files_test.dart` 2 项失败为 Windows 路径分隔符（`upload\chart.png`）既有问题，
+  与本次改动无关。
+- 已生成 `Meowssiah-2.1.7-守护版.json` 与 `-守护加强版.json`（charm/know=mid），原文件未动。
+
+**产物**：
+
+- 代码：`lib/core/models/preset/tavern_protection.dart`、
+  `lib/core/services/preset/tavern_{protection_profile,protection_resolver,request_enricher}.dart`。
+- 预设：`C:\Users\jwz\Desktop\新建文件夹\Meowssiah-2.1.7-守护版.json`（strong+抗截断）、
+  `Meowssiah-2.1.7-守护加强版.json`（再开 charm/know=mid）。
+- **未做**：前端开关面板；`desens` 设定段脱敏；幽灵名探针/双通道指纹；工具破甲；
+  直接导入 TavernHelper `.json` 脚本。**未出包**。
+
 #### 2026-11-04 · 备份转换器 v1.1：按角色拆分导入包
 
 **目标**：用户想按助手/角色分批导入 TauriTavern，而不是每次搬全部数据；顺带评估手机端。

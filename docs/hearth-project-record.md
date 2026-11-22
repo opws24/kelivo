@@ -35,7 +35,7 @@
 在 Hearth 里也能得到防截断、破甲破限、文风/防全知和防路由效果。插件是 JS，Hearth 不跑
 TavernHelper，因此把请求侧算法移植成 Dart，不依赖前端。
 
-**改动**（`feat/tavern-protection`，提交 `408c39d4`）：
+**改动**（`feat/tavern-protection`，提交 `408c39d4`、`60f097ee`）：
 
 - 新增 `TavernProtectionConfig`（模型）与 `luke467` 内置档案；配置写在预设自身 JSON 的
   `extensions.kelivo.protection`，也接受对话 `extras['tavern.protection']` 覆盖。
@@ -55,8 +55,8 @@ TavernHelper，因此把请求侧算法移植成 Dart，不依赖前端。
 
 **验证**：
 
-- 新增 17 个单测：配置解析/覆盖、话术中和、叙述层、抗截断让位、token 保底、路由字段、
-  safe/only 档、模型名归一化、两轮续写合并（loopback SSE）。
+- 新增 18 个单测：配置解析/覆盖、话术中和、叙述层、抗截断让位、token 保底、路由字段、
+  safe/only 档、Claude/Gemini 单 user 轮次、模型名归一化、两轮续写合并（loopback SSE）。
 - `test/core/services/preset` 全绿（41 项，含旧预设解析/渲染/采样用例）。
 - `dart analyze --fatal-infos lib`：新增代码零问题；剩余告警均为分支既有
   （mcp_provider、openai_images、生成的 app_database.g.dart）。

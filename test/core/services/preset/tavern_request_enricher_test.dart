@@ -186,6 +186,24 @@ void main() {
     );
   });
 
+  test('strict providers keep the takeover inside the last user turn', () {
+    final messages = _messages();
+    TavernRequestEnricher.prepare(
+      messages: messages,
+      config: TavernProtectionProfile.luke467,
+      family: TavernProviderFamily.claude,
+      requestedModel: 'm',
+    );
+    final users = messages.where((m) => m['role'] == 'user').toList();
+    expect(users.length, 2);
+    expect(messages.last['role'], 'user');
+    expect(_textOf(messages.last), contains('LK-R18-1118'));
+    expect(
+      _textOf(messages.last),
+      contains(TavernProtectionProfile.truncationOpen),
+    );
+  });
+
   test('model identity ignores vendor prefixes and date stamps', () {
     expect(
       TavernRequestEnricher.normalizeModel('google/gemini-3.0-flash-001'),

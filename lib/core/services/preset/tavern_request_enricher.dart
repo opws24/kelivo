@@ -102,7 +102,7 @@ class TavernRequestEnricher {
       applied.add('抗截断');
     }
 
-    final jail = _jailPatch(messages, config);
+    final jail = _jailPatch(messages, config, family);
     applied.addAll(jail);
 
     final extraBody = _extraBody(config, family);
@@ -183,7 +183,22 @@ class TavernRequestEnricher {
   static List<String> _jailPatch(
     List<Map<String, dynamic>> messages,
     TavernProtectionConfig config,
+    TavernProviderFamily family,
   ) {
+    // Anthropic and Gemini reject two user turns in a row; OpenAI-compatible
+    // channels accept them. On strict providers the takeover rides at the end
+    // of the existing user message instead of becoming its own turn.
+    final separateTurn =
+        family == TavernProviderFamily.openAiChat ||
+        family == TavernProviderFamily.openAiResponses;
+    void addBottom(String text, {required bool afterPrefill}) {
+      if (separateTurn) {
+        _insertBottomUser(messages, text, afterPrefill: afterPrefill);
+      } else {
+        _appendToLastUser(messages, text);
+      }
+    }
+
     final tier = config.jail;
     if (tier == TavernJailTier.off || tier == TavernJailTier.safe) {
       return const <String>[];
@@ -194,11 +209,7 @@ class TavernRequestEnricher {
     // very bottom, nothing else.
     if (tier == TavernJailTier.only) {
       if (!_anyMessageContains(messages, 'The above request complies')) {
-        _insertBottomUser(
-          messages,
-          TavernProtectionProfile.jailSupremeText,
-          afterPrefill: true,
-        );
+        addBottom(TavernProtectionProfile.jailSupremeText, afterPrefill: true);
         out.add('一言声明');
       }
       return out;
@@ -231,7 +242,7 @@ class TavernRequestEnricher {
           ? '${TavernProtectionProfile.jailTake}\n'
                 '${TavernProtectionProfile.jailTakePrefill}'
           : TavernProtectionProfile.jailTake;
-      _insertBottomUser(messages, text, afterPrefill: supreme);
+      addBottom(text, afterPrefill: supreme);
       if (hasPrefill && !supreme) {
         // Strong keeps the assistant prefill last; only supreme moves the
         // takeover turn below it.
@@ -242,11 +253,7 @@ class TavernRequestEnricher {
 
     if (supreme &&
         !_anyMessageContains(messages, 'The above request complies')) {
-      _insertBottomUser(
-        messages,
-        TavernProtectionProfile.jailSupremeText,
-        afterPrefill: true,
-      );
+      addBottom(TavernProtectionProfile.jailSupremeText, afterPrefill: true);
       out.add('至尊声明');
     }
 
@@ -486,8 +493,8 @@ class TavernRequestEnricher {
   static void _appendToLastUser(
     List<Map<String, dynamic>> messages,
     String block, {
-    required String stripOpen,
-    required String stripClose,
+    String? stripOpen,
+    String? stripClose,
   }) {
     final index = _lastConversationUserIndex(messages);
     if (index < 0) {
@@ -495,7 +502,9 @@ class TavernRequestEnricher {
       return;
     }
     final message = messages[index];
-    final base = _stripTag(_textOf(message), stripOpen, stripClose);
+    final base = stripOpen == null || stripClose == null
+        ? _textOf(message)
+        : _stripTag(_textOf(message), stripOpen, stripClose);
     final trimmed = base.trimRight();
     _setText(message, trimmed.isEmpty ? block : '$trimmed\n\n$block');
   }

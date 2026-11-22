@@ -10,6 +10,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/api/stream/stream_chunk_handler.dart';
+import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../chat/widgets/chat_message_widget.dart';
 import '../../../utils/markdown_media_sanitizer.dart';
 import 'streaming_content_notifier.dart';
@@ -1546,6 +1547,7 @@ class GenerationContext {
     this.generateTitleOnFinish = true,
     this.generationRunId,
     this.generation,
+    this.tavernPlan,
   });
 
   final ChatMessage assistantMessage;
@@ -1568,6 +1570,7 @@ class GenerationContext {
   final bool generateTitleOnFinish;
   final String? generationRunId;
   final GenerationSampling? generation;
+  final TavernRequestPlan? tavernPlan;
 }
 
 /// State object for streaming message generation.

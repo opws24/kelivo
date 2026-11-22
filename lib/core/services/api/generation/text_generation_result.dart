@@ -11,12 +11,16 @@ final class TextGenerationResult {
     required this.parts,
     this.usage,
     this.finishReason,
+    this.model,
     this.reasoningDetails,
   });
 
   final List<MessagePart> parts;
   final TokenUsage? usage;
   final String? finishReason;
+
+  /// Model name the channel reported serving. Used for anti-route checks.
+  final String? model;
   final dynamic reasoningDetails;
 
   String get text => [

@@ -6,6 +6,7 @@ import '../../../core/providers/model_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/mcp/mcp_tool_service.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../utils/assistant_regex.dart';
@@ -236,6 +237,7 @@ class GenerationController {
     required bool enableReasoning,
     required bool streamOutput,
     bool generateTitleOnFinish = true,
+    TavernRequestPlan? tavernPlan,
   }) {
     final bool ocrActive =
         settings.ocrEnabled &&
@@ -261,6 +263,7 @@ class GenerationController {
       streamOutput: streamOutput,
       ocrActive: ocrActive,
       generateTitleOnFinish: generateTitleOnFinish,
+      tavernPlan: tavernPlan,
     );
   }
 }

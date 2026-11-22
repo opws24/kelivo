@@ -73,6 +73,13 @@ class ResponsesStreamDecoder implements StreamChunkDecoder {
   bool completed = false;
   int approxCompletionChars = 0;
 
+  /// Model echoed by the response, for the anti-route check.
+  String? model;
+
+  /// Maps Responses' incomplete reason onto the chat-completion vocabulary
+  /// used by the truncation policy.
+  String? finishReason;
+
   List<Map<String, dynamic>> outputItems = const <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> citations = <Map<String, dynamic>>[];
   final Map<int, ResponsesFunctionCall> toolCallsByIndex =
@@ -382,6 +389,11 @@ class ResponsesStreamDecoder implements StreamChunkDecoder {
   }) {
     final response = obj['response'];
     if (response is Map) {
+      final modelName = response['model'];
+      if (modelName is String && modelName.isNotEmpty) model = modelName;
+      final details = response['incomplete_details'];
+      final reason = details is Map ? details['reason']?.toString() : null;
+      if (reason == 'max_output_tokens') finishReason = 'length';
       final u = response['usage'];
       if (u != null) {
         _round = _mergeUsage(_round, u);

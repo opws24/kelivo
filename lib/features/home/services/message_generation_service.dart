@@ -17,6 +17,8 @@ import '../../../core/providers/user_provider.dart';
 import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/services/preset/preset_generation_resolver.dart';
 import '../../../core/services/preset/preset_prompt_renderer.dart';
+import '../../../core/services/preset/tavern_protection_resolver.dart';
+import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/sillytavern/st_macro_renderer.dart';
 import '../../../core/tavern/models/tavern_context.dart';
 import '../../../core/tavern/services/tavern_variable_snapshot.dart';
@@ -80,6 +82,9 @@ class PreparedGeneration {
   final List<String> lastUserImagePaths;
   final GenerationSampling? generation;
 
+  /// Send-time Tavern protection plan (jailbreak / anti-truncation / route).
+  final TavernRequestPlan? tavernPlan;
+
   PreparedGeneration({
     required this.apiMessages,
     required this.toolDefs,
@@ -87,6 +92,7 @@ class PreparedGeneration {
     required this.hasBuiltInSearch,
     required this.lastUserImagePaths,
     this.generation,
+    this.tavernPlan,
   });
 }
 
@@ -239,11 +245,15 @@ class MessageGenerationService {
     // pre/post-history blocks. When the preset has no leading content, fall
     // back to the assistant's own system prompt.
     final preset = await _resolvePreset(assistant, currentConversation);
-    final sampling = PresetGenerationResolver.resolve(
+    var sampling = PresetGenerationResolver.resolve(
       assistant: assistant,
       preset: preset,
       conversationExtras:
           currentConversation?.extras ?? const <String, dynamic>{},
+    );
+    final tavernProtection = TavernProtectionResolver.resolve(
+      preset: preset,
+      conversationExtras: currentConversation?.extras,
     );
     // Tavern variable scopes are loaded once and shared by the preset and
     // worldbook renderers. Missing provider (tests, early startup) degrades to
@@ -502,6 +512,35 @@ class MessageGenerationService {
     }
     messageBuilderService.stripInternalRevisionIds(apiMessages);
 
+    // Tavern protection runs last: the injected blocks must sit after every
+    // other pass (preset, persona, world book, trim) so nothing can cut them,
+    // and the outgoing max_tokens floor is raised to hold the length anchor.
+    TavernRequestPlan? tavernPlan;
+    final protection = tavernProtection;
+    if (protection != null && protection.enabled) {
+      final family = switch (kind) {
+        ProviderKind.google => TavernProviderFamily.google,
+        ProviderKind.claude => TavernProviderFamily.claude,
+        ProviderKind.openai =>
+          cfg.useResponseApi == true
+              ? TavernProviderFamily.openAiResponses
+              : TavernProviderFamily.openAiChat,
+      };
+      tavernPlan = TavernRequestEnricher.prepare(
+        messages: apiMessages,
+        config: protection,
+        family: family,
+        requestedModel: modelId,
+      );
+      final floor = tavernPlan.maxTokensFloor;
+      if (floor != null && floor > (sampling.maxTokens ?? 0)) {
+        sampling = sampling.copyWith(maxTokens: floor);
+      }
+      if (tavernPlan.applied.isNotEmpty) {
+        debugPrint('[Tavern] ${tavernPlan.applied.join(' / ')}');
+      }
+    }
+
     final onToolCall = toolDefs.isNotEmpty
         ? generationController.buildToolCallHandler(
             settings,
@@ -521,6 +560,7 @@ class MessageGenerationService {
       hasBuiltInSearch: hasBuiltInSearch,
       lastUserImagePaths: lastUserImagePaths,
       generation: sampling,
+      tavernPlan: tavernPlan,
     );
   }
 
@@ -775,6 +815,7 @@ class MessageGenerationService {
       generateTitleOnFinish: generateTitleOnFinish,
       generationRunId: generationRunId,
       generation: prepared.generation,
+      tavernPlan: prepared.tavernPlan,
     );
   }
 

@@ -13,6 +13,7 @@ import '../../../core/models/conversation.dart';
 import '../../../core/models/token_usage.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/retry_policy.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
@@ -2032,16 +2033,21 @@ class ChatActions {
 
   Map<String, dynamic>? _withPresetSampling(stream_ctrl.GenerationContext ctx) {
     final sampling = ctx.generation;
-    if (sampling == null) return ctx.extraBody;
+    // Tavern protection contributes route pinning / safety settings even when
+    // no preset sampler is present.
+    final merged = <String, dynamic>{
+      ...?ctx.extraBody,
+      ...?ctx.tavernPlan?.extraBody,
+    };
+    if (sampling == null) return merged.isEmpty ? null : merged;
     final kind = ProviderConfig.classify(
       ctx.config.id,
       explicitType: ctx.config.providerType,
     );
     // Responses bodies do not accept the chat-completion penalty fields.
     if (kind != ProviderKind.openai || ctx.config.useResponseApi == true) {
-      return ctx.extraBody;
+      return merged.isEmpty ? null : merged;
     }
-    final merged = <String, dynamic>{...?ctx.extraBody};
     if (sampling.frequencyPenalty != null) {
       merged['frequency_penalty'] = sampling.frequencyPenalty;
     }
@@ -2152,6 +2158,7 @@ class ChatActions {
             onToolCall: onToolCall,
             extraHeaders: ctx.extraHeaders,
             extraBody: _withPresetSampling(ctx),
+            continuation: ctx.tavernPlan?.continuation,
             requestId: conversationId,
             conversationId: conversationId,
             allowImagesApiRouting: ctx.allowImagesApiRouting,
@@ -2164,6 +2171,7 @@ class ChatActions {
           state.streamStartedAt ??= DateTime.now();
           await _markGenerationStreaming(state);
           state.partsHandler.handleResult(result);
+          _verifyTavernModel(state, result.model);
           state.fullContentRaw = [
             for (final part in state.partsHandler.parts)
               if (part is TextPart) part.text,
@@ -2207,6 +2215,7 @@ class ChatActions {
         onToolCall: onToolCall,
         extraHeaders: ctx.extraHeaders,
         extraBody: _withPresetSampling(ctx),
+        continuation: ctx.tavernPlan?.continuation,
         requestId: conversationId,
         conversationId: conversationId,
         allowImagesApiRouting: ctx.allowImagesApiRouting,
@@ -2281,7 +2290,8 @@ class ChatActions {
         _applyUsage(state, usage);
       case ProviderArtifact(:final kind, :final payload):
         await chatService.setProviderArtifact(state.messageId, kind, payload);
-      case Finish():
+      case Finish(:final model):
+        _verifyTavernModel(state, model);
         await _handleStreamFinish(state);
       case ImageStart() ||
           ImageDelta() ||
@@ -2303,6 +2313,18 @@ class ChatActions {
   void _applyUsage(stream_ctrl.StreamingState state, TokenUsage usage) {
     state.usage = (state.usage ?? const TokenUsage()).merge(usage);
     state.totalTokens = state.usage!.totalTokens;
+  }
+
+  /// Anti-route check: compare what the channel says it served against the
+  /// model that was requested. A mismatch is only logged; the message itself
+  /// stays untouched (the plugin behaves the same way).
+  void _verifyTavernModel(stream_ctrl.StreamingState state, String? served) {
+    final expected = state.ctx.tavernPlan?.expectedModel;
+    if (expected == null || served == null || served.trim().isEmpty) return;
+    final a = TavernRequestEnricher.normalizeModel(expected);
+    final b = TavernRequestEnricher.normalizeModel(served);
+    if (a == b) return;
+    debugPrint('[Tavern] 路由校验不一致：期望 $expected，实际 $served');
   }
 
   Future<void> _markGenerationStreaming(

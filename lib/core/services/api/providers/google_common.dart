@@ -755,6 +755,8 @@ Stream<StreamChunk> sendGoogleStream(
     var lastParts = <dynamic>[];
     var lastFunctionCallParts = <dynamic>[];
     var lastText = '';
+    String? lastFinishReason;
+    String? servedModel;
 
     yield* runProviderToolRounds(
       retryRound: retryRound,
@@ -792,6 +794,11 @@ Stream<StreamChunk> sendGoogleStream(
         final candidates = (obj['candidates'] as List?) ?? const <dynamic>[];
         if (candidates.isEmpty) return;
         final cand = (candidates.first as Map).cast<String, dynamic>();
+        lastFinishReason = cand['finishReason']?.toString();
+        final modelVersion = obj['modelVersion'];
+        if (modelVersion is String && modelVersion.isNotEmpty) {
+          servedModel = modelVersion;
+        }
         final parts = (cand['content']?['parts'] as List?) ?? const <dynamic>[];
         final functionCallParts = parts
             .where((e) => e is Map && e.containsKey('functionCall'))
@@ -937,6 +944,8 @@ Stream<StreamChunk> sendGoogleStream(
         content: lastText,
         usage: totalUsage,
         totalTokens: totalUsage?.totalTokens ?? 0,
+        finishReason: lastFinishReason,
+        model: servedModel,
       ),
       usageOf: () => totalUsage,
     );
@@ -1193,6 +1202,8 @@ Stream<StreamChunk> sendGoogleStream(
   var lastRoundCalls = <Map<String, dynamic>>[];
   var lastRoundModelParts = <dynamic>[];
   var retryMalformed = false;
+  String? lastFinishReason;
+  String? servedModel;
 
   yield* runProviderToolRounds(
     retryRound: retryRound,
@@ -1396,6 +1407,8 @@ Stream<StreamChunk> sendGoogleStream(
       receivedImage = decoder.receivedImage;
       usage = decoder.usage ?? usage;
       totalTokens = usage?.totalTokens ?? totalTokens;
+      lastFinishReason = decoder.finishReason;
+      if (decoder.modelVersion != null) servedModel = decoder.modelVersion;
       final calls = [
         for (final call in decoder.functionCalls)
           <String, dynamic>{
@@ -1548,6 +1561,8 @@ Stream<StreamChunk> sendGoogleStream(
       ids: StreamChunkIds('finish'),
       usage: usage,
       totalTokens: totalTokens,
+      finishReason: lastFinishReason,
+      model: servedModel,
     ),
     usageOf: () => usage,
   );

@@ -758,6 +758,7 @@ Stream<StreamChunk> sendOpenAIStream(
           reasoning: reasoningText.isEmpty ? null : reasoningText,
           usage: usage,
           totalTokens: usage?.totalTokens ?? 0,
+          model: (obj['model'] ?? obj['response']?['model'])?.toString(),
         );
         return;
       }
@@ -777,6 +778,7 @@ Stream<StreamChunk> sendOpenAIStream(
           finishReason: (lastObj['finish_reason'] ?? '').toString().isEmpty
               ? null
               : lastObj['finish_reason'].toString(),
+          model: lastObj['model']?.toString(),
         );
         return;
       }
@@ -824,6 +826,7 @@ Stream<StreamChunk> sendOpenAIStream(
         finishReason: (firstChoice['finish_reason'] ?? '').toString().isEmpty
             ? null
             : firstChoice['finish_reason'].toString(),
+        model: lastObj['model']?.toString(),
       );
       return;
     } catch (e) {
@@ -1004,6 +1007,8 @@ Stream<StreamChunk> sendOpenAIStream(
           ids: StreamChunkIds('finish'),
           usage: usage,
           totalTokens: usage?.totalTokens ?? approxTotal,
+          finishReason: responsesDecoder.finishReason,
+          model: responsesDecoder.model,
         );
         return;
       } else {
@@ -1076,6 +1081,8 @@ Stream<StreamChunk> sendOpenAIStream(
                 reasoningDetailsBuffer.detailsOrNull,
             usage: usage,
             totalTokens: usage?.totalTokens ?? approxTotal,
+            finishReason: finishReason,
+            model: decoder.model,
           );
           return;
         }
@@ -1217,5 +1224,7 @@ Stream<StreamChunk> sendOpenAIStream(
         chatDecoder?.reasoningDetails ?? reasoningDetailsBuffer.detailsOrNull,
     usage: usage,
     totalTokens: approxTotal,
+    finishReason: finishReason ?? chatDecoder?.finishReason,
+    model: chatDecoder?.model,
   );
 }

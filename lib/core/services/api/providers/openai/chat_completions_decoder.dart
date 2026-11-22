@@ -30,6 +30,9 @@ class ChatCompletionsStreamDecoder implements StreamChunkDecoder {
   }
 
   String? finishReason;
+
+  /// Model name echoed by the channel; used for the anti-route check.
+  String? model;
   int approxCompletionChars = 0;
   String reasoningEcho = '';
   String assistantContent = '';
@@ -94,6 +97,8 @@ class ChatCompletionsStreamDecoder implements StreamChunkDecoder {
   }
 
   void _parseEvent(Map<String, dynamic> obj, List<StreamChunk> chunks) {
+    final modelName = obj['model'];
+    if (modelName is String && modelName.isNotEmpty) model = modelName;
     var content = '';
     String? reasoning;
     final pendingImages = <dynamic>[];

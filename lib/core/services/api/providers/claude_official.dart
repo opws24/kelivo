@@ -277,6 +277,8 @@ Stream<StreamChunk> sendClaudeStream(
   var lastStreamResults = <Map<String, dynamic>>[];
   final nonStreamText = StringBuffer();
   var pauseTurn = false;
+  String? lastFinishReason;
+  String? servedModel;
 
   // A container the conversation goes on using gets the files it has not
   // seen; a fresh one — none stored, or the stored one found expired — gets
@@ -498,6 +500,11 @@ Stream<StreamChunk> sendClaudeStream(
           yield chunk;
         }
         yield* recordTurn(assistantBlocks);
+        lastFinishReason = (obj['stop_reason'] ?? '').toString();
+        if (obj['model'] is String) {
+          final name = obj['model'] as String;
+          if (name.isNotEmpty) servedModel = name;
+        }
         if (toolUses.isEmpty) {
           // A hosted tool that ran past the turn limit asks to be resumed,
           // with no client tool to answer first.
@@ -605,6 +612,8 @@ Stream<StreamChunk> sendClaudeStream(
       final assistantBlocks = decoder.assistantBlocks;
       final lastStopReason = decoder.lastStopReason;
       final toolResultsContent = decoder.toolResults;
+      lastFinishReason = lastStopReason;
+      if (decoder.model != null) servedModel = decoder.model;
 
       totalUsage = usage ?? totalUsage;
       container = decoder.container ?? container;
@@ -679,6 +688,8 @@ Stream<StreamChunk> sendClaudeStream(
         content: nonStreamText.toString(),
         usage: totalUsage,
         totalTokens: totalUsage?.totalTokens ?? 0,
+        finishReason: lastFinishReason,
+        model: servedModel,
       );
     },
     usageOf: () => totalUsage,

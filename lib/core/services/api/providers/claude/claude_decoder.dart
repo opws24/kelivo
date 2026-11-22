@@ -39,6 +39,9 @@ class ClaudeStreamDecoder implements StreamChunkDecoder {
 
   String? lastStopReason;
 
+  /// Model name from `message_start`, for the anti-route check.
+  String? model;
+
   /// The container this response ran in, once the API names it.
   ///
   /// Files and REPL state live in the container, so a follow-up round that
@@ -402,6 +405,11 @@ class ClaudeStreamDecoder implements StreamChunkDecoder {
 
   List<StreamChunk> _onMessageDelta(Map<String, dynamic> obj) {
     final chunks = <StreamChunk>[];
+    final message = obj['message'];
+    if (message is Map) {
+      final name = message['model'];
+      if (name is String && name.isNotEmpty) model = name;
+    }
     final rawUsage =
         obj['usage'] ??
         (obj['message'] is Map ? (obj['message'] as Map)['usage'] : null);

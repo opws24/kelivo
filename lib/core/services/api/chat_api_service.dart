@@ -7,6 +7,7 @@ import '../../providers/model_provider.dart';
 import '../network/dio_http_client.dart';
 import '../../../utils/unicode_sanitizer.dart';
 import '../logging/context_log_models.dart';
+import '../preset/tavern_request_enricher.dart';
 import '../../utils/multimodal_input_utils.dart';
 import 'generation/text_generation_result.dart';
 import 'generation/tool_loop_runner.dart';
@@ -166,6 +167,7 @@ class ChatApiService {
     bool skipImageParsing = false,
     bool parseMarkdownImageLinks = true,
     AutoRetryOptions? retryOverride,
+    TavernContinuationPolicy? continuation,
   }) async* {
     final options = retryOverride ?? AutoRetryConfig.current;
     final sessionHeaders = providerSessionHeaders(
@@ -195,16 +197,12 @@ class ChatApiService {
         allowImagesApiRouting &&
         shouldUseOpenAIImagesApi(config, modelId);
     final useZhipuLayoutParsing = shouldUseZhipuLayoutParsing(config, modelId);
-    final unicodeSafeMessages = _sanitizeMessages(messages);
     final stripUnsupportedImageInputs =
         !skipImageParsing &&
         !ocrActive &&
         !useOpenAIImagesApi &&
         !useZhipuLayoutParsing &&
         !_supportsImageInput(config, modelId);
-    final safeMessages = stripUnsupportedImageInputs
-        ? await _stripImageInputsFromMessages(unicodeSafeMessages)
-        : unicodeSafeMessages;
     final safeUserImagePaths = stripUnsupportedImageInputs
         ? const <String>[]
         : userImagePaths;
@@ -240,12 +238,18 @@ class ChatApiService {
       );
     }
 
-    try {
+    Stream<StreamChunk> runRound(
+      List<Map<String, dynamic>> roundMessages,
+    ) async* {
+      final unicodeSafe = _sanitizeMessages(roundMessages);
+      final safe = stripUnsupportedImageInputs
+          ? await _stripImageInputsFromMessages(unicodeSafe)
+          : unicodeSafe;
       yield* retryRound(
         () => _sendOnce(
           config: config,
           modelId: modelId,
-          messages: safeMessages,
+          messages: safe,
           userImagePaths: safeUserImagePaths,
           thinkingBudget: thinkingBudget,
           temperature: temperature,
@@ -269,6 +273,51 @@ class ChatApiService {
           retryRound: retryRound,
         ),
       );
+    }
+
+    try {
+      if (continuation == null || continuation.maxRounds <= 0) {
+        yield* runRound(messages);
+      } else {
+        // Anti-truncation: swallow the intermediate Finish, ask for the rest,
+        // and re-emit the second round under the same text ids so the parts
+        // merge into one message. Only the final Finish reaches consumers.
+        var roundMessages = messages;
+        var accumulated = '';
+        for (var round = 0; ; round++) {
+          var truncated = false;
+          await for (final chunk in runRound(roundMessages)) {
+            if (chunk is TextDelta) accumulated += chunk.text;
+            if (chunk is Finish) {
+              final canContinue =
+                  round < continuation.maxRounds &&
+                  !sessionToken.isCancelled &&
+                  continuation.shouldContinue(chunk.finishReason, accumulated);
+              if (canContinue) {
+                truncated = true;
+                break;
+              }
+              yield chunk;
+              continue;
+            }
+            // A continuation round would replay the first turn's thinking;
+            // keep only the story text from later rounds.
+            if (round > 0 &&
+                (chunk is ReasoningStart ||
+                    chunk is ReasoningDelta ||
+                    chunk is ReasoningEnd)) {
+              continue;
+            }
+            yield chunk;
+          }
+          if (!truncated) break;
+          roundMessages = [
+            ...messages,
+            {'role': 'assistant', 'content': accumulated},
+            {'role': 'user', 'content': continuation.nudge},
+          ];
+        }
+      }
     } finally {
       if (rid.isNotEmpty) {
         final cur = _activeCancelTokens[rid];
@@ -513,6 +562,7 @@ class ChatApiService {
     bool parseMarkdownImageLinks = true,
     AutoRetryOptions? retryOverride,
     void Function(RetryPending? pending)? onRetry,
+    TavernContinuationPolicy? continuation,
   }) async {
     final handler = StreamChunkHandler(
       onRetry: onRetry == null ? null : (pending) => onRetry(pending),
@@ -539,6 +589,7 @@ class ChatApiService {
       skipImageParsing: skipImageParsing,
       parseMarkdownImageLinks: parseMarkdownImageLinks,
       retryOverride: retryOverride,
+      continuation: continuation,
     )) {
       if (chunk is RetryAttemptStart) {
         onRetry?.call(null);

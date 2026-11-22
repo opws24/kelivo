@@ -123,10 +123,11 @@ Stream<StreamChunk> emitFinish({
   int totalTokens = 0,
   dynamic reasoningDetails,
   String? finishReason,
+  String? model,
 }) async* {
   yield* emitReasoning(null, ids: ids, details: reasoningDetails);
   yield* emitUsage(_usageOrApprox(usage, totalTokens));
-  yield Finish(finishReason: finishReason);
+  yield Finish(finishReason: finishReason, model: model);
 }
 
 Stream<StreamChunk> emitDelta({
@@ -150,6 +151,7 @@ Stream<StreamChunk> emitDone({
   TokenUsage? usage,
   int totalTokens = 0,
   String? finishReason,
+  String? model,
 }) async* {
   yield* emitReasoning(reasoning, ids: ids, details: reasoningDetails);
   yield* emitText(content, ids: ids);
@@ -158,6 +160,7 @@ Stream<StreamChunk> emitDone({
     usage: usage,
     totalTokens: totalTokens,
     finishReason: finishReason,
+    model: model,
   );
 }
 

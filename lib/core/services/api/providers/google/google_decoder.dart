@@ -85,6 +85,9 @@ class GoogleStreamDecoder implements StreamChunkDecoder {
   }
 
   String? finishReason;
+
+  /// Model version echoed by the API, for the anti-route check.
+  String? modelVersion;
   bool _hasSeenPart = false;
   bool _stopAfterPart = false;
   bool retryMalformedResponse = false;
@@ -229,6 +232,8 @@ class GoogleStreamDecoder implements StreamChunkDecoder {
       return const DecodeResult();
     }
 
+    final mv = obj['modelVersion'];
+    if (mv is String && mv.isNotEmpty) modelVersion = mv;
     final chunks = <StreamChunk>[];
     try {
       _parseEvent(obj, chunks);

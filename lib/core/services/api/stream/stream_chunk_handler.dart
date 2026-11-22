@@ -38,6 +38,7 @@ class StreamChunkHandler {
   dynamic reasoningDetails;
   bool finished = false;
   String? finishReason;
+  String? model;
 
   List<MessagePart> get parts => List<MessagePart>.unmodifiable(_parts);
 
@@ -49,6 +50,7 @@ class StreamChunkHandler {
       ],
       usage: usage,
       finishReason: finishReason,
+      model: model,
       reasoningDetails: reasoningDetails,
     );
   }
@@ -83,6 +85,7 @@ class StreamChunkHandler {
       reasoningDetails = result.reasoningDetails;
     }
     finishReason = result.finishReason ?? finishReason;
+    model = result.model ?? model;
     finished = true;
   }
 
@@ -256,8 +259,9 @@ class StreamChunkHandler {
         onRetry?.call(pending);
       case RetryAttemptStart():
         break;
-      case Finish(:final finishReason):
+      case Finish(:final finishReason, :final model):
         this.finishReason = finishReason;
+        if (model != null && model.isNotEmpty) this.model = model;
         finished = true;
         // Tool payloads were encoded while the turn was still streaming, so
         // their replay metadata stops at whatever had arrived by then. The

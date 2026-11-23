@@ -52,6 +52,10 @@
   `SPresetSettings` 条目与 `extensions.SPreset` / `tavern_helper`，并追加显示层 + 发送层
   的 `<game>` 清理正则；新增 `--no-clean-shell` 与 `--materialize`
   （把 charm/know 文案写成真实 prompt 条目，同时关闭对应档位避免重复注入）。
+  输出预设的 `name` 改为文件名，避免和原版同名无法区分。
+- `TavernCardExtractor` 围栏归一化：正则替换把 ``` 粘在正文后面（`正文。``` `），
+  或结束围栏后紧跟中文时，先把围栏挪到独立行再抽取。否则整段 HTML 只能以
+  `代码 >` / `html >` 折叠块外露，而不是内嵌卡片。
 
 **验证**：
 
@@ -65,6 +69,7 @@
   加强版多出一条 `🛡️守护层·叙述` prompt。
 - 端到端渲染验证：37/38 个启用条目，渲染结果中 `catgodml` 与 `<game>` 均为 0，
   材料化叙述层出现在尾部 system 消息。
+- 卡片抽取新增 2 个「围栏粘连」用例，`tavern_card_extractor_test.dart` 9 项全绿。
 
 **产物**：
 
@@ -72,8 +77,8 @@
   1800 字锚，charm/know=off）、`Meowssiah-2.1.7-守护加强版.json`
   （charm/know=mid，叙述层写进 prompts）。
 - APK：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-preset-clean-2026-11-23.apk`
-  （35,981,889 bytes，sha256
-  `814db2a81c3b7bedb736181d10f2a07860e061d2e0546800a1831e2b274031d8`；
+  （35,981,281 bytes，sha256
+  `4e6b0e57ed8bf346109893f8edd98bab6d9ccd28d7262f2868962dcd994ca962`；
   universal，arm64/armeabi-v7a/x86_64 三套 cargokit `.so` 均已确认）。
 - **未做**：前端预设条目开关面板；`desens` 脱敏；幽灵名探针；工具破甲；
   对 `<user>` 占位符做宏替换。

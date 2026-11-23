@@ -62,7 +62,12 @@ class TavernCardExtractor {
     String messageId = '',
     int floorIndex = 0,
   }) {
-    final lines = content.split('\n');
+    // A regex replacement can glue a fence to the prose before it
+    // ("正文。```\n<!DOCTYPE …"), and the model often leaves text right after
+    // the closing fence. Both cases hide the whole document from the fence
+    // parser, so the card would stay a raw code block. Put the markers on
+    // their own lines first.
+    final lines = _normalizeFences(content).split('\n');
     final blocks = _fencedBlocks(lines);
     final cards = <TavernCard>[];
     final cardRanges = <(int, int)>[];
@@ -126,6 +131,21 @@ class TavernCardExtractor {
       if (text.isNotEmpty) return text;
     }
     return '前端界面';
+  }
+
+  static final RegExp _inlineOpeningFence = RegExp(r'(?<=\S)(`{3,}|~{3,})');
+
+  /// A closing fence swallowed by the following CJK prose. Language tags are
+  /// ASCII (`html`), so they are never caught by this one.
+  static final RegExp _trailingProseFence = RegExp(
+    r'(`{3,}|~{3,})(?=[　-〿一-鿿＀-￯])',
+  );
+
+  static String _normalizeFences(String content) {
+    if (!_mightContainFence(content)) return content;
+    return content
+        .replaceAllMapped(_inlineOpeningFence, (match) => '\n${match[1]}')
+        .replaceAllMapped(_trailingProseFence, (match) => '${match[1]}\n');
   }
 
   static bool _mightContainFence(String content) =>

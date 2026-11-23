@@ -101,6 +101,24 @@ $body
     expect(display.text, isEmpty);
   });
 
+  test('extracts a fence glued to the preceding prose', () {
+    const body = '<html><body><div>card</div></body></html>';
+    final display = TavernCardExtractor.extractDisplay(
+      '正文。```\n$body\n```\n后文',
+    );
+    expect(display.cards, hasLength(1));
+    expect(display.text, '正文。\n后文');
+  });
+
+  test('extracts a fence whose closing marker is followed by prose', () {
+    const body = '<html><body><div>card</div></body></html>';
+    final display = TavernCardExtractor.extractDisplay(
+      '正文\n```html\n$body\n```结尾。',
+    );
+    expect(display.cards, hasLength(1));
+    expect(display.text, '正文\n结尾。');
+  });
+
   test('stripCardBlocks keeps non-card text and fences', () {
     const body = '<body><div>card</div></body>';
     final text = TavernCardExtractor.stripCardBlocks('''

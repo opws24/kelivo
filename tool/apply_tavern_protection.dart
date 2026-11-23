@@ -132,6 +132,17 @@ void main(List<String> args) {
   if (decoded is! Map) _fail('预设文件顶层不是对象');
   final preset = decoded.map((key, value) => MapEntry(key.toString(), value));
 
+  // The preset's own `name` wins over the file name on import. Reuse the
+  // output file stem so the cleaned copy is distinguishable from the original
+  // in the preset picker.
+  final outputStem = outputPath
+      .replaceAll('\\', '/')
+      .split('/')
+      .last
+      .replaceFirst(RegExp(r'\.json$', caseSensitive: false), '')
+      .trim();
+  if (outputStem.isNotEmpty) preset['name'] = outputStem;
+
   if (cleanShell) _cleanShell(preset);
   if (materialize) {
     final written = _materializeNarrative(preset, config);

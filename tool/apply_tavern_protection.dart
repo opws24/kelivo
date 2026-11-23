@@ -189,6 +189,7 @@ void _cleanShell(Map<String, dynamic> preset) {
     prompts.removeWhere(
       (item) => item is Map && item['identifier'] == 'SPresetSettings',
     );
+    _removeFromOrder(preset, 'SPresetSettings');
     for (final item in prompts) {
       if (item is! Map) continue;
       final content = item['content'];
@@ -198,8 +199,13 @@ void _cleanShell(Map<String, dynamic> preset) {
           .replaceAll(_stComment, '');
       if (cleaned.contains('<game>')) {
         // The block only exists to ask for the wrapper; with the wrapper gone
-        // the instruction is pure noise.
+        // the instruction is pure noise. Hearth reads `enabled` from
+        // `prompt_order`, so both copies must change.
         item['enabled'] = false;
+        final identifier = item['identifier'];
+        if (identifier is String) {
+          _setOrderEnabled(preset, identifier, false);
+        }
       }
       item['content'] = cleaned;
     }
@@ -236,6 +242,38 @@ void _cleanShell(Map<String, dynamic> preset) {
         });
       }
     }
+  }
+}
+
+void _setOrderEnabled(
+  Map<String, dynamic> preset,
+  String identifier,
+  bool enabled,
+) {
+  final orders = preset['prompt_order'];
+  if (orders is! List) return;
+  for (final order in orders) {
+    if (order is! Map) continue;
+    final list = order['order'];
+    if (list is! List) continue;
+    for (final entry in list) {
+      if (entry is Map && entry['identifier'] == identifier) {
+        entry['enabled'] = enabled;
+      }
+    }
+  }
+}
+
+void _removeFromOrder(Map<String, dynamic> preset, String identifier) {
+  final orders = preset['prompt_order'];
+  if (orders is! List) return;
+  for (final order in orders) {
+    if (order is! Map) continue;
+    final list = order['order'];
+    if (list is! List) continue;
+    list.removeWhere(
+      (entry) => entry is Map && entry['identifier'] == identifier,
+    );
   }
 }
 

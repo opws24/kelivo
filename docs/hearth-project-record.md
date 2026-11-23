@@ -60,8 +60,11 @@
 - `dart analyze --fatal-infos lib test`：新增代码零问题；剩余 11 条为分支既有
   （mcp_provider、openai_images、生成的 app_database.g.dart）。
 - 用真实 Meowssiah 跑 CLI：673 KB → 98/100 KB，`show_thoughts=false`，38 个
-  catgodml 条目清零，`<game>` 条目已禁用，`SPresetSettings` 与脚本死数据已移除，
-  两条 `<game>` 清理正则已写入；加强版多出一条 `🛡️守护层·叙述` prompt。
+  catgodml 条目清零，`<game>` 条目在 prompts 与 `prompt_order` 两侧同时禁用，
+  `SPresetSettings` 与脚本死数据已移除，两条 `<game>` 清理正则已写入；
+  加强版多出一条 `🛡️守护层·叙述` prompt。
+- 端到端渲染验证：37/38 个启用条目，渲染结果中 `catgodml` 与 `<game>` 均为 0，
+  材料化叙述层出现在尾部 system 消息。
 
 **产物**：
 
@@ -69,8 +72,8 @@
   1800 字锚，charm/know=off）、`Meowssiah-2.1.7-守护加强版.json`
   （charm/know=mid，叙述层写进 prompts）。
 - APK：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-preset-clean-2026-11-23.apk`
-  （35,981,537 bytes，sha256
-  `01a7d7aca1191c6583e65840d69cfbe376ee3f914b73893fbfa72dd31bf669e5`；
+  （35,981,889 bytes，sha256
+  `814db2a81c3b7bedb736181d10f2a07860e061d2e0546800a1831e2b274031d8`；
   universal，arm64/armeabi-v7a/x86_64 三套 cargokit `.so` 均已确认）。
 - **未做**：前端预设条目开关面板；`desens` 脱敏；幽灵名探针；工具破甲；
   对 `<user>` 占位符做宏替换。

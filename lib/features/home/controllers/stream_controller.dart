@@ -1548,6 +1548,7 @@ class GenerationContext {
     this.generationRunId,
     this.generation,
     this.tavernPlan,
+    this.thinkingBudgetOverride,
   });
 
   final ChatMessage assistantMessage;
@@ -1571,6 +1572,9 @@ class GenerationContext {
   final String? generationRunId;
   final GenerationSampling? generation;
   final TavernRequestPlan? tavernPlan;
+
+  /// Forced provider thinking budget (0 = off) coming from the preset.
+  final int? thinkingBudgetOverride;
 }
 
 /// State object for streaming message generation.

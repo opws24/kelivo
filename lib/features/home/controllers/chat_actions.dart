@@ -1285,20 +1285,12 @@ class ChatActions {
         throw const UnsupportedAudioAttachmentException();
       }
 
-      // Reset tool parts and initialize reasoning
+      // Reset tool parts. Reasoning is initialized after the request is
+      // prepared so a preset's "thoughts off" can disable it here.
       streamController.toolParts.remove(assistantMessage.id);
       final supportsReasoning = _isReasoningModel(providerKey, modelId);
-      final enableReasoning =
-          supportsReasoning &&
-          _isReasoningEnabled(
-            assistant?.thinkingBudget ?? settings.thinkingBudget,
-          );
       // Prepare API messages
       _bindFileProcessingCallbacks();
-      await messageGenerationService.initializeReasoningState(
-        messageId: assistantMessage.id,
-        enableReasoning: enableReasoning,
-      );
       final apiContextMessages = <ChatMessage>[
         ...existingContextMessages,
         userMessage,
@@ -1320,6 +1312,18 @@ class ChatActions {
             requiredAttachmentMessageId: userMessage.id,
             contextAlreadyApplied: true,
           );
+
+      final enableReasoning =
+          supportsReasoning &&
+          _isReasoningEnabled(
+            prepared.thinkingBudgetOverride ??
+                assistant?.thinkingBudget ??
+                settings.thinkingBudget,
+          );
+      await messageGenerationService.initializeReasoningState(
+        messageId: assistantMessage.id,
+        enableReasoning: enableReasoning,
+      );
 
       // Build user image paths
       final userImagePaths = messageGenerationService.buildUserImagePaths(
@@ -1656,20 +1660,9 @@ class ChatActions {
     // The loading guard now owns re-entry exclusion for this conversation.
     _sendInFlightClaims.remove(conversation.id);
 
-    // Initialize reasoning
     final supportsReasoning = _isReasoningModel(providerKey, modelId);
-    final enableReasoning =
-        supportsReasoning &&
-        _isReasoningEnabled(
-          assistant?.thinkingBudget ?? settings.thinkingBudget,
-        );
     _bindFileProcessingCallbacks();
     try {
-      await messageGenerationService.initializeReasoningState(
-        messageId: assistantMessage.id,
-        enableReasoning: enableReasoning,
-      );
-
       // Prepare API messages
       final prepared = await messageGenerationService
           .prepareApiMessagesWithInjections(
@@ -1692,6 +1685,18 @@ class ChatActions {
             processingMessageId: assistantMessage.id,
             contextAlreadyApplied: !isTemporaryConversation,
           );
+
+      final enableReasoning =
+          supportsReasoning &&
+          _isReasoningEnabled(
+            prepared.thinkingBudgetOverride ??
+                assistant?.thinkingBudget ??
+                settings.thinkingBudget,
+          );
+      await messageGenerationService.initializeReasoningState(
+        messageId: assistantMessage.id,
+        enableReasoning: enableReasoning,
+      );
 
       // Build user image paths
       final userImagePaths = messageGenerationService.buildUserImagePaths(
@@ -1801,11 +1806,6 @@ class ChatActions {
     _setConversationLoading(conversation.id, true);
 
     final supportsReasoning = _isReasoningModel(providerKey, modelId);
-    final enableReasoning =
-        supportsReasoning &&
-        _isReasoningEnabled(
-          assistant?.thinkingBudget ?? settings.thinkingBudget,
-        );
 
     _bindFileProcessingCallbacks();
     try {
@@ -1825,6 +1825,14 @@ class ChatActions {
             askUserService: askUserService,
             processingMessageId: streamingMessage.id,
             contextAlreadyApplied: true,
+          );
+
+      final enableReasoning =
+          supportsReasoning &&
+          _isReasoningEnabled(
+            prepared.thinkingBudgetOverride ??
+                assistant?.thinkingBudget ??
+                settings.thinkingBudget,
           );
 
       final userImagePaths = messageGenerationService.buildUserImagePaths(
@@ -2150,7 +2158,9 @@ class ChatActions {
             messages: ctx.apiMessages,
             userImagePaths: ctx.userImagePaths,
             thinkingBudget:
-                assistant?.thinkingBudget ?? ctx.settings.thinkingBudget,
+                ctx.thinkingBudgetOverride ??
+                assistant?.thinkingBudget ??
+                ctx.settings.thinkingBudget,
             temperature: sampling?.temperature ?? assistant?.temperature,
             topP: sampling?.topP ?? assistant?.topP,
             maxTokens: sampling?.maxTokens ?? assistant?.maxTokens,
@@ -2207,7 +2217,9 @@ class ChatActions {
         messages: ctx.apiMessages,
         userImagePaths: ctx.userImagePaths,
         thinkingBudget:
-            assistant?.thinkingBudget ?? ctx.settings.thinkingBudget,
+            ctx.thinkingBudgetOverride ??
+            assistant?.thinkingBudget ??
+            ctx.settings.thinkingBudget,
         temperature: sampling?.temperature ?? assistant?.temperature,
         topP: sampling?.topP ?? assistant?.topP,
         maxTokens: sampling?.maxTokens ?? assistant?.maxTokens,

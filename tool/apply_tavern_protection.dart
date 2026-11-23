@@ -17,6 +17,8 @@
 //   --no-pin            Do not send allow_fallbacks=false
 //   --no-wash           Leave preset phrases untouched
 //   --off               Write an explicitly disabled block
+//   --no-clean-shell    Keep TavernHelper-only markers and the <game> wrapper
+//   --materialize       Write charm/know text into a real prompt block
 
 import 'dart:convert';
 import 'dart:io';
@@ -32,7 +34,8 @@ Never _fail(String message) {
 const _usage =
     'dart run tool/apply_tavern_protection.dart <preset.json> '
     '[--out path] [--profile luke467] [--jail tier] [--charm tier] '
-    '[--know tier] [--trunc chars] [--alias model] [--no-pin] [--no-wash] [--off]';
+    '[--know tier] [--trunc chars] [--alias model] [--no-pin] [--no-wash] '
+    '[--off] [--no-clean-shell] [--materialize]';
 
 void main(List<String> args) {
   if (args.isEmpty) _fail(_usage);
@@ -50,6 +53,8 @@ void main(List<String> args) {
   var pin = true;
   var wash = true;
   var enabled = true;
+  var cleanShell = true;
+  var materialize = false;
 
   for (var i = 1; i < args.length; i++) {
     final arg = args[i];
@@ -79,6 +84,10 @@ void main(List<String> args) {
         wash = false;
       case '--off':
         enabled = false;
+      case '--no-clean-shell':
+        cleanShell = false;
+      case '--materialize':
+        materialize = true;
       default:
         _fail('未知参数：$arg\n$_usage');
     }
@@ -91,7 +100,7 @@ void main(List<String> args) {
     );
   }
 
-  T _pick<T extends Enum>(List<T> values, String? name, String label) {
+  T pick<T extends Enum>(List<T> values, String? name, String label) {
     for (final value in values) {
       if (value.name == name) return value;
     }
@@ -100,16 +109,16 @@ void main(List<String> args) {
 
   var config = profile.copyWith(enabled: enabled, pinRoute: pin, wash: wash);
   if (jail != null) {
-    config = config.copyWith(jail: _pick(TavernJailTier.values, jail, 'jail'));
+    config = config.copyWith(jail: pick(TavernJailTier.values, jail, 'jail'));
   }
   if (charm != null) {
     config = config.copyWith(
-      charm: _pick(TavernNarrativeTier.values, charm, 'charm'),
+      charm: pick(TavernNarrativeTier.values, charm, 'charm'),
     );
   }
   if (know != null) {
     config = config.copyWith(
-      know: _pick(TavernNarrativeTier.values, know, 'know'),
+      know: pick(TavernNarrativeTier.values, know, 'know'),
     );
   }
   if (trunc != null) {
@@ -122,6 +131,19 @@ void main(List<String> args) {
   final decoded = jsonDecode(input.readAsStringSync());
   if (decoded is! Map) _fail('预设文件顶层不是对象');
   final preset = decoded.map((key, value) => MapEntry(key.toString(), value));
+
+  if (cleanShell) _cleanShell(preset);
+  if (materialize) {
+    final written = _materializeNarrative(preset, config);
+    if (written) {
+      // The prompt block now owns the narrative text; leaving the tiers on
+      // would inject the same paragraphs a second time at send time.
+      config = config.copyWith(
+        charm: TavernNarrativeTier.off,
+        know: TavernNarrativeTier.off,
+      );
+    }
+  }
   final extensions = preset['extensions'];
   final extensionMap = extensions is Map
       ? extensions.map((key, value) => MapEntry(key.toString(), value))
@@ -145,5 +167,119 @@ void main(List<String> args) {
     '档案 $profileName · jail=${config.jail.name} · trunc=${config.truncation.resolvedLengthAnchor} '
     '· charm=${config.charm.name} · know=${config.know.name}',
   );
+  if (cleanShell) {
+    stdout.writeln('已清壳：关闭 <game> 包裹、移除 catgodml 标记与插件死数据。');
+  }
   stdout.writeln('把这个文件导入 Hearth 即可生效（原文件未改动）。');
+}
+
+final RegExp _catgodToken = RegExp(r'<<<\|catgodml\|[\s\S]*?>>>');
+final RegExp _stComment = RegExp(r'\{\{//[\s\S]*?\}\}');
+
+/// Removes everything that only the TavernHelper/SPreset plugin understands
+/// and stops the model from wrapping the prose in `<game>`.
+void _cleanShell(Map<String, dynamic> preset) {
+  // Hearth reads this instead of the ST UI toggle; false turns native
+  // reasoning off so the faux <think_nya> chain is not paid for twice.
+  preset['show_thoughts'] = false;
+
+  final prompts = preset['prompts'];
+  if (prompts is List) {
+    // 170 KB of script configuration that Hearth never executes.
+    prompts.removeWhere(
+      (item) => item is Map && item['identifier'] == 'SPresetSettings',
+    );
+    for (final item in prompts) {
+      if (item is! Map) continue;
+      final content = item['content'];
+      if (content is! String) continue;
+      var cleaned = content
+          .replaceAll(_catgodToken, '')
+          .replaceAll(_stComment, '');
+      if (cleaned.contains('<game>')) {
+        // The block only exists to ask for the wrapper; with the wrapper gone
+        // the instruction is pure noise.
+        item['enabled'] = false;
+      }
+      item['content'] = cleaned;
+    }
+  }
+
+  final extensions = preset['extensions'];
+  if (extensions is Map) {
+    extensions.remove('SPreset');
+    extensions.remove('tavern_helper');
+    final scripts = extensions['regex_scripts'];
+    if (scripts is List) {
+      scripts.removeWhere(
+        (item) =>
+            item is Map &&
+            (item['id'] == 'hearth-strip-game-visual' ||
+                item['id'] == 'hearth-strip-game-send'),
+      );
+      for (final entry in <(String, bool)>[
+        ('hearth-strip-game-visual', true),
+        ('hearth-strip-game-send', false),
+      ]) {
+        scripts.add(<String, dynamic>{
+          'id': entry.$1,
+          'scriptName': 'Hearth 清理 <game> 标签',
+          'findRegex': '/<\\/?game[^>]*>/gi',
+          'replaceString': '',
+          'trimStrings': const <String>[],
+          'placement': const [1, 2],
+          'disabled': false,
+          'markdownOnly': entry.$2,
+          'promptOnly': !entry.$2,
+          'runOnEdit': true,
+          'substituteRegex': 0,
+        });
+      }
+    }
+  }
+}
+
+/// Writes charm/know text into a real prompt block. Returns whether anything
+/// was written.
+bool _materializeNarrative(
+  Map<String, dynamic> preset,
+  TavernProtectionConfig config,
+) {
+  final parts = <String>[];
+  final charm = TavernProtectionProfile.narrativeCharm(config.charm);
+  if (charm != null) parts.add(charm);
+  final know = TavernProtectionProfile.narrativeKnow(config.know);
+  if (know != null) parts.add(know);
+  if (parts.isEmpty) return false;
+
+  const id = 'hearth-protection-narrative';
+  final prompts = preset['prompts'];
+  if (prompts is! List) return false;
+  prompts.removeWhere((item) => item is Map && item['identifier'] == id);
+  prompts.add(<String, dynamic>{
+    'identifier': id,
+    'name': '🛡️守护层·叙述（Hearth 生成）',
+    'role': 'system',
+    'content':
+        '${TavernProtectionProfile.narrativeOpen}\n'
+        '${parts.join('\n\n')}\n'
+        '${TavernProtectionProfile.narrativeClose}',
+    'enabled': true,
+    'injection_position': 0,
+    'injection_depth': 4,
+    'system_prompt': false,
+    'marker': false,
+  });
+
+  final orders = preset['prompt_order'];
+  if (orders is List) {
+    for (final order in orders) {
+      if (order is! Map) continue;
+      final list = order['order'];
+      if (list is! List) continue;
+      list.removeWhere((item) => item is Map && item['identifier'] == id);
+      list.add(<String, dynamic>{'identifier': id, 'enabled': true});
+    }
+  }
+  return true;
 }

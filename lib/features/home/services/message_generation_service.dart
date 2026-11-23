@@ -17,6 +17,7 @@ import '../../../core/providers/user_provider.dart';
 import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/services/preset/preset_generation_resolver.dart';
 import '../../../core/services/preset/preset_prompt_renderer.dart';
+import '../../../core/services/preset/preset_send_regex.dart';
 import '../../../core/services/preset/tavern_protection_resolver.dart';
 import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/sillytavern/st_macro_renderer.dart';
@@ -85,6 +86,9 @@ class PreparedGeneration {
   /// Send-time Tavern protection plan (jailbreak / anti-truncation / route).
   final TavernRequestPlan? tavernPlan;
 
+  /// Forced thinking budget (0 = off) from the preset or conversation extras.
+  final int? thinkingBudgetOverride;
+
   PreparedGeneration({
     required this.apiMessages,
     required this.toolDefs,
@@ -93,6 +97,7 @@ class PreparedGeneration {
     required this.lastUserImagePaths,
     this.generation,
     this.tavernPlan,
+    this.thinkingBudgetOverride,
   });
 }
 
@@ -225,26 +230,20 @@ class MessageGenerationService {
       contextAlreadyApplied: contextAlreadyApplied,
     );
 
-    // Apply assistant replace-only regexes at send-time (visual stays unchanged).
-    if (assistant != null && assistant.regexRules.isNotEmpty) {
-      for (int i = 0; i < apiMessages.length; i++) {
-        final role = (apiMessages[i]['role'] ?? '').toString();
-        if (role != 'assistant') continue;
-        final raw = (apiMessages[i]['content'] ?? '').toString();
-        if (raw.isEmpty) continue;
-        apiMessages[i]['content'] = applyAssistantRegexes(
-          raw,
-          assistant: assistant,
-          scope: AssistantRegexScope.assistant,
-          target: AssistantRegexTransformTarget.send,
-        );
-      }
-    }
-
     // Render the bound SillyTavern preset into the leading system message and
     // pre/post-history blocks. When the preset has no leading content, fall
     // back to the assistant's own system prompt.
     final preset = await _resolvePreset(assistant, currentConversation);
+
+    // Send-time `promptOnly` rules: both the assistant's own rules and the
+    // preset's `extensions.regex_scripts`. The renderer applies preset rules
+    // for display only, so without this pass "hide the thought chain from the
+    // model" and "compress old summaries" never reach the request.
+    PresetSendRegex.applyToMessages(
+      apiMessages,
+      preset: preset,
+      assistantRules: assistant?.regexRules ?? const <AssistantRegex>[],
+    );
     var sampling = PresetGenerationResolver.resolve(
       assistant: assistant,
       preset: preset,
@@ -255,6 +254,16 @@ class MessageGenerationService {
       preset: preset,
       conversationExtras: currentConversation?.extras,
     );
+    // A preset that turns thoughts off must also switch the provider's native
+    // reasoning off; otherwise the faux <think_nya> chain and the model's own
+    // reasoning both run and the turn costs twice.
+    final thinkingBudgetOverride =
+        PresetGenerationResolver.thinkingBudgetOverride(
+          assistant: assistant,
+          preset: preset,
+          conversationExtras:
+              currentConversation?.extras ?? const <String, dynamic>{},
+        );
     // Tavern variable scopes are loaded once and shared by the preset and
     // worldbook renderers. Missing provider (tests, early startup) degrades to
     // no variable macros rather than failing generation.
@@ -561,6 +570,7 @@ class MessageGenerationService {
       lastUserImagePaths: lastUserImagePaths,
       generation: sampling,
       tavernPlan: tavernPlan,
+      thinkingBudgetOverride: thinkingBudgetOverride,
     );
   }
 
@@ -816,6 +826,7 @@ class MessageGenerationService {
       generationRunId: generationRunId,
       generation: prepared.generation,
       tavernPlan: prepared.tavernPlan,
+      thinkingBudgetOverride: prepared.thinkingBudgetOverride,
     );
   }
 

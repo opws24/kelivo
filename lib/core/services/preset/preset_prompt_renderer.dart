@@ -5,6 +5,7 @@ import '../../models/preset/preset_message_keys.dart';
 import '../../models/preset/preset_prompt_block.dart';
 import '../sillytavern/st_macro_renderer.dart';
 import '../../tavern/services/tavern_variable_snapshot.dart';
+import 'tavern_prompt_sanitizer.dart';
 
 class PresetRenderInput {
   const PresetRenderInput({
@@ -89,15 +90,17 @@ class PresetPromptRenderer {
     for (final block in blocks) {
       final raw = _rawContent(block, input);
       if (raw.trim().isEmpty) continue;
-      final text = StMacroRenderer.render(
-        raw,
-        macroContext,
-        variables: variables,
-        lastUserMessage: lastUser,
-        lastCharMessage: lastChar,
-        dynamic: input.preset.dynamicMacros,
-        random: random,
-        variableSnapshot: input.variableSnapshot,
+      final text = TavernPromptSanitizer.sanitize(
+        StMacroRenderer.render(
+          raw,
+          macroContext,
+          variables: variables,
+          lastUserMessage: lastUser,
+          lastCharMessage: lastChar,
+          dynamic: input.preset.dynamicMacros,
+          random: random,
+          variableSnapshot: input.variableSnapshot,
+        ),
       );
       final transformed = input.transform(text);
       if (transformed.trim().isNotEmpty) {

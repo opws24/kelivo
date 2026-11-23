@@ -21,6 +21,24 @@
 生成后：渠道若报 `length` / `max_tokens`，自动续写（默认最多 2 轮），把第二轮
 文本并入同一条消息；`stop`、工具轮、内部请求都不触发。
 
+### 预设清壳与发送层正则
+
+导入的预设里有一批只有酒馆插件认识的东西。Hearth 在渲染预设时会自动处理：
+
+- `<<<|catgodml|menu:...>>>`、`registerThinkingStep` 这类 SPreset 标记整段删除；
+  只由标记组成的条目会变成空条目并被跳过，不再占首轮 token。
+- `<|sep|>`、`<|merge|>`、`<run_tool_replacement>` 一并删除。
+- `{{// ...}}` 注释由宏渲染器删除。
+- `extensions.regex_scripts` 里的 `promptOnly` 规则现在会**同时**作用于发送给模型
+  的历史（此前只作用于界面显示），并按 SillyTavern 的 `minDepth` 计算距最新消息的深度。
+  这就是「思维链对 AI 隐藏」「旧楼层只留 summary」真正生效的地方。
+- 预设顶层 `show_thoughts: false` 或 `reasoning_effort: "off"/"none"` 会强制把原生
+  思考预算设为 0，避免「原生思考 + `<think_nya>` 伪思考」跑两遍；每个助手或对话仍可
+  用显式设置覆盖。
+
+`tool/apply_tavern_protection.dart` 默认还会写一份「清壳版」：关闭 `<game>` 包裹条目、
+删除 `SPreset` / `tavern_helper` 死数据、加入显示层与发送层的 `<game>` 标签清理规则。
+
 ## 怎么启用
 
 配置写在预设自身 JSON 的 `extensions.kelivo.protection`，重新导入即生效：
@@ -41,7 +59,13 @@ dart run tool/apply_tavern_protection.dart "Meowssiah-2.1.7.json" \
 --no-pin                              不发 allow_fallbacks=false
 --no-wash                             不做话术中和
 --off                                 写入一个显式关闭的配置
+--no-clean-shell                      保留 catgodml 标记和 <game> 包裹
+--materialize                         把 charm/know 文案写成真实 prompt 条目
 ```
+
+`--materialize` 只把纯文本的叙述层写进 prompts（并关闭对应档位，避免重复注入）。
+破甲、抗截断、路由钉死和续写仍留在请求层：它们必须在上下文裁剪之后运行，写进
+prompts 会被裁掉，续写也无法由提示词完成。
 
 写入后的结构：
 

@@ -12,7 +12,10 @@ class TavernSettings {
 
   final BusinessPreferences preferences;
 
-  bool get enabled => preferences.getBool(enabledKey) ?? false;
+  // On by default: frontend cards are the whole point of the panel, and a
+  // preset's HTML/`<think_nya>` visual rules otherwise fall back to raw code
+  // blocks in the bubble.
+  bool get enabled => preferences.getBool(enabledKey) ?? true;
 
   bool get mvuEnabled => preferences.getBool(mvuEnabledKey) ?? true;
 

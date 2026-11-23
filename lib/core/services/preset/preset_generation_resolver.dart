@@ -5,6 +5,33 @@ import '../../models/preset/chat_preset.dart';
 class PresetGenerationResolver {
   const PresetGenerationResolver._();
 
+  /// Resolves a forced thinking budget from the preset (or a per-conversation
+  /// override), or null when the assistant/global setting should decide.
+  ///
+  /// SillyTavern's `show_thoughts` is a UI switch, but a preset that turns it
+  /// off clearly expects no native reasoning to run. A preset that asks for
+  /// `reasoning_effort: "none"` / `"off"` means the same thing.
+  static int? thinkingBudgetOverride({
+    required Assistant? assistant,
+    required ChatPreset? preset,
+    required Map<String, dynamic> conversationExtras,
+  }) {
+    final extra = _asInt(conversationExtras['generation.thinkingBudget']);
+    if (extra != null) return extra;
+    // An explicit per-assistant budget is the user's latest word.
+    if (assistant?.thinkingBudget != null) return null;
+
+    final raw = preset?.raw;
+    if (raw == null) return null;
+    if (raw['show_thoughts'] == false) return 0;
+    final effort = raw['reasoning_effort'];
+    if (effort is String) {
+      final value = effort.trim().toLowerCase();
+      if (value == 'none' || value == 'off') return 0;
+    }
+    return null;
+  }
+
   static GenerationSampling resolve({
     required Assistant? assistant,
     required ChatPreset? preset,

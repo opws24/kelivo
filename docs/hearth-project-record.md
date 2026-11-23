@@ -29,6 +29,52 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-23 · 预设清壳 / 发送层正则 / 关原生思考 / 前端卡默认开启
+
+**目标**：把 Meowssiah 这类 SPreset 预设真正清洗成 Hearth 能直接跑的样子：不再外露
+`<game>`、不再发送 `<<<|catgodml|...>>>` 死标记、不再「原生思考 + `<think_nya>` 伪思考」
+跑两遍；并让预设自带的 `promptOnly` 正则真正作用于发给模型的历史，控制上下文膨胀。
+
+**改动**（`feat/tavern-protection`，提交 `f77eec67`）：
+
+- 新增 `TavernPromptSanitizer`：渲染预设时删除 `<<<|catgodml|...>>>`、`<|sep|>`、
+  `<|merge|>`、`<run_tool_replacement>`；只由标记组成的条目变空后被跳过。
+- 新增 `PresetSendRegex`：`extensions.regex_scripts` 里的 `promptOnly` 规则现在同时作用于
+  发送历史，按 SillyTavern `minDepth` 计算距最新消息的深度；助手自己的规则保持原行为。
+  这修复了「思维链对 AI 隐藏」「旧楼层只留 summary」此前只改界面、不改请求的问题。
+- `PresetGenerationResolver.thinkingBudgetOverride`：预设 `show_thoughts: false` 或
+  `reasoning_effort: "off"/"none"` → 原生思考预算 0；对话 `generation.thinkingBudget`
+  可覆盖；助手显式设置优先。`PreparedGeneration` / `GenerationContext` 透传，
+  推理状态改为在请求准备之后初始化。
+- 酒馆面板 `tavern.panel.enabled` 默认改为开启：否则预设的 HTML/`<think_nya>` 视觉规则
+  不运行，气泡里只剩 `HTML >` 折叠代码块。
+- `tool/apply_tavern_protection.dart` 默认清壳：关闭 `<game>` 包裹条目、删除 170 KB
+  `SPresetSettings` 条目与 `extensions.SPreset` / `tavern_helper`，并追加显示层 + 发送层
+  的 `<game>` 清理正则；新增 `--no-clean-shell` 与 `--materialize`
+  （把 charm/know 文案写成真实 prompt 条目，同时关闭对应档位避免重复注入）。
+
+**验证**：
+
+- 新增 12 个单测（sanitizer 3、发送层正则 4、思考开关 5）；`test/core/services/preset`
+  共 52 项全绿；续写回环测试 2 项全绿。
+- `dart analyze --fatal-infos lib test`：新增代码零问题；剩余 11 条为分支既有
+  （mcp_provider、openai_images、生成的 app_database.g.dart）。
+- 用真实 Meowssiah 跑 CLI：673 KB → 98/100 KB，`show_thoughts=false`，38 个
+  catgodml 条目清零，`<game>` 条目已禁用，`SPresetSettings` 与脚本死数据已移除，
+  两条 `<game>` 清理正则已写入；加强版多出一条 `🛡️守护层·叙述` prompt。
+
+**产物**：
+
+- 预设：`C:\Users\jwz\Desktop\新建文件夹\Meowssiah-2.1.7-守护版.json`（清壳 + strong +
+  1800 字锚，charm/know=off）、`Meowssiah-2.1.7-守护加强版.json`
+  （charm/know=mid，叙述层写进 prompts）。
+- APK：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-preset-clean-2026-11-23.apk`
+  （35,981,537 bytes，sha256
+  `01a7d7aca1191c6583e65840d69cfbe376ee3f914b73893fbfa72dd31bf669e5`；
+  universal，arm64/armeabi-v7a/x86_64 三套 cargokit `.so` 均已确认）。
+- **未做**：前端预设条目开关面板；`desens` 脱敏；幽灵名探针；工具破甲；
+  对 `<user>` 占位符做宏替换。
+
 #### 2026-11-22 · 预设守护层：防截断 / 破甲 / 防路由 / 叙述层
 
 **目标**：导入的 SillyTavern 预设（Meowssiah 一类）和酒馆插件（卢克之光 Anti-Route 4.6.7）

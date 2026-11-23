@@ -29,6 +29,27 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-23 · 守护层格式冲突修复（思考 / 前端同时消失）
+
+**现象**：装新包 + 导入清壳预设后，`<game>` 消失，但模型的 `<think_nya>` 伪思考卡和
+`<summary>`/`<options>` 前端面板一起不出现，正文只剩纯叙述。
+
+**根因（代码确认）**：守护层 `TAVERN_JAIL_POLICY` 的 `<format>只交正文：不写说明、不写摘要`
+被追加在 system prompt 最末尾（预设格式规则之后）。清壳预设之前没有
+`extensions.kelivo.protection`，守护层不生效；导入清壳版后才注入，模型按最后一条指令
+丢掉所有结构标签。`truncationTail` 的「不做归纳」也会压制场记卡。
+
+**改动**：`tavern_protection_profile.dart` 的 `<format>` 改为「预设规定的结构标签属于格式，
+照常完整输出」；`truncationTail` 的「不做归纳」限定到正文收尾，并显式放行场记/小结/选项块。
+预设 JSON 不需要重新生成（文本在 App 里，不在预设里）。
+
+**验证**：新增 `protection text exempts the preset structural blocks` 回归测试；预设 +
+卡片抽取 + 续写共 64 项测试全绿。
+
+**产物**：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-format-fix-2026-11-23.apk`
+（35,981,777 bytes，sha256 `09205f128dad420f8468a4470858728b0e66a75dfc4fa947938e2e760d7e4ee9`，
+3 ABI 的 `libsuper_native_extensions.so` / `libirondash_engine_context_native.so` 已确认）。
+
 #### 2026-11-23 · 预设清壳 / 发送层正则 / 关原生思考 / 前端卡默认开启
 
 **目标**：把 Meowssiah 这类 SPreset 预设真正清洗成 Hearth 能直接跑的样子：不再外露

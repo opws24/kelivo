@@ -42,6 +42,27 @@ void main() {
     expect(plan.applied, contains('底部接管'));
   });
 
+  test('protection text exempts the preset structural blocks', () {
+    // Regression: "只交正文：不写说明、不写摘要" landed after the preset's
+    // format rules and the model dropped <think_nya>/<summary>/<options>, so
+    // both the thinking card and the frontend panels vanished.
+    final messages = _messages();
+    TavernRequestEnricher.prepare(
+      messages: messages,
+      config: TavernProtectionProfile.luke467,
+      family: TavernProviderFamily.openAiChat,
+      requestedModel: 'm',
+    );
+
+    final system = messages
+        .where((m) => m['role'] == 'system')
+        .map(_textOf)
+        .join('\n');
+    expect(system, isNot(contains('只交正文')));
+    expect(system, contains('结构标签'));
+    expect(system, contains('结构块'));
+  });
+
   test('preset phrase neutralization only touches system text', () {
     final messages = _messages();
     TavernRequestEnricher.prepare(

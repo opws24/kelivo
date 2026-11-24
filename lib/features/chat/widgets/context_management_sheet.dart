@@ -19,6 +19,8 @@ class ContextManagementSheet extends StatelessWidget {
     this.onSetFloor,
     this.presetLabel,
     this.onSelectPreset,
+    this.protectionLabel,
+    this.onProtection,
   });
 
   final VoidCallback? onCompress;
@@ -28,6 +30,8 @@ class ContextManagementSheet extends StatelessWidget {
   final VoidCallback? onSetFloor;
   final String? presetLabel;
   final VoidCallback? onSelectPreset;
+  final String? protectionLabel;
+  final VoidCallback? onProtection;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +75,17 @@ class ContextManagementSheet extends StatelessWidget {
             onTap: () {
               Haptics.light();
               onSelectPreset?.call();
+            },
+          ),
+          const SizedBox(height: 8),
+          _OptionRow(
+            icon: Lucide.Shield,
+            label: l10n.tavernProtectionEntry,
+            description:
+                protectionLabel ?? l10n.tavernProtectionEntryConversation,
+            onTap: () {
+              Haptics.light();
+              onProtection?.call();
             },
           ),
           const SizedBox(height: 8),

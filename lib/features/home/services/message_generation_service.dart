@@ -9,6 +9,7 @@ import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/generation_sampling.dart';
 import '../../../core/models/preset/chat_preset.dart';
+import '../../../core/models/preset/tavern_protection.dart';
 import '../../../core/models/preset/preset_prompt_block.dart';
 import '../../../core/models/skills_binding.dart';
 import '../../../core/providers/preset_provider.dart';
@@ -22,6 +23,7 @@ import '../../../core/services/preset/tavern_protection_resolver.dart';
 import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/sillytavern/st_macro_renderer.dart';
 import '../../../core/tavern/models/tavern_context.dart';
+import '../../../core/tavern/tavern_settings.dart';
 import '../../../core/tavern/services/tavern_variable_snapshot.dart';
 import '../../../core/tavern/services/tavern_variable_store.dart';
 import '../../../core/services/api/builtin_tools.dart';
@@ -250,9 +252,18 @@ class MessageGenerationService {
       conversationExtras:
           currentConversation?.extras ?? const <String, dynamic>{},
     );
+    TavernProtectionConfig? protectionDefault;
+    if (contextProvider.mounted) {
+      try {
+        protectionDefault = contextProvider
+            .read<TavernSettings>()
+            .protectionDefault;
+      } catch (_) {}
+    }
     final tavernProtection = TavernProtectionResolver.resolve(
       preset: preset,
       conversationExtras: currentConversation?.extras,
+      globalOverride: protectionDefault,
     );
     // A preset that turns thoughts off must also switch the provider's native
     // reasoning off; otherwise the faux <think_nya> chain and the model's own

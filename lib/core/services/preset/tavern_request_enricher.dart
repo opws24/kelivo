@@ -329,6 +329,9 @@ class TavernRequestEnricher {
     String requestedModel,
   ) {
     if (!config.verifyModel) return null;
+    // AR6's "范围" gates the observer, not the injections: an out-of-scope
+    // model keeps its jail/anti-truncation but is not checked.
+    if (!config.scopeAllows(requestedModel)) return null;
     final alias = config.modelAlias.trim();
     return alias.isNotEmpty ? alias : requestedModel;
   }

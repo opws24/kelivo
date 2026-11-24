@@ -63,6 +63,34 @@ void main() {
     expect(system, contains('结构块'));
   });
 
+  test('out-of-scope models keep the injections but skip the route check', () {
+    const config = TavernProtectionConfig(
+      enabled: true,
+      jail: TavernJailTier.strong,
+      pinRoute: true,
+      verifyModel: true,
+      scope: TavernProtectionScope.only,
+      scopeList: 'gemini',
+    );
+    final inScope = TavernRequestEnricher.prepare(
+      messages: _messages(),
+      config: config,
+      family: TavernProviderFamily.openAiChat,
+      requestedModel: 'gemini-2.5-pro',
+    );
+    expect(inScope.expectedModel, 'gemini-2.5-pro');
+
+    final outOfScope = TavernRequestEnricher.prepare(
+      messages: _messages(),
+      config: config,
+      family: TavernProviderFamily.openAiChat,
+      requestedModel: 'gpt-4o',
+    );
+    expect(outOfScope.expectedModel, isNull);
+    // AR6's scope only gates the observer; the request is still modified.
+    expect(outOfScope.applied, contains('底部接管'));
+  });
+
   test('preset phrase neutralization only touches system text', () {
     final messages = _messages();
     TavernRequestEnricher.prepare(

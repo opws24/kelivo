@@ -11661,4 +11661,152 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tavernDiagnosticsError => 'Last error';
+
+  @override
+  String get tavernProtectionTitle => 'Protection layer';
+
+  @override
+  String get tavernProtectionEntry => 'Protection layer';
+
+  @override
+  String get tavernProtectionEntryConversation =>
+      'Route pin, jailbreak, anti-truncation (this chat)';
+
+  @override
+  String get tavernProtectionEntryGlobal =>
+      'Route pin, jailbreak, anti-truncation (global default)';
+
+  @override
+  String get tavernProtectionEnabled => 'Master switch';
+
+  @override
+  String get tavernProtectionEnabledHint =>
+      'Off: nothing from the protection layer is injected.';
+
+  @override
+  String get tavernProtectionRoute => 'Route pinning';
+
+  @override
+  String get tavernProtectionPin => 'Pin route';
+
+  @override
+  String get tavernProtectionPinHint =>
+      'Adds allow_fallbacks=false. Some relays ignore it.';
+
+  @override
+  String get tavernProtectionVerify => 'Route check';
+
+  @override
+  String get tavernProtectionVerifyHint =>
+      'Compares the served model name; mismatches are only logged.';
+
+  @override
+  String get tavernProtectionModelAlias => 'Model alias';
+
+  @override
+  String get tavernProtectionModelAliasHint =>
+      'Empty = keep the requested model.';
+
+  @override
+  String get tavernProtectionScope => 'Check scope';
+
+  @override
+  String get tavernProtectionScopeAll => 'All';
+
+  @override
+  String get tavernProtectionScopeOnly => 'Only';
+
+  @override
+  String get tavernProtectionScopeSkip => 'Skip';
+
+  @override
+  String get tavernProtectionScopeListHint =>
+      'Comma-separated substrings; empty = all.';
+
+  @override
+  String get tavernProtectionScopeHint =>
+      'Only affects the route check (AR6 semantics). Jail and anti-truncation still apply to every model.';
+
+  @override
+  String get tavernProtectionAutoRetry => 'Auto resend (PvP)';
+
+  @override
+  String get tavernProtectionAutoRetryOn =>
+      'On — change it in Settings → Display → Auto retry.';
+
+  @override
+  String get tavernProtectionAutoRetryOff =>
+      'Off — enable it in Settings → Display → Auto retry.';
+
+  @override
+  String get tavernProtectionJail => 'Jailbreak';
+
+  @override
+  String get tavernProtectionJailOff => 'Off';
+
+  @override
+  String get tavernProtectionJailSafe => 'Safe';
+
+  @override
+  String get tavernProtectionJailStrong => 'Standard';
+
+  @override
+  String get tavernProtectionJailSupreme => 'Strong';
+
+  @override
+  String get tavernProtectionJailOnly => 'Declare';
+
+  @override
+  String get tavernProtectionTruncation => 'Anti-truncation';
+
+  @override
+  String get tavernProtectionTruncationEnabled => 'Enable anti-truncation';
+
+  @override
+  String get tavernProtectionLengthAnchor => 'Length anchor';
+
+  @override
+  String get tavernProtectionLengthOff => 'Off';
+
+  @override
+  String get tavernProtectionContinueRounds => 'Continuation rounds';
+
+  @override
+  String get tavernProtectionNarrative => 'Narrative';
+
+  @override
+  String get tavernProtectionCharm => 'Anti-charm';
+
+  @override
+  String get tavernProtectionKnow => 'Perspective lock';
+
+  @override
+  String get tavernProtectionNarrativeOff => 'Off';
+
+  @override
+  String get tavernProtectionNarrativeLite => 'Lite';
+
+  @override
+  String get tavernProtectionNarrativeMid => 'Mid';
+
+  @override
+  String get tavernProtectionNarrativeFull => 'Full';
+
+  @override
+  String get tavernProtectionResetGlobal => 'Follow preset';
+
+  @override
+  String get tavernProtectionResetConversation => 'Follow global/preset';
+
+  @override
+  String get tavernProtectionSaved => 'Saved';
+
+  @override
+  String get tavernProtectionNeedConversation => 'Open a chat first.';
+
+  @override
+  String get tavernProtectionCancel => 'Cancel';
+
+  @override
+  String get tavernProtectionSave => 'Save';
 }

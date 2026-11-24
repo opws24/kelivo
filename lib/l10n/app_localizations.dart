@@ -21002,6 +21002,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last error'**
   String get tavernDiagnosticsError;
+
+  /// No description provided for @tavernProtectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection layer'**
+  String get tavernProtectionTitle;
+
+  /// No description provided for @tavernProtectionEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection layer'**
+  String get tavernProtectionEntry;
+
+  /// No description provided for @tavernProtectionEntryConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Route pin, jailbreak, anti-truncation (this chat)'**
+  String get tavernProtectionEntryConversation;
+
+  /// No description provided for @tavernProtectionEntryGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Route pin, jailbreak, anti-truncation (global default)'**
+  String get tavernProtectionEntryGlobal;
+
+  /// No description provided for @tavernProtectionEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Master switch'**
+  String get tavernProtectionEnabled;
+
+  /// No description provided for @tavernProtectionEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: nothing from the protection layer is injected.'**
+  String get tavernProtectionEnabledHint;
+
+  /// No description provided for @tavernProtectionRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route pinning'**
+  String get tavernProtectionRoute;
+
+  /// No description provided for @tavernProtectionPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin route'**
+  String get tavernProtectionPin;
+
+  /// No description provided for @tavernProtectionPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds allow_fallbacks=false. Some relays ignore it.'**
+  String get tavernProtectionPinHint;
+
+  /// No description provided for @tavernProtectionVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Route check'**
+  String get tavernProtectionVerify;
+
+  /// No description provided for @tavernProtectionVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Compares the served model name; mismatches are only logged.'**
+  String get tavernProtectionVerifyHint;
+
+  /// No description provided for @tavernProtectionModelAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Model alias'**
+  String get tavernProtectionModelAlias;
+
+  /// No description provided for @tavernProtectionModelAliasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = keep the requested model.'**
+  String get tavernProtectionModelAliasHint;
+
+  /// No description provided for @tavernProtectionScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Check scope'**
+  String get tavernProtectionScope;
+
+  /// No description provided for @tavernProtectionScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tavernProtectionScopeAll;
+
+  /// No description provided for @tavernProtectionScopeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only'**
+  String get tavernProtectionScopeOnly;
+
+  /// No description provided for @tavernProtectionScopeSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get tavernProtectionScopeSkip;
+
+  /// No description provided for @tavernProtectionScopeListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated substrings; empty = all.'**
+  String get tavernProtectionScopeListHint;
+
+  /// No description provided for @tavernProtectionScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only affects the route check (AR6 semantics). Jail and anti-truncation still apply to every model.'**
+  String get tavernProtectionScopeHint;
+
+  /// No description provided for @tavernProtectionAutoRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto resend (PvP)'**
+  String get tavernProtectionAutoRetry;
+
+  /// No description provided for @tavernProtectionAutoRetryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On — change it in Settings → Display → Auto retry.'**
+  String get tavernProtectionAutoRetryOn;
+
+  /// No description provided for @tavernProtectionAutoRetryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — enable it in Settings → Display → Auto retry.'**
+  String get tavernProtectionAutoRetryOff;
+
+  /// No description provided for @tavernProtectionJail.
+  ///
+  /// In en, this message translates to:
+  /// **'Jailbreak'**
+  String get tavernProtectionJail;
+
+  /// No description provided for @tavernProtectionJailOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get tavernProtectionJailOff;
+
+  /// No description provided for @tavernProtectionJailSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe'**
+  String get tavernProtectionJailSafe;
+
+  /// No description provided for @tavernProtectionJailStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get tavernProtectionJailStrong;
+
+  /// No description provided for @tavernProtectionJailSupreme.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get tavernProtectionJailSupreme;
+
+  /// No description provided for @tavernProtectionJailOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Declare'**
+  String get tavernProtectionJailOnly;
+
+  /// No description provided for @tavernProtectionTruncation.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-truncation'**
+  String get tavernProtectionTruncation;
+
+  /// No description provided for @tavernProtectionTruncationEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable anti-truncation'**
+  String get tavernProtectionTruncationEnabled;
+
+  /// No description provided for @tavernProtectionLengthAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Length anchor'**
+  String get tavernProtectionLengthAnchor;
+
+  /// No description provided for @tavernProtectionLengthOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get tavernProtectionLengthOff;
+
+  /// No description provided for @tavernProtectionContinueRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuation rounds'**
+  String get tavernProtectionContinueRounds;
+
+  /// No description provided for @tavernProtectionNarrative.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrative'**
+  String get tavernProtectionNarrative;
+
+  /// No description provided for @tavernProtectionCharm.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-charm'**
+  String get tavernProtectionCharm;
+
+  /// No description provided for @tavernProtectionKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Perspective lock'**
+  String get tavernProtectionKnow;
+
+  /// No description provided for @tavernProtectionNarrativeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get tavernProtectionNarrativeOff;
+
+  /// No description provided for @tavernProtectionNarrativeLite.
+  ///
+  /// In en, this message translates to:
+  /// **'Lite'**
+  String get tavernProtectionNarrativeLite;
+
+  /// No description provided for @tavernProtectionNarrativeMid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mid'**
+  String get tavernProtectionNarrativeMid;
+
+  /// No description provided for @tavernProtectionNarrativeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get tavernProtectionNarrativeFull;
+
+  /// No description provided for @tavernProtectionResetGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow preset'**
+  String get tavernProtectionResetGlobal;
+
+  /// No description provided for @tavernProtectionResetConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow global/preset'**
+  String get tavernProtectionResetConversation;
+
+  /// No description provided for @tavernProtectionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get tavernProtectionSaved;
+
+  /// No description provided for @tavernProtectionNeedConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a chat first.'**
+  String get tavernProtectionNeedConversation;
+
+  /// No description provided for @tavernProtectionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get tavernProtectionCancel;
+
+  /// No description provided for @tavernProtectionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get tavernProtectionSave;
 }
 
 class _AppLocalizationsDelegate

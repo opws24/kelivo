@@ -5,8 +5,9 @@ import 'tavern_protection_profile.dart';
 /// Resolves the protection layer for one generation.
 ///
 /// Precedence: conversation override (`extras['tavern.protection']`) wins over
-/// the preset's own `extensions.kelivo.protection`. A value may be either a
-/// profile name (`"luke467"`) or a full configuration map.
+/// the user-level default (设置 → 酒馆前端), which wins over the preset's own
+/// `extensions.kelivo.protection`. A value may be either a profile name
+/// (`"luke467"`) or a full configuration map.
 class TavernProtectionResolver {
   const TavernProtectionResolver._();
 
@@ -15,10 +16,12 @@ class TavernProtectionResolver {
   static TavernProtectionConfig? resolve({
     ChatPreset? preset,
     Map<String, dynamic>? conversationExtras,
+    TavernProtectionConfig? globalOverride,
   }) {
     final override = conversationExtras?[conversationExtraKey];
     final fromOverride = _parse(override);
     if (fromOverride != null) return fromOverride;
+    if (globalOverride != null) return globalOverride;
 
     final raw = preset?.raw;
     if (raw == null) return null;

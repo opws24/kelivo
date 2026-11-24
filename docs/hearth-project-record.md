@@ -29,6 +29,34 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-24 · 守护层控制面板（AR6 四卡 + 范围）
+
+**目标**：给守护层一个可见的控制面，不再只能改预设 JSON；把 AR6 的「范围」按原意补上。
+
+**改动**：
+
+- `TavernProtectionConfig` 增加 `scope` / `scopeList`，`scopeAllows()` 复刻 AR6 的
+  `scopeMatch`（大小写无关子串、空列表=全部、空模型名=在范围内）。
+- 按 AR6 原意，范围只控制**路由校验**（`_expectedModel` 返回 null），破甲/抗截断/钉路由
+  仍对所有模型生效。
+- `TavernSettings.protectionDefault`：新增用户级默认（`tavern.protection.default`），
+  优先级 对话覆盖 > 用户默认 > 预设块。
+- 新增 `showTavernProtectionSheet`（`lib/features/tavern/widgets/`）：总开关、防路由
+  （钉参数/校验/别名/范围）、破甲档位、抗截断（开关/长度锚/续写轮数）、叙述层（防媚/防全知）。
+  对话入口写在「上下文管理」面板，全局入口写在「设置 → 酒馆前端」。
+- PVP 不重复实现：面板直接显示「自动重试」的开关状态，重发仍由 设置 → 显示 → 自动重试
+  负责（已覆盖 429/503/超时/断网），避免双重退避。
+- 新增 6 个 ARB 键 × 4 语言并重新生成 l10n。
+
+**验证**：新增范围与优先级测试；预设 + 卡片 + 续写共 67 项全绿；定向
+`dart analyze --fatal-infos` 无问题（全库仍有 11 条既有 lint，均在未改动的文件中）。
+全量 `flutter test` 在本机受 `build/native_assets/windows/sqlite3.dll` 占用影响无法跑完，
+属既存环境问题。
+
+**产物**：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-protection-panel-2026-11-24.apk`
+（36,001,493 bytes，sha256 `7f2544e5d3156b951e8e737c3d5e6266242ca937739a1494f2ecde94433366ae`，
+6 个 cargokit .so 已确认）。
+
 #### 2026-11-23 · 守护层格式冲突修复（思考 / 前端同时消失）
 
 **现象**：装新包 + 导入清壳预设后，`<game>` 消失，但模型的 `<think_nya>` 伪思考卡和

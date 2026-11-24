@@ -44,6 +44,7 @@ import '../../chat/widgets/bottom_tools_sheet.dart';
 import '../../chat/widgets/chat_tools_sheet.dart';
 import '../../chat/utils/ensure_conversation.dart';
 import '../../chat/widgets/context_management_sheet.dart';
+import '../../tavern/widgets/tavern_protection_sheet.dart';
 import '../../chat/widgets/reasoning_budget_sheet.dart';
 import '../../search/widgets/search_settings_sheet.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
@@ -2029,6 +2030,14 @@ class _HomePageState extends State<HomePage>
               await Navigator.of(ctx).maybePop();
               if (!mounted) return;
               await _showConversationPresetPicker();
+            },
+            onProtection: () async {
+              await Navigator.of(ctx).maybePop();
+              if (!mounted) return;
+              await showTavernProtectionSheet(
+                context,
+                target: TavernProtectionEditTarget.conversation,
+              );
             },
             onSetFloor: () async {
               await Navigator.of(ctx).maybePop();

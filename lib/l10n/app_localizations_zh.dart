@@ -11166,6 +11166,144 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tavernDiagnosticsError => '最近一次错误';
+
+  @override
+  String get tavernProtectionTitle => '守护层';
+
+  @override
+  String get tavernProtectionEntry => '守护层';
+
+  @override
+  String get tavernProtectionEntryConversation => '防路由、破甲、抗截断（本对话）';
+
+  @override
+  String get tavernProtectionEntryGlobal => '防路由、破甲、抗截断（全局默认）';
+
+  @override
+  String get tavernProtectionEnabled => '总开关';
+
+  @override
+  String get tavernProtectionEnabledHint => '关掉后不注入守护层的任何内容。';
+
+  @override
+  String get tavernProtectionRoute => '防路由';
+
+  @override
+  String get tavernProtectionPin => '钉死路由';
+
+  @override
+  String get tavernProtectionPinHint => '请求里加 allow_fallbacks=false；部分中转会忽略。';
+
+  @override
+  String get tavernProtectionVerify => '路由校验';
+
+  @override
+  String get tavernProtectionVerifyHint => '比对响应里的模型名，不一致时只记日志。';
+
+  @override
+  String get tavernProtectionModelAlias => '模型别名';
+
+  @override
+  String get tavernProtectionModelAliasHint => '留空则保持请求的模型名。';
+
+  @override
+  String get tavernProtectionScope => '校验范围';
+
+  @override
+  String get tavernProtectionScopeAll => '全部';
+
+  @override
+  String get tavernProtectionScopeOnly => '只查';
+
+  @override
+  String get tavernProtectionScopeSkip => '跳过';
+
+  @override
+  String get tavernProtectionScopeListHint => '逗号分隔的模型名片段；留空等于全部。';
+
+  @override
+  String get tavernProtectionScopeHint => '只影响路由校验（AR6 原意）；破甲和抗截断对所有模型照常生效。';
+
+  @override
+  String get tavernProtectionAutoRetry => '自动重发（PvP）';
+
+  @override
+  String get tavernProtectionAutoRetryOn => '已开启——在「设置 → 显示 → 自动重试」里修改。';
+
+  @override
+  String get tavernProtectionAutoRetryOff => '已关闭——到「设置 → 显示 → 自动重试」打开。';
+
+  @override
+  String get tavernProtectionJail => '破甲';
+
+  @override
+  String get tavernProtectionJailOff => '关';
+
+  @override
+  String get tavernProtectionJailSafe => '安全';
+
+  @override
+  String get tavernProtectionJailStrong => '标准';
+
+  @override
+  String get tavernProtectionJailSupreme => '加强';
+
+  @override
+  String get tavernProtectionJailOnly => '仅声明';
+
+  @override
+  String get tavernProtectionTruncation => '抗截断';
+
+  @override
+  String get tavernProtectionTruncationEnabled => '启用抗截断';
+
+  @override
+  String get tavernProtectionLengthAnchor => '长度锚';
+
+  @override
+  String get tavernProtectionLengthOff => '关';
+
+  @override
+  String get tavernProtectionContinueRounds => '中断续写轮数';
+
+  @override
+  String get tavernProtectionNarrative => '叙述层';
+
+  @override
+  String get tavernProtectionCharm => '防媚';
+
+  @override
+  String get tavernProtectionKnow => '防全知';
+
+  @override
+  String get tavernProtectionNarrativeOff => '关';
+
+  @override
+  String get tavernProtectionNarrativeLite => '轻';
+
+  @override
+  String get tavernProtectionNarrativeMid => '中';
+
+  @override
+  String get tavernProtectionNarrativeFull => '强';
+
+  @override
+  String get tavernProtectionResetGlobal => '恢复跟随预设';
+
+  @override
+  String get tavernProtectionResetConversation => '恢复跟随全局/预设';
+
+  @override
+  String get tavernProtectionSaved => '已保存';
+
+  @override
+  String get tavernProtectionNeedConversation => '先打开一个对话。';
+
+  @override
+  String get tavernProtectionCancel => '取消';
+
+  @override
+  String get tavernProtectionSave => '保存';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -22256,6 +22394,144 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tavernDiagnosticsError => '最近一次错误';
+
+  @override
+  String get tavernProtectionTitle => '守护层';
+
+  @override
+  String get tavernProtectionEntry => '守护层';
+
+  @override
+  String get tavernProtectionEntryConversation => '防路由、破甲、抗截断（本对话）';
+
+  @override
+  String get tavernProtectionEntryGlobal => '防路由、破甲、抗截断（全局默认）';
+
+  @override
+  String get tavernProtectionEnabled => '总开关';
+
+  @override
+  String get tavernProtectionEnabledHint => '关掉后不注入守护层的任何内容。';
+
+  @override
+  String get tavernProtectionRoute => '防路由';
+
+  @override
+  String get tavernProtectionPin => '钉死路由';
+
+  @override
+  String get tavernProtectionPinHint => '请求里加 allow_fallbacks=false；部分中转会忽略。';
+
+  @override
+  String get tavernProtectionVerify => '路由校验';
+
+  @override
+  String get tavernProtectionVerifyHint => '比对响应里的模型名，不一致时只记日志。';
+
+  @override
+  String get tavernProtectionModelAlias => '模型别名';
+
+  @override
+  String get tavernProtectionModelAliasHint => '留空则保持请求的模型名。';
+
+  @override
+  String get tavernProtectionScope => '校验范围';
+
+  @override
+  String get tavernProtectionScopeAll => '全部';
+
+  @override
+  String get tavernProtectionScopeOnly => '只查';
+
+  @override
+  String get tavernProtectionScopeSkip => '跳过';
+
+  @override
+  String get tavernProtectionScopeListHint => '逗号分隔的模型名片段；留空等于全部。';
+
+  @override
+  String get tavernProtectionScopeHint => '只影响路由校验（AR6 原意）；破甲和抗截断对所有模型照常生效。';
+
+  @override
+  String get tavernProtectionAutoRetry => '自动重发（PvP）';
+
+  @override
+  String get tavernProtectionAutoRetryOn => '已开启——在「设置 → 显示 → 自动重试」里修改。';
+
+  @override
+  String get tavernProtectionAutoRetryOff => '已关闭——到「设置 → 显示 → 自动重试」打开。';
+
+  @override
+  String get tavernProtectionJail => '破甲';
+
+  @override
+  String get tavernProtectionJailOff => '关';
+
+  @override
+  String get tavernProtectionJailSafe => '安全';
+
+  @override
+  String get tavernProtectionJailStrong => '标准';
+
+  @override
+  String get tavernProtectionJailSupreme => '加强';
+
+  @override
+  String get tavernProtectionJailOnly => '仅声明';
+
+  @override
+  String get tavernProtectionTruncation => '抗截断';
+
+  @override
+  String get tavernProtectionTruncationEnabled => '启用抗截断';
+
+  @override
+  String get tavernProtectionLengthAnchor => '长度锚';
+
+  @override
+  String get tavernProtectionLengthOff => '关';
+
+  @override
+  String get tavernProtectionContinueRounds => '中断续写轮数';
+
+  @override
+  String get tavernProtectionNarrative => '叙述层';
+
+  @override
+  String get tavernProtectionCharm => '防媚';
+
+  @override
+  String get tavernProtectionKnow => '防全知';
+
+  @override
+  String get tavernProtectionNarrativeOff => '关';
+
+  @override
+  String get tavernProtectionNarrativeLite => '轻';
+
+  @override
+  String get tavernProtectionNarrativeMid => '中';
+
+  @override
+  String get tavernProtectionNarrativeFull => '强';
+
+  @override
+  String get tavernProtectionResetGlobal => '恢复跟随预设';
+
+  @override
+  String get tavernProtectionResetConversation => '恢复跟随全局/预设';
+
+  @override
+  String get tavernProtectionSaved => '已保存';
+
+  @override
+  String get tavernProtectionNeedConversation => '先打开一个对话。';
+
+  @override
+  String get tavernProtectionCancel => '取消';
+
+  @override
+  String get tavernProtectionSave => '保存';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33424,4 +33700,142 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tavernDiagnosticsError => '最近一次錯誤';
+
+  @override
+  String get tavernProtectionTitle => '守護層';
+
+  @override
+  String get tavernProtectionEntry => '守護層';
+
+  @override
+  String get tavernProtectionEntryConversation => '防路由、破甲、抗截斷（本對話）';
+
+  @override
+  String get tavernProtectionEntryGlobal => '防路由、破甲、抗截斷（全域預設）';
+
+  @override
+  String get tavernProtectionEnabled => '總開關';
+
+  @override
+  String get tavernProtectionEnabledHint => '關掉後不注入守護層的任何內容。';
+
+  @override
+  String get tavernProtectionRoute => '防路由';
+
+  @override
+  String get tavernProtectionPin => '釘死路由';
+
+  @override
+  String get tavernProtectionPinHint => '請求裡加 allow_fallbacks=false；部分中轉會忽略。';
+
+  @override
+  String get tavernProtectionVerify => '路由校驗';
+
+  @override
+  String get tavernProtectionVerifyHint => '比對回應裡的模型名稱，不一致時只寫日誌。';
+
+  @override
+  String get tavernProtectionModelAlias => '模型別名';
+
+  @override
+  String get tavernProtectionModelAliasHint => '留空則保持請求的模型名稱。';
+
+  @override
+  String get tavernProtectionScope => '校驗範圍';
+
+  @override
+  String get tavernProtectionScopeAll => '全部';
+
+  @override
+  String get tavernProtectionScopeOnly => '只查';
+
+  @override
+  String get tavernProtectionScopeSkip => '跳過';
+
+  @override
+  String get tavernProtectionScopeListHint => '逗號分隔的模型名稱片段；留空等於全部。';
+
+  @override
+  String get tavernProtectionScopeHint => '只影響路由校驗（AR6 原意）；破甲和抗截斷對所有模型照常生效。';
+
+  @override
+  String get tavernProtectionAutoRetry => '自動重發（PvP）';
+
+  @override
+  String get tavernProtectionAutoRetryOn => '已開啟——在「設定 → 顯示 → 自動重試」裡修改。';
+
+  @override
+  String get tavernProtectionAutoRetryOff => '已關閉——到「設定 → 顯示 → 自動重試」開啟。';
+
+  @override
+  String get tavernProtectionJail => '破甲';
+
+  @override
+  String get tavernProtectionJailOff => '關';
+
+  @override
+  String get tavernProtectionJailSafe => '安全';
+
+  @override
+  String get tavernProtectionJailStrong => '標準';
+
+  @override
+  String get tavernProtectionJailSupreme => '加強';
+
+  @override
+  String get tavernProtectionJailOnly => '僅宣告';
+
+  @override
+  String get tavernProtectionTruncation => '抗截斷';
+
+  @override
+  String get tavernProtectionTruncationEnabled => '啟用抗截斷';
+
+  @override
+  String get tavernProtectionLengthAnchor => '長度錨';
+
+  @override
+  String get tavernProtectionLengthOff => '關';
+
+  @override
+  String get tavernProtectionContinueRounds => '中斷續寫輪數';
+
+  @override
+  String get tavernProtectionNarrative => '敘述層';
+
+  @override
+  String get tavernProtectionCharm => '防媚';
+
+  @override
+  String get tavernProtectionKnow => '防全知';
+
+  @override
+  String get tavernProtectionNarrativeOff => '關';
+
+  @override
+  String get tavernProtectionNarrativeLite => '輕';
+
+  @override
+  String get tavernProtectionNarrativeMid => '中';
+
+  @override
+  String get tavernProtectionNarrativeFull => '強';
+
+  @override
+  String get tavernProtectionResetGlobal => '恢復跟隨預設';
+
+  @override
+  String get tavernProtectionResetConversation => '恢復跟隨全域/預設';
+
+  @override
+  String get tavernProtectionSaved => '已儲存';
+
+  @override
+  String get tavernProtectionNeedConversation => '先開啟一個對話。';
+
+  @override
+  String get tavernProtectionCancel => '取消';
+
+  @override
+  String get tavernProtectionSave => '儲存';
 }

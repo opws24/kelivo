@@ -60,6 +60,63 @@ void main() {
     expect(config.wash, isFalse);
   });
 
+  test('global default wins over the preset but loses to the conversation', () {
+    final preset = _preset({
+      'extensions': {
+        'kelivo': {
+          'protection': {'profile': 'luke467'},
+        },
+      },
+    });
+    const global = TavernProtectionConfig(
+      enabled: true,
+      jail: TavernJailTier.only,
+    );
+    final fromGlobal = TavernProtectionResolver.resolve(
+      preset: preset,
+      globalOverride: global,
+    );
+    expect(fromGlobal!.jail, TavernJailTier.only);
+
+    final fromConversation = TavernProtectionResolver.resolve(
+      preset: preset,
+      globalOverride: global,
+      conversationExtras: const {
+        'tavern.protection': {'enabled': true, 'jail': 'off'},
+      },
+    );
+    expect(fromConversation!.jail, TavernJailTier.off);
+  });
+
+  test('scope mirrors AR6 matching rules', () {
+    const all = TavernProtectionConfig(scope: TavernProtectionScope.all);
+    expect(all.scopeAllows('anything'), isTrue);
+
+    const only = TavernProtectionConfig(
+      scope: TavernProtectionScope.only,
+      scopeList: 'gemini, claude',
+    );
+    expect(only.scopeAllows('pg-gemini-4'), isTrue);
+    expect(only.scopeAllows('gpt-4o'), isFalse);
+    // An empty list never silently excludes everything.
+    expect(
+      const TavernProtectionConfig(
+        scope: TavernProtectionScope.only,
+        scopeList: ' , ',
+      ).scopeAllows('gpt-4o'),
+      isTrue,
+    );
+    // An unknown model name is "anon", not out of scope.
+    expect(only.scopeAllows(''), isTrue);
+
+    const skip = TavernProtectionConfig(
+      scope: TavernProtectionScope.skip,
+      scopeList: 'gemini',
+    );
+    expect(skip.scopeAllows('gemini-2.5'), isFalse);
+    expect(skip.scopeAllows('gpt-4o'), isTrue);
+  });
+
   test('SillyTavern import keeps the block in the untouched JSON', () {
     final preset = parsePresetJson({
       'temperature': 0.9,

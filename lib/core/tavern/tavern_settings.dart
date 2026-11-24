@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import '../database/business_preferences.dart';
+import '../models/preset/tavern_protection.dart';
 
 /// Persisted switches for the frontend-card panel.
 ///
@@ -23,4 +26,31 @@ class TavernSettings {
 
   Future<void> setMvuEnabled(bool value) =>
       preferences.setBool(mvuEnabledKey, value);
+
+  /// User-level protection override edited from 设置 → 酒馆前端.
+  ///
+  /// Precedence at send time: conversation override > this > preset block.
+  /// An empty string means "follow the preset".
+  static const String protectionKey = 'tavern.protection.default';
+
+  TavernProtectionConfig? get protectionDefault {
+    final raw = preferences.getString(protectionKey);
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return TavernProtectionConfig.fromJson(
+          decoded.map((key, value) => MapEntry(key.toString(), value)),
+        );
+      }
+    } catch (_) {
+      // A corrupt preference must not block generation.
+    }
+    return null;
+  }
+
+  Future<void> setProtectionDefault(TavernProtectionConfig? config) async {
+    final encoded = config == null ? '' : jsonEncode(config.toJson());
+    await preferences.setString(protectionKey, encoded);
+  }
 }

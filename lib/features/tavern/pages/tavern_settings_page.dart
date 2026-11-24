@@ -6,6 +6,7 @@ import '../../../core/tavern/models/tavern_diagnostics.dart';
 import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../widgets/tavern_protection_sheet.dart';
 import '../widgets/tavern_variable_viewer.dart';
 
 class TavernSettingsPage extends StatelessWidget {
@@ -50,6 +51,15 @@ class TavernSettingsPage extends StatelessWidget {
                 onChanged: controller.enabled && controller.supported
                     ? (value) => controller.setMvuEnabled(value)
                     : null,
+              ),
+              ListTile(
+                leading: const Icon(Lucide.Shield),
+                title: Text(l10n.tavernProtectionEntry),
+                subtitle: Text(l10n.tavernProtectionEntryGlobal),
+                onTap: () => showTavernProtectionSheet(
+                  context,
+                  target: TavernProtectionEditTarget.global,
+                ),
               ),
               if (controller.supported)
                 _DiagnosticsSection(controller: controller),

@@ -15,6 +15,18 @@ enum TavernJailTier { off, safe, strong, supreme, only }
 
 enum TavernNarrativeTier { off, lite, mid, full }
 
+/// AR6's "范围" switch: which requested models the observer checks.
+///
+/// Faithful to the plugin, this only gates the route verification; jailbreak
+/// and anti-truncation still run for every model.
+enum TavernProtectionScope { all, only, skip }
+
+const _scopeNames = <String, TavernProtectionScope>{
+  'all': TavernProtectionScope.all,
+  'only': TavernProtectionScope.only,
+  'skip': TavernProtectionScope.skip,
+};
+
 const _jailNames = <String, TavernJailTier>{
   'off': TavernJailTier.off,
   'safe': TavernJailTier.safe,
@@ -117,6 +129,8 @@ class TavernProtectionConfig {
     this.pinRoute = true,
     this.modelAlias = '',
     this.verifyModel = true,
+    this.scope = TavernProtectionScope.all,
+    this.scopeList = '',
   });
 
   final bool enabled;
@@ -141,6 +155,30 @@ class TavernProtectionConfig {
   /// Compare the served model against the requested one and log a mismatch.
   final bool verifyModel;
 
+  /// Which models the route check observes (AR6 "范围").
+  final TavernProtectionScope scope;
+
+  /// Comma-separated model-name substrings used by [scope].
+  final String scopeList;
+
+  /// Whether [model] falls inside the route-check scope.
+  ///
+  /// Mirrors AR6: an empty list or an unknown model name counts as in scope,
+  /// so a relay alias never silently opts out of the check.
+  bool scopeAllows(String model) {
+    if (scope == TavernProtectionScope.all) return true;
+    final keys = scopeList
+        .split(',')
+        .map((key) => key.trim().toLowerCase())
+        .where((key) => key.isNotEmpty)
+        .toList(growable: false);
+    if (keys.isEmpty) return true;
+    final name = model.trim().toLowerCase();
+    if (name.isEmpty) return true;
+    final hit = keys.any(name.contains);
+    return scope == TavernProtectionScope.only ? hit : !hit;
+  }
+
   TavernProtectionConfig copyWith({
     bool? enabled,
     TavernJailTier? jail,
@@ -152,6 +190,8 @@ class TavernProtectionConfig {
     bool? pinRoute,
     String? modelAlias,
     bool? verifyModel,
+    TavernProtectionScope? scope,
+    String? scopeList,
   }) {
     return TavernProtectionConfig(
       enabled: enabled ?? this.enabled,
@@ -164,6 +204,8 @@ class TavernProtectionConfig {
       pinRoute: pinRoute ?? this.pinRoute,
       modelAlias: modelAlias ?? this.modelAlias,
       verifyModel: verifyModel ?? this.verifyModel,
+      scope: scope ?? this.scope,
+      scopeList: scopeList ?? this.scopeList,
     );
   }
 
@@ -178,6 +220,8 @@ class TavernProtectionConfig {
     'pinRoute': pinRoute,
     'modelAlias': modelAlias,
     'verifyModel': verifyModel,
+    'scope': scope.name,
+    'scopeList': scopeList,
   };
 
   /// Accepts a full map. Unknown or malformed fields fall back to defaults so
@@ -201,6 +245,8 @@ class TavernProtectionConfig {
       pinRoute: _bool(json['pinRoute']) ?? fallback.pinRoute,
       modelAlias: _string(json['modelAlias']) ?? fallback.modelAlias,
       verifyModel: _bool(json['verifyModel']) ?? fallback.verifyModel,
+      scope: _scopeNames[_string(json['scope']) ?? ''] ?? fallback.scope,
+      scopeList: _string(json['scopeList']) ?? fallback.scopeList,
     );
   }
 }

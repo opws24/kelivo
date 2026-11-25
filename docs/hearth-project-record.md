@@ -44,9 +44,10 @@
 **验证**：`textOf` 多模态压平、环形缓冲上限、导出格式共 3 个测试；预设 + 酒馆 + 续写
 共 102 项全绿；定向 analyze 无问题。
 
-**产物**：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-prompt-inspector-2026-11-25.apk`
-（36,021,085 bytes，sha256 `8fce6214f330b53b7adc7dd9d5c0acb1bd42f95f79ccf9e7d1fb1b8a87039758`，
-6 个 cargokit .so 已确认）。
+**产物**：`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.7-prompt-inspector-2026-11-25.apk`
+（36,021,085 bytes，versionName 1.2.7 / versionCode 74，
+sha256 `c0b0348bc5a47065f83179eb7d54f9a34b2a26503983179eb65e12df8753bfc4`，
+6 个 cargokit .so 已确认）。此前同名功能的 1.2.6+73 包已被这一版取代。
 
 #### 2026-11-25 · 路由报告（把日志里的结论拿出来）
 

@@ -11349,6 +11349,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tavernRouteLatest => '上一轮';
+
+  @override
+  String get tavernPromptInspector => '本轮提示词';
+
+  @override
+  String get tavernPromptInspectorSubtitle => '最近一次请求实际发出去的消息';
+
+  @override
+  String get tavernPromptEmpty => '还没有记录。先发一条消息，再回到这里。';
+
+  @override
+  String get tavernPromptCopyAll => '复制全部';
+
+  @override
+  String get tavernPromptCopied => '已复制';
+
+  @override
+  String get tavernPromptClear => '清空';
+
+  @override
+  String get tavernPromptCleared => '记录已清空';
+
+  @override
+  String get tavernPromptRoleSystem => '系统';
+
+  @override
+  String get tavernPromptRoleUser => '用户';
+
+  @override
+  String get tavernPromptRoleAssistant => '助手';
+
+  @override
+  String get tavernPromptRoleTool => '工具';
+
+  @override
+  String get tavernPromptFilterAll => '全部';
+
+  @override
+  String get tavernPromptApplied => '本轮注入';
+
+  @override
+  String tavernPromptChars(int count) {
+    return '$count 字';
+  }
+
+  @override
+  String get tavernPromptHint => '这里就是模型真正读到的东西，包含守护层注入。点开消息看全文。';
+
+  @override
+  String get tavernPromptHistory => '最近的请求';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -22622,6 +22672,56 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tavernRouteLatest => '上一轮';
+
+  @override
+  String get tavernPromptInspector => '本轮提示词';
+
+  @override
+  String get tavernPromptInspectorSubtitle => '最近一次请求实际发出去的消息';
+
+  @override
+  String get tavernPromptEmpty => '还没有记录。先发一条消息，再回到这里。';
+
+  @override
+  String get tavernPromptCopyAll => '复制全部';
+
+  @override
+  String get tavernPromptCopied => '已复制';
+
+  @override
+  String get tavernPromptClear => '清空';
+
+  @override
+  String get tavernPromptCleared => '记录已清空';
+
+  @override
+  String get tavernPromptRoleSystem => '系统';
+
+  @override
+  String get tavernPromptRoleUser => '用户';
+
+  @override
+  String get tavernPromptRoleAssistant => '助手';
+
+  @override
+  String get tavernPromptRoleTool => '工具';
+
+  @override
+  String get tavernPromptFilterAll => '全部';
+
+  @override
+  String get tavernPromptApplied => '本轮注入';
+
+  @override
+  String tavernPromptChars(int count) {
+    return '$count 字';
+  }
+
+  @override
+  String get tavernPromptHint => '这里就是模型真正读到的东西，包含守护层注入。点开消息看全文。';
+
+  @override
+  String get tavernPromptHistory => '最近的请求';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33973,4 +34073,54 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tavernRouteLatest => '上一輪';
+
+  @override
+  String get tavernPromptInspector => '本輪提示詞';
+
+  @override
+  String get tavernPromptInspectorSubtitle => '最近一次請求實際送出的訊息';
+
+  @override
+  String get tavernPromptEmpty => '還沒有記錄。先送出一則訊息，再回到這裡。';
+
+  @override
+  String get tavernPromptCopyAll => '複製全部';
+
+  @override
+  String get tavernPromptCopied => '已複製';
+
+  @override
+  String get tavernPromptClear => '清空';
+
+  @override
+  String get tavernPromptCleared => '記錄已清空';
+
+  @override
+  String get tavernPromptRoleSystem => '系統';
+
+  @override
+  String get tavernPromptRoleUser => '使用者';
+
+  @override
+  String get tavernPromptRoleAssistant => '助手';
+
+  @override
+  String get tavernPromptRoleTool => '工具';
+
+  @override
+  String get tavernPromptFilterAll => '全部';
+
+  @override
+  String get tavernPromptApplied => '本輪注入';
+
+  @override
+  String tavernPromptChars(int count) {
+    return '$count 字';
+  }
+
+  @override
+  String get tavernPromptHint => '這裡就是模型真正讀到的內容，包含守護層注入。點開訊息看全文。';
+
+  @override
+  String get tavernPromptHistory => '最近的請求';
 }

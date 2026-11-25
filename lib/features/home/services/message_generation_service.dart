@@ -23,6 +23,7 @@ import '../../../core/services/preset/tavern_protection_resolver.dart';
 import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/sillytavern/st_macro_renderer.dart';
 import '../../../core/tavern/models/tavern_context.dart';
+import '../../../core/tavern/services/tavern_prompt_capture.dart';
 import '../../../core/tavern/tavern_settings.dart';
 import '../../../core/tavern/services/tavern_variable_snapshot.dart';
 import '../../../core/tavern/services/tavern_variable_store.dart';
@@ -560,6 +561,30 @@ class MessageGenerationService {
         debugPrint('[Tavern] ${tavernPlan.applied.join(' / ')}');
       }
     }
+
+    // Capture the exact outgoing payload for the in-app inspector. This runs
+    // after every pass (preset, world book, protection), so what the user
+    // reads is what the model reads.
+    TavernPromptCapture.instance.add(
+      TavernPromptSnapshot(
+        time: DateTime.now(),
+        conversationId: currentConversation?.id ?? '',
+        assistantName: assistant?.name ?? '',
+        modelId: modelId,
+        providerLabel: cfg.name.trim().isNotEmpty
+            ? cfg.name.trim()
+            : providerKey,
+        maxTokens: sampling.maxTokens,
+        applied: tavernPlan?.applied ?? const <String>[],
+        messages: [
+          for (final message in apiMessages)
+            TavernPromptMessage(
+              role: '${message['role'] ?? ''}',
+              text: TavernPromptSnapshot.textOf(message['content']),
+            ),
+        ],
+      ),
+    );
 
     final onToolCall = toolDefs.isNotEmpty
         ? generationController.buildToolCallHandler(

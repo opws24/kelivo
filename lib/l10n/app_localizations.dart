@@ -21368,6 +21368,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last turn'**
   String get tavernRouteLatest;
+
+  /// No description provided for @tavernPromptInspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent prompt'**
+  String get tavernPromptInspector;
+
+  /// No description provided for @tavernPromptInspectorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact messages sent on the last request'**
+  String get tavernPromptInspectorSubtitle;
+
+  /// No description provided for @tavernPromptEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing captured yet. Send a message, then open this page.'**
+  String get tavernPromptEmpty;
+
+  /// No description provided for @tavernPromptCopyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all'**
+  String get tavernPromptCopyAll;
+
+  /// No description provided for @tavernPromptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get tavernPromptCopied;
+
+  /// No description provided for @tavernPromptClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get tavernPromptClear;
+
+  /// No description provided for @tavernPromptCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Captures cleared'**
+  String get tavernPromptCleared;
+
+  /// No description provided for @tavernPromptRoleSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get tavernPromptRoleSystem;
+
+  /// No description provided for @tavernPromptRoleUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get tavernPromptRoleUser;
+
+  /// No description provided for @tavernPromptRoleAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get tavernPromptRoleAssistant;
+
+  /// No description provided for @tavernPromptRoleTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool'**
+  String get tavernPromptRoleTool;
+
+  /// No description provided for @tavernPromptFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tavernPromptFilterAll;
+
+  /// No description provided for @tavernPromptApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Injected this turn'**
+  String get tavernPromptApplied;
+
+  /// No description provided for @tavernPromptChars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chars'**
+  String tavernPromptChars(int count);
+
+  /// No description provided for @tavernPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what the model actually reads, including protection injections. Tap a message to expand it.'**
+  String get tavernPromptHint;
+
+  /// No description provided for @tavernPromptHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Captured requests'**
+  String get tavernPromptHistory;
 }
 
 class _AppLocalizationsDelegate

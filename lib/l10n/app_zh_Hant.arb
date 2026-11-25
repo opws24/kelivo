@@ -4284,5 +4284,28 @@
   "tavernRouteEmpty": "還沒有記錄。發一則訊息後會自動出現。",
   "tavernRouteClear": "清空記錄",
   "tavernRouteClearDone": "路由記錄已清空",
-  "tavernRouteLatest": "上一輪"
+  "tavernRouteLatest": "上一輪",
+  "tavernPromptInspector": "本輪提示詞",
+  "tavernPromptInspectorSubtitle": "最近一次請求實際送出的訊息",
+  "tavernPromptEmpty": "還沒有記錄。先送出一則訊息，再回到這裡。",
+  "tavernPromptCopyAll": "複製全部",
+  "tavernPromptCopied": "已複製",
+  "tavernPromptClear": "清空",
+  "tavernPromptCleared": "記錄已清空",
+  "tavernPromptRoleSystem": "系統",
+  "tavernPromptRoleUser": "使用者",
+  "tavernPromptRoleAssistant": "助手",
+  "tavernPromptRoleTool": "工具",
+  "tavernPromptFilterAll": "全部",
+  "tavernPromptApplied": "本輪注入",
+  "tavernPromptChars": "{count} 字",
+  "tavernPromptHint": "這裡就是模型真正讀到的內容，包含守護層注入。點開訊息看全文。",
+  "tavernPromptHistory": "最近的請求",
+  "@tavernPromptChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

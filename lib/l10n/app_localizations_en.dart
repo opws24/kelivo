@@ -11856,4 +11856,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tavernRouteLatest => 'Last turn';
+
+  @override
+  String get tavernPromptInspector => 'Sent prompt';
+
+  @override
+  String get tavernPromptInspectorSubtitle =>
+      'The exact messages sent on the last request';
+
+  @override
+  String get tavernPromptEmpty =>
+      'Nothing captured yet. Send a message, then open this page.';
+
+  @override
+  String get tavernPromptCopyAll => 'Copy all';
+
+  @override
+  String get tavernPromptCopied => 'Copied';
+
+  @override
+  String get tavernPromptClear => 'Clear';
+
+  @override
+  String get tavernPromptCleared => 'Captures cleared';
+
+  @override
+  String get tavernPromptRoleSystem => 'System';
+
+  @override
+  String get tavernPromptRoleUser => 'User';
+
+  @override
+  String get tavernPromptRoleAssistant => 'Assistant';
+
+  @override
+  String get tavernPromptRoleTool => 'Tool';
+
+  @override
+  String get tavernPromptFilterAll => 'All';
+
+  @override
+  String get tavernPromptApplied => 'Injected this turn';
+
+  @override
+  String tavernPromptChars(int count) {
+    return '$count chars';
+  }
+
+  @override
+  String get tavernPromptHint =>
+      'This is what the model actually reads, including protection injections. Tap a message to expand it.';
+
+  @override
+  String get tavernPromptHistory => 'Captured requests';
 }

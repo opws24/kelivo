@@ -4260,5 +4260,28 @@
   "tavernRouteEmpty": "还没有记录。发一条消息后会自动出现。",
   "tavernRouteClear": "清空记录",
   "tavernRouteClearDone": "路由记录已清空",
-  "tavernRouteLatest": "上一轮"
+  "tavernRouteLatest": "上一轮",
+  "tavernPromptInspector": "本轮提示词",
+  "tavernPromptInspectorSubtitle": "最近一次请求实际发出去的消息",
+  "tavernPromptEmpty": "还没有记录。先发一条消息，再回到这里。",
+  "tavernPromptCopyAll": "复制全部",
+  "tavernPromptCopied": "已复制",
+  "tavernPromptClear": "清空",
+  "tavernPromptCleared": "记录已清空",
+  "tavernPromptRoleSystem": "系统",
+  "tavernPromptRoleUser": "用户",
+  "tavernPromptRoleAssistant": "助手",
+  "tavernPromptRoleTool": "工具",
+  "tavernPromptFilterAll": "全部",
+  "tavernPromptApplied": "本轮注入",
+  "tavernPromptChars": "{count} 字",
+  "tavernPromptHint": "这里就是模型真正读到的东西，包含守护层注入。点开消息看全文。",
+  "tavernPromptHistory": "最近的请求",
+  "@tavernPromptChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

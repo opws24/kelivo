@@ -8,6 +8,7 @@ import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../widgets/tavern_protection_sheet.dart';
+import 'tavern_prompt_inspector_page.dart';
 import 'tavern_route_report_page.dart';
 import '../widgets/tavern_variable_viewer.dart';
 
@@ -86,6 +87,16 @@ class TavernSettingsPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const TavernRouteReportPage(),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Lucide.Eye),
+                title: Text(l10n.tavernPromptInspector),
+                subtitle: Text(l10n.tavernPromptInspectorSubtitle),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TavernPromptInspectorPage(),
                   ),
                 ),
               ),

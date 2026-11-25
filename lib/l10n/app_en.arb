@@ -5235,5 +5235,28 @@
   "tavernRouteEmpty": "No checks yet. Send a message and they will appear here.",
   "tavernRouteClear": "Clear records",
   "tavernRouteClearDone": "Route records cleared",
-  "tavernRouteLatest": "Last turn"
+  "tavernRouteLatest": "Last turn",
+  "tavernPromptInspector": "Sent prompt",
+  "tavernPromptInspectorSubtitle": "The exact messages sent on the last request",
+  "tavernPromptEmpty": "Nothing captured yet. Send a message, then open this page.",
+  "tavernPromptCopyAll": "Copy all",
+  "tavernPromptCopied": "Copied",
+  "tavernPromptClear": "Clear",
+  "tavernPromptCleared": "Captures cleared",
+  "tavernPromptRoleSystem": "System",
+  "tavernPromptRoleUser": "User",
+  "tavernPromptRoleAssistant": "Assistant",
+  "tavernPromptRoleTool": "Tool",
+  "tavernPromptFilterAll": "All",
+  "tavernPromptApplied": "Injected this turn",
+  "tavernPromptChars": "{count} chars",
+  "tavernPromptHint": "This is what the model actually reads, including protection injections. Tap a message to expand it.",
+  "tavernPromptHistory": "Captured requests",
+  "@tavernPromptChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

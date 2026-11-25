@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../database/business_preferences.dart';
 import '../models/preset/tavern_protection.dart';
+import 'models/tavern_route_check.dart';
 
 /// Persisted switches for the frontend-card panel.
 ///
@@ -53,4 +54,41 @@ class TavernSettings {
     final encoded = config == null ? '' : jsonEncode(config.toJson());
     await preferences.setString(protectionKey, encoded);
   }
+
+  /// Recent anti-route checks, newest first. Raw request logs stay for
+  /// debugging; this is the readable version surfaced in the UI.
+  static const String routeChecksKey = 'tavern.route.checks';
+  static const int routeCheckLimit = 20;
+
+  List<TavernRouteCheck> get routeChecks {
+    final raw = preferences.getString(routeChecksKey);
+    if (raw == null || raw.trim().isEmpty) return const <TavernRouteCheck>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <TavernRouteCheck>[];
+      final checks = <TavernRouteCheck>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final parsed = TavernRouteCheck.fromJson(
+          item.map((key, value) => MapEntry(key.toString(), value)),
+        );
+        if (parsed != null) checks.add(parsed);
+      }
+      return checks;
+    } catch (_) {
+      return const <TavernRouteCheck>[];
+    }
+  }
+
+  Future<void> addRouteCheck(TavernRouteCheck check) async {
+    final next = <TavernRouteCheck>[check, ...routeChecks]
+      ..sort((a, b) => b.time.compareTo(a.time));
+    final capped = next.take(routeCheckLimit).toList(growable: false);
+    await preferences.setString(
+      routeChecksKey,
+      jsonEncode([for (final item in capped) item.toJson()]),
+    );
+  }
+
+  Future<void> clearRouteChecks() => preferences.setString(routeChecksKey, '');
 }

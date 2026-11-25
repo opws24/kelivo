@@ -11304,6 +11304,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tavernProtectionSave => '保存';
+
+  @override
+  String get tavernRouteReport => '路由报告';
+
+  @override
+  String get tavernRouteReportSubtitle => '把防路由校验结果拿出来，不用翻日志';
+
+  @override
+  String get tavernRouteVerdictMatch => '一致';
+
+  @override
+  String get tavernRouteVerdictMismatch => '被换';
+
+  @override
+  String get tavernRouteVerdictUnverified => '未校验';
+
+  @override
+  String get tavernRouteReasonVerifyOff => '路由校验已关闭';
+
+  @override
+  String get tavernRouteReasonScopeOut => '不在校验范围';
+
+  @override
+  String get tavernRouteReasonNoModel => '响应里没有模型名';
+
+  @override
+  String get tavernRouteExpected => '请求';
+
+  @override
+  String get tavernRouteServed => '返回';
+
+  @override
+  String get tavernRouteApplied => '本轮注入';
+
+  @override
+  String get tavernRouteEmpty => '还没有记录。发一条消息后会自动出现。';
+
+  @override
+  String get tavernRouteClear => '清空记录';
+
+  @override
+  String get tavernRouteClearDone => '路由记录已清空';
+
+  @override
+  String get tavernRouteLatest => '上一轮';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -22532,6 +22577,51 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tavernProtectionSave => '保存';
+
+  @override
+  String get tavernRouteReport => '路由报告';
+
+  @override
+  String get tavernRouteReportSubtitle => '把防路由校验结果拿出来，不用翻日志';
+
+  @override
+  String get tavernRouteVerdictMatch => '一致';
+
+  @override
+  String get tavernRouteVerdictMismatch => '被换';
+
+  @override
+  String get tavernRouteVerdictUnverified => '未校验';
+
+  @override
+  String get tavernRouteReasonVerifyOff => '路由校验已关闭';
+
+  @override
+  String get tavernRouteReasonScopeOut => '不在校验范围';
+
+  @override
+  String get tavernRouteReasonNoModel => '响应里没有模型名';
+
+  @override
+  String get tavernRouteExpected => '请求';
+
+  @override
+  String get tavernRouteServed => '返回';
+
+  @override
+  String get tavernRouteApplied => '本轮注入';
+
+  @override
+  String get tavernRouteEmpty => '还没有记录。发一条消息后会自动出现。';
+
+  @override
+  String get tavernRouteClear => '清空记录';
+
+  @override
+  String get tavernRouteClearDone => '路由记录已清空';
+
+  @override
+  String get tavernRouteLatest => '上一轮';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33838,4 +33928,49 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tavernProtectionSave => '儲存';
+
+  @override
+  String get tavernRouteReport => '路由報告';
+
+  @override
+  String get tavernRouteReportSubtitle => '把防路由校驗結果拿出來，不用翻日誌';
+
+  @override
+  String get tavernRouteVerdictMatch => '一致';
+
+  @override
+  String get tavernRouteVerdictMismatch => '被換';
+
+  @override
+  String get tavernRouteVerdictUnverified => '未校驗';
+
+  @override
+  String get tavernRouteReasonVerifyOff => '路由校驗已關閉';
+
+  @override
+  String get tavernRouteReasonScopeOut => '不在校驗範圍';
+
+  @override
+  String get tavernRouteReasonNoModel => '回應裡沒有模型名稱';
+
+  @override
+  String get tavernRouteExpected => '請求';
+
+  @override
+  String get tavernRouteServed => '返回';
+
+  @override
+  String get tavernRouteApplied => '本輪注入';
+
+  @override
+  String get tavernRouteEmpty => '還沒有記錄。發一則訊息後會自動出現。';
+
+  @override
+  String get tavernRouteClear => '清空記錄';
+
+  @override
+  String get tavernRouteClearDone => '路由記錄已清空';
+
+  @override
+  String get tavernRouteLatest => '上一輪';
 }

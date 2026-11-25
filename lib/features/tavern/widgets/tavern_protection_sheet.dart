@@ -11,6 +11,7 @@ import '../../../core/services/haptics.dart';
 import '../../../core/services/preset/preset_binding_resolver.dart';
 import '../../../core/services/preset/tavern_protection_profile.dart';
 import '../../../core/services/preset/tavern_protection_resolver.dart';
+import '../../../core/tavern/models/tavern_route_check.dart';
 import '../../../core/tavern/tavern_settings.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -109,6 +110,22 @@ class _TavernProtectionSheetState extends State<TavernProtectionSheet> {
 
   void _update(TavernProtectionConfig next) {
     setState(() => _config = next);
+  }
+
+  String? _latestRouteLabel(AppLocalizations l10n) {
+    final checks = _settings.routeChecks;
+    if (checks.isEmpty) return null;
+    final latest = checks.first;
+    final verdict = switch (latest.verdict) {
+      TavernRouteVerdict.match => l10n.tavernRouteVerdictMatch,
+      TavernRouteVerdict.mismatch => l10n.tavernRouteVerdictMismatch,
+      TavernRouteVerdict.unverified => l10n.tavernRouteVerdictUnverified,
+    };
+    final model = latest.servedModel.trim().isNotEmpty
+        ? latest.servedModel
+        : latest.expectedModel;
+    return '${l10n.tavernRouteLatest}：$verdict'
+        '${model.trim().isEmpty ? '' : ' · $model'}';
   }
 
   Future<void> _save() async {
@@ -226,6 +243,8 @@ class _TavernProtectionSheetState extends State<TavernProtectionSheet> {
             controller: _scopeController,
             outerPadding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
           ),
+        if (_latestRouteLabel(l10n) case final latest?)
+          _HintText(latest, icon: Lucide.Route),
         _HintText(l10n.tavernProtectionScopeHint),
         _HintText(
           autoRetry

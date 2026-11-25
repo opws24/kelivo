@@ -4269,5 +4269,20 @@
   "tavernProtectionSaved": "已儲存",
   "tavernProtectionNeedConversation": "先開啟一個對話。",
   "tavernProtectionCancel": "取消",
-  "tavernProtectionSave": "儲存"
+  "tavernProtectionSave": "儲存",
+  "tavernRouteReport": "路由報告",
+  "tavernRouteReportSubtitle": "把防路由校驗結果拿出來，不用翻日誌",
+  "tavernRouteVerdictMatch": "一致",
+  "tavernRouteVerdictMismatch": "被換",
+  "tavernRouteVerdictUnverified": "未校驗",
+  "tavernRouteReasonVerifyOff": "路由校驗已關閉",
+  "tavernRouteReasonScopeOut": "不在校驗範圍",
+  "tavernRouteReasonNoModel": "回應裡沒有模型名稱",
+  "tavernRouteExpected": "請求",
+  "tavernRouteServed": "返回",
+  "tavernRouteApplied": "本輪注入",
+  "tavernRouteEmpty": "還沒有記錄。發一則訊息後會自動出現。",
+  "tavernRouteClear": "清空記錄",
+  "tavernRouteClearDone": "路由記錄已清空",
+  "tavernRouteLatest": "上一輪"
 }

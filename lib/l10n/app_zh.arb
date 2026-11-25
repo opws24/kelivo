@@ -4269,5 +4269,20 @@
   "tavernProtectionSaved": "已保存",
   "tavernProtectionNeedConversation": "先打开一个对话。",
   "tavernProtectionCancel": "取消",
-  "tavernProtectionSave": "保存"
+  "tavernProtectionSave": "保存",
+  "tavernRouteReport": "路由报告",
+  "tavernRouteReportSubtitle": "把防路由校验结果拿出来，不用翻日志",
+  "tavernRouteVerdictMatch": "一致",
+  "tavernRouteVerdictMismatch": "被换",
+  "tavernRouteVerdictUnverified": "未校验",
+  "tavernRouteReasonVerifyOff": "路由校验已关闭",
+  "tavernRouteReasonScopeOut": "不在校验范围",
+  "tavernRouteReasonNoModel": "响应里没有模型名",
+  "tavernRouteExpected": "请求",
+  "tavernRouteServed": "返回",
+  "tavernRouteApplied": "本轮注入",
+  "tavernRouteEmpty": "还没有记录。发一条消息后会自动出现。",
+  "tavernRouteClear": "清空记录",
+  "tavernRouteClearDone": "路由记录已清空",
+  "tavernRouteLatest": "上一轮"
 }

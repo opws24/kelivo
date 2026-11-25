@@ -87,8 +87,18 @@ void main() {
       requestedModel: 'gpt-4o',
     );
     expect(outOfScope.expectedModel, isNull);
+    expect(outOfScope.routeNote, 'scope_out');
     // AR6's scope only gates the observer; the request is still modified.
     expect(outOfScope.applied, contains('底部接管'));
+
+    final verifyOff = TavernRequestEnricher.prepare(
+      messages: _messages(),
+      config: config.copyWith(verifyModel: false),
+      family: TavernProviderFamily.openAiChat,
+      requestedModel: 'gemini-2.5-pro',
+    );
+    expect(verifyOff.expectedModel, isNull);
+    expect(verifyOff.routeNote, 'verify_off');
   });
 
   test('preset phrase neutralization only touches system text', () {

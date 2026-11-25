@@ -21278,6 +21278,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get tavernProtectionSave;
+
+  /// No description provided for @tavernRouteReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Route report'**
+  String get tavernRouteReport;
+
+  /// No description provided for @tavernRouteReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Readable result of the anti-route check'**
+  String get tavernRouteReportSubtitle;
+
+  /// No description provided for @tavernRouteVerdictMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get tavernRouteVerdictMatch;
+
+  /// No description provided for @tavernRouteVerdictMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped'**
+  String get tavernRouteVerdictMismatch;
+
+  /// No description provided for @tavernRouteVerdictUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get tavernRouteVerdictUnverified;
+
+  /// No description provided for @tavernRouteReasonVerifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Route check is off'**
+  String get tavernRouteReasonVerifyOff;
+
+  /// No description provided for @tavernRouteReasonScopeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the check scope'**
+  String get tavernRouteReasonScopeOut;
+
+  /// No description provided for @tavernRouteReasonNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'The response carried no model name'**
+  String get tavernRouteReasonNoModel;
+
+  /// No description provided for @tavernRouteExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get tavernRouteExpected;
+
+  /// No description provided for @tavernRouteServed.
+  ///
+  /// In en, this message translates to:
+  /// **'Served'**
+  String get tavernRouteServed;
+
+  /// No description provided for @tavernRouteApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Injected this turn'**
+  String get tavernRouteApplied;
+
+  /// No description provided for @tavernRouteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No checks yet. Send a message and they will appear here.'**
+  String get tavernRouteEmpty;
+
+  /// No description provided for @tavernRouteClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear records'**
+  String get tavernRouteClear;
+
+  /// No description provided for @tavernRouteClearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Route records cleared'**
+  String get tavernRouteClearDone;
+
+  /// No description provided for @tavernRouteLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last turn'**
+  String get tavernRouteLatest;
 }
 
 class _AppLocalizationsDelegate

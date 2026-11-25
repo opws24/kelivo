@@ -37,6 +37,7 @@ class TavernRequestPlan {
     this.extraBody = const <String, dynamic>{},
     this.continuation,
     this.expectedModel,
+    this.routeNote,
     this.applied = const <String>[],
   });
 
@@ -47,6 +48,9 @@ class TavernRequestPlan {
   /// Normalized model name the response should report back.
   final String? expectedModel;
 
+  /// Why [expectedModel] is null: `verify_off` or `scope_out`.
+  final String? routeNote;
+
   /// Human-readable list of edits; used for debug logging only.
   final List<String> applied;
 
@@ -54,6 +58,7 @@ class TavernRequestPlan {
       maxTokensFloor == null &&
       extraBody.isEmpty &&
       continuation == null &&
+      expectedModel == null &&
       applied.isEmpty;
 }
 
@@ -70,7 +75,12 @@ class TavernRequestEnricher {
 
     // The "safe" tier is post-hoc only: it never rewrites a request.
     if (config.jail == TavernJailTier.safe) {
-      return TavernRequestPlan(continuation: _continuation(config));
+      final route = _routeExpectation(config, requestedModel);
+      return TavernRequestPlan(
+        continuation: _continuation(config),
+        expectedModel: route.model,
+        routeNote: route.note,
+      );
     }
 
     final applied = <String>[];
@@ -107,12 +117,14 @@ class TavernRequestEnricher {
 
     final extraBody = _extraBody(config, family);
     final floor = _tokenFloor(config);
+    final route = _routeExpectation(config, requestedModel);
 
     return TavernRequestPlan(
       maxTokensFloor: floor,
       extraBody: extraBody,
       continuation: _continuation(config),
-      expectedModel: _expectedModel(config, requestedModel),
+      expectedModel: route.model,
+      routeNote: route.note,
       applied: applied,
     );
   }
@@ -324,16 +336,18 @@ class TavernRequestEnricher {
     );
   }
 
-  static String? _expectedModel(
+  static ({String? model, String? note}) _routeExpectation(
     TavernProtectionConfig config,
     String requestedModel,
   ) {
-    if (!config.verifyModel) return null;
+    if (!config.verifyModel) return (model: null, note: 'verify_off');
     // AR6's "范围" gates the observer, not the injections: an out-of-scope
     // model keeps its jail/anti-truncation but is not checked.
-    if (!config.scopeAllows(requestedModel)) return null;
+    if (!config.scopeAllows(requestedModel)) {
+      return (model: null, note: 'scope_out');
+    }
     final alias = config.modelAlias.trim();
-    return alias.isNotEmpty ? alias : requestedModel;
+    return (model: alias.isNotEmpty ? alias : requestedModel, note: null);
   }
 
   /// Vendor prefixes, date stamps and version suffixes are noise when the only

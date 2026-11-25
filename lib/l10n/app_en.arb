@@ -5220,5 +5220,20 @@
   "tavernProtectionSaved": "Saved",
   "tavernProtectionNeedConversation": "Open a chat first.",
   "tavernProtectionCancel": "Cancel",
-  "tavernProtectionSave": "Save"
+  "tavernProtectionSave": "Save",
+  "tavernRouteReport": "Route report",
+  "tavernRouteReportSubtitle": "Readable result of the anti-route check",
+  "tavernRouteVerdictMatch": "Match",
+  "tavernRouteVerdictMismatch": "Swapped",
+  "tavernRouteVerdictUnverified": "Not checked",
+  "tavernRouteReasonVerifyOff": "Route check is off",
+  "tavernRouteReasonScopeOut": "Outside the check scope",
+  "tavernRouteReasonNoModel": "The response carried no model name",
+  "tavernRouteExpected": "Requested",
+  "tavernRouteServed": "Served",
+  "tavernRouteApplied": "Injected this turn",
+  "tavernRouteEmpty": "No checks yet. Send a message and they will appear here.",
+  "tavernRouteClear": "Clear records",
+  "tavernRouteClearDone": "Route records cleared",
+  "tavernRouteLatest": "Last turn"
 }

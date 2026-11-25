@@ -3,16 +3,34 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/tavern/models/tavern_diagnostics.dart';
+import '../../../core/tavern/models/tavern_route_check.dart';
 import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../widgets/tavern_protection_sheet.dart';
+import 'tavern_route_report_page.dart';
 import '../widgets/tavern_variable_viewer.dart';
 
 class TavernSettingsPage extends StatelessWidget {
   const TavernSettingsPage({super.key, required this.controller});
 
   final TavernPanelController controller;
+
+  String _routeSummary(AppLocalizations l10n) {
+    final checks = controller.settings.routeChecks;
+    if (checks.isEmpty) return l10n.tavernRouteReportSubtitle;
+    final latest = checks.first;
+    final verdict = switch (latest.verdict) {
+      TavernRouteVerdict.match => l10n.tavernRouteVerdictMatch,
+      TavernRouteVerdict.mismatch => l10n.tavernRouteVerdictMismatch,
+      TavernRouteVerdict.unverified => l10n.tavernRouteVerdictUnverified,
+    };
+    final model = latest.servedModel.trim().isNotEmpty
+        ? latest.servedModel
+        : latest.expectedModel;
+    return '${l10n.tavernRouteLatest}：$verdict'
+        '${model.trim().isEmpty ? '' : ' · $model'}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +77,16 @@ class TavernSettingsPage extends StatelessWidget {
                 onTap: () => showTavernProtectionSheet(
                   context,
                   target: TavernProtectionEditTarget.global,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Lucide.Route),
+                title: Text(l10n.tavernRouteReport),
+                subtitle: Text(_routeSummary(l10n)),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TavernRouteReportPage(),
+                  ),
                 ),
               ),
               if (controller.supported)

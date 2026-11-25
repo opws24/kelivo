@@ -14,6 +14,8 @@ import '../../../core/models/token_usage.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/preset/tavern_request_enricher.dart';
+import '../../../core/tavern/models/tavern_route_check.dart';
+import '../../../core/tavern/tavern_settings.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/retry_policy.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
@@ -2330,13 +2332,63 @@ class ChatActions {
   /// Anti-route check: compare what the channel says it served against the
   /// model that was requested. A mismatch is only logged; the message itself
   /// stays untouched (the plugin behaves the same way).
+  ///
+  /// Every result is also written to [TavernSettings.routeChecks] so the UI
+  /// can show a readable report instead of raw logs.
   void _verifyTavernModel(stream_ctrl.StreamingState state, String? served) {
-    final expected = state.ctx.tavernPlan?.expectedModel;
-    if (expected == null || served == null || served.trim().isEmpty) return;
-    final a = TavernRequestEnricher.normalizeModel(expected);
-    final b = TavernRequestEnricher.normalizeModel(served);
-    if (a == b) return;
-    debugPrint('[Tavern] 路由校验不一致：期望 $expected，实际 $served');
+    final plan = state.ctx.tavernPlan;
+    if (plan == null || plan.isEmpty) return;
+    final expected = plan.expectedModel;
+    final servedText = served?.trim() ?? '';
+    var verdict = TavernRouteVerdict.unverified;
+    var note = plan.routeNote ?? '';
+    if (expected != null && servedText.isEmpty) {
+      note = 'no_model';
+    } else if (expected != null) {
+      final a = TavernRequestEnricher.normalizeModel(expected);
+      final b = TavernRequestEnricher.normalizeModel(servedText);
+      verdict = a == b ? TavernRouteVerdict.match : TavernRouteVerdict.mismatch;
+      if (verdict == TavernRouteVerdict.mismatch) {
+        debugPrint('[Tavern] 路由校验不一致：期望 $expected，实际 $served');
+      }
+    }
+    unawaited(
+      _recordRouteCheck(
+        state: state,
+        expected: expected ?? '',
+        served: servedText,
+        verdict: verdict,
+        note: note,
+      ),
+    );
+  }
+
+  Future<void> _recordRouteCheck({
+    required stream_ctrl.StreamingState state,
+    required String expected,
+    required String served,
+    required TavernRouteVerdict verdict,
+    required String note,
+  }) async {
+    if (!contextProvider.mounted) return;
+    try {
+      final settings = contextProvider.read<TavernSettings>();
+      final conversationId = state.ctx.assistantMessage.conversationId;
+      final title = chatService.getConversation(conversationId)?.title ?? '';
+      await settings.addRouteCheck(
+        TavernRouteCheck(
+          time: DateTime.now(),
+          conversationTitle: title,
+          expectedModel: expected,
+          servedModel: served,
+          verdict: verdict,
+          note: note,
+          applied: state.ctx.tavernPlan?.applied ?? const <String>[],
+        ),
+      );
+    } catch (_) {
+      // The report is best-effort; generation must never fail because of it.
+    }
   }
 
   Future<void> _markGenerationStreaming(

@@ -11809,4 +11809,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tavernProtectionSave => 'Save';
+
+  @override
+  String get tavernRouteReport => 'Route report';
+
+  @override
+  String get tavernRouteReportSubtitle =>
+      'Readable result of the anti-route check';
+
+  @override
+  String get tavernRouteVerdictMatch => 'Match';
+
+  @override
+  String get tavernRouteVerdictMismatch => 'Swapped';
+
+  @override
+  String get tavernRouteVerdictUnverified => 'Not checked';
+
+  @override
+  String get tavernRouteReasonVerifyOff => 'Route check is off';
+
+  @override
+  String get tavernRouteReasonScopeOut => 'Outside the check scope';
+
+  @override
+  String get tavernRouteReasonNoModel => 'The response carried no model name';
+
+  @override
+  String get tavernRouteExpected => 'Requested';
+
+  @override
+  String get tavernRouteServed => 'Served';
+
+  @override
+  String get tavernRouteApplied => 'Injected this turn';
+
+  @override
+  String get tavernRouteEmpty =>
+      'No checks yet. Send a message and they will appear here.';
+
+  @override
+  String get tavernRouteClear => 'Clear records';
+
+  @override
+  String get tavernRouteClearDone => 'Route records cleared';
+
+  @override
+  String get tavernRouteLatest => 'Last turn';
 }

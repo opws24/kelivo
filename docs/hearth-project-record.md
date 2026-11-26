@@ -1,10 +1,15 @@
 # Hearth 工程记录书（Kelivo 分支）
 
-更新：2026-10-27
-分支：`feat/context-floor-v2`（本地提交，未推送）
-仓库：`C:\Users\jwz\dev\kelivo`
-主 APK：`build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`（另有一份在
-`C:\Users\jwz\Desktop\工具\apk\hearth-1.2.6-inline-cards-2026-10-27-arm64.apk`）
+更新：2026-11-26
+分支：`feat/tavern-protection`（本地提交，未推送）
+仓库：`C:\Users\jwz\dev\hearth\app`
+主 APK：`C:\Users\jwz\dev\hearth\release\1.2.7\hearth-1.2.7-prompt-inspector-2026-11-25.apk`
+
+> **2026-11-26 目录整理**：源码从 `C:\Users\jwz\dev\kelivo` 移到
+> `C:\Users\jwz\dev\hearth\app`；APK、转换器、预设、调研仓库都收进
+> `C:\Users\jwz\dev\hearth\`。接手先读
+> `C:\Users\jwz\dev\hearth\docs\炉边交接文档.md`。下文历史条目里的旧路径按当时记录
+> 保留，不再逐一回改。
 
 > 这是本项目的**主记录**。更细的 P1 交接材料在
 > [`docs/tavern-p1-progress.md`](tavern-p1-progress.md)，但日常恢复上下文先读本文。
@@ -904,7 +909,7 @@ Kelivo 之前只映射角色卡正则，预设 `extensions.regex_scripts` 被忽
 ### 11.2 构建前导出
 
 ```bash
-export JAVA_HOME='C:\Users\jwz\tools\jdk\jdk-17.0.20.1+1'
+export JAVA_HOME='D:\360Downloads\Java_JDK21'
 export ANDROID_HOME='C:\Users\jwz\android-sdk'
 export ANDROID_SDK_ROOT='C:\Users\jwz\android-sdk'
 export PATH="/c/Users/jwz/kelivo-pybin:$PATH"
@@ -913,7 +918,7 @@ export PATH="/c/Users/jwz/kelivo-pybin:$PATH"
 ### 11.3 常用
 
 ```bash
-cd /c/Users/jwz/dev/kelivo
+cd /c/Users/jwz/dev/hearth/app
 flutter pub get
 flutter gen-l10n
 dart format lib test

@@ -377,6 +377,38 @@
     return call('prompts.uninject', [ids || []]);
   }
 
+  function getWorldbookNames() {
+    return call('worldbook.getNames', []);
+  }
+
+  function getWorldbook(name) {
+    return call('worldbook.get', [String(name == null ? '' : name)]);
+  }
+
+  function replaceWorldbook(name, entries) {
+    return call('worldbook.replace', [String(name == null ? '' : name), entries || []]);
+  }
+
+  function createWorldbookEntries(name, entries) {
+    return call('worldbook.createEntries', [String(name == null ? '' : name), entries || []]);
+  }
+
+  function deleteWorldbookEntries(name, uids) {
+    return call('worldbook.deleteEntries', [String(name == null ? '' : name), uids || []]);
+  }
+
+  function getCharWorldbookNames() {
+    return call('worldbook.getCharNames', []);
+  }
+
+  function rebindCharWorldbooks(names) {
+    return call('worldbook.rebindChar', [Array.isArray(names) ? names : []]);
+  }
+
+  function generateRaw(config) {
+    return call('generate.raw', [config && typeof config === 'object' ? config : { user_input: String(config || '') }]);
+  }
+
   function initializeGlobal(name, value) {
     window[name] = value;
   }
@@ -447,6 +479,20 @@
     triggerSlash: triggerSlash,
     injectPrompts: injectPrompts,
     uninjectPrompts: uninjectPrompts,
+    getWorldbookNames: getWorldbookNames,
+    getWorldbook: getWorldbook,
+    replaceWorldbook: replaceWorldbook,
+    createWorldbookEntries: createWorldbookEntries,
+    deleteWorldbookEntries: deleteWorldbookEntries,
+    getLorebookEntries: getWorldbook,
+    replaceLorebookEntries: replaceWorldbook,
+    createLorebookEntries: createWorldbookEntries,
+    deleteLorebookEntries: deleteWorldbookEntries,
+    getCharWorldbookNames: getCharWorldbookNames,
+    getCharLorebooks: getCharWorldbookNames,
+    rebindCharWorldbooks: rebindCharWorldbooks,
+    setCurrentCharLorebooks: rebindCharWorldbooks,
+    generateRaw: generateRaw,
     initializeGlobal: initializeGlobal,
     waitGlobalInitialized: waitGlobalInitialized,
     getScriptId: function () {
@@ -484,6 +530,20 @@
   window.triggerSlash = triggerSlash;
   window.injectPrompts = injectPrompts;
   window.uninjectPrompts = uninjectPrompts;
+  window.getWorldbookNames = getWorldbookNames;
+  window.getWorldbook = getWorldbook;
+  window.replaceWorldbook = replaceWorldbook;
+  window.createWorldbookEntries = createWorldbookEntries;
+  window.deleteWorldbookEntries = deleteWorldbookEntries;
+  window.getLorebookEntries = getWorldbook;
+  window.replaceLorebookEntries = replaceWorldbook;
+  window.createLorebookEntries = createWorldbookEntries;
+  window.deleteLorebookEntries = deleteWorldbookEntries;
+  window.getCharWorldbookNames = getCharWorldbookNames;
+  window.getCharLorebooks = getCharWorldbookNames;
+  window.rebindCharWorldbooks = rebindCharWorldbooks;
+  window.setCurrentCharLorebooks = rebindCharWorldbooks;
+  window.generateRaw = generateRaw;
   window.initializeGlobal = initializeGlobal;
   window.waitGlobalInitialized = waitGlobalInitialized;
   window.getScriptId = TavernHelper.getScriptId;

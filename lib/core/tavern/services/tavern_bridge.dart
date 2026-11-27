@@ -3,6 +3,8 @@ import 'dart:convert';
 import '../models/tavern_variable_scope.dart';
 
 typedef TavernJsExecutor = Future<void> Function(String script);
+typedef TavernRawGenerator =
+    Future<String> Function(Map<String, dynamic> config);
 
 /// Parsed JavaScript channel message.
 class TavernBridgeRequest {
@@ -37,6 +39,14 @@ class TavernBridge {
     required this.replaceMvuData,
     required this.parseMvuMessage,
     required this.log,
+    this.getWorldbookNames,
+    this.getWorldbook,
+    this.replaceWorldbook,
+    this.createWorldbookEntries,
+    this.deleteWorldbookEntries,
+    this.getCharWorldbookNames,
+    this.rebindCharWorldbooks,
+    this.generateRaw,
   });
 
   final TavernJsExecutor execute;
@@ -62,6 +72,20 @@ class TavernBridge {
   )
   parseMvuMessage;
   final void Function(String message) log;
+  final Future<List<String>> Function()? getWorldbookNames;
+  final Future<List<Map<String, dynamic>>> Function(String name)? getWorldbook;
+  final Future<void> Function(String name, List<dynamic> entries)?
+  replaceWorldbook;
+  final Future<List<Map<String, dynamic>>> Function(
+    String name,
+    List<dynamic> entries,
+  )?
+  createWorldbookEntries;
+  final Future<void> Function(String name, List<dynamic> uids)?
+  deleteWorldbookEntries;
+  final Future<Map<String, dynamic>> Function()? getCharWorldbookNames;
+  final Future<void> Function(List<dynamic> names)? rebindCharWorldbooks;
+  final TavernRawGenerator? generateRaw;
 
   /// Handles one raw JavaScript channel payload.
   Future<void> handleMessage(String raw) async {
@@ -132,6 +156,68 @@ class TavernBridge {
           args.isEmpty ? '' : args[0].toString(),
           args.length > 1 ? _nullableMap(args[1]) : null,
         );
+      case 'worldbook.getNames':
+        final handler = getWorldbookNames;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.getNames unavailable');
+        }
+        return handler();
+      case 'worldbook.get':
+        final handler = getWorldbook;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.get unavailable');
+        }
+        return handler(args.isEmpty ? '' : args[0].toString());
+      case 'worldbook.replace':
+        final handler = replaceWorldbook;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.replace unavailable');
+        }
+        await handler(
+          args.isEmpty ? '' : args[0].toString(),
+          args.length > 1 && args[1] is List ? args[1] as List : const [],
+        );
+        return null;
+      case 'worldbook.createEntries':
+        final handler = createWorldbookEntries;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.createEntries unavailable');
+        }
+        return handler(
+          args.isEmpty ? '' : args[0].toString(),
+          args.length > 1 && args[1] is List ? args[1] as List : const [],
+        );
+      case 'worldbook.deleteEntries':
+        final handler = deleteWorldbookEntries;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.deleteEntries unavailable');
+        }
+        await handler(
+          args.isEmpty ? '' : args[0].toString(),
+          args.length > 1 && args[1] is List ? args[1] as List : const [],
+        );
+        return null;
+      case 'worldbook.getCharNames':
+        final handler = getCharWorldbookNames;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.getCharNames unavailable');
+        }
+        return handler();
+      case 'worldbook.rebindChar':
+        final handler = rebindCharWorldbooks;
+        if (handler == null) {
+          throw UnsupportedError('worldbook.rebindChar unavailable');
+        }
+        await handler(
+          args.isEmpty || args[0] is! List ? const [] : args[0] as List,
+        );
+        return null;
+      case 'generate.raw':
+        final handler = generateRaw;
+        if (handler == null) {
+          throw UnsupportedError('generate.raw unavailable');
+        }
+        return handler(_map(args, 0));
       default:
         throw UnsupportedError('unknown bridge method: $method');
     }

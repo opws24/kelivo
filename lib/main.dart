@@ -25,6 +25,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'core/providers/user_provider.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/services/api/chat_api_service.dart';
 import 'core/providers/mcp_provider.dart';
 import 'core/providers/tts_provider.dart';
 import 'core/providers/asr_provider.dart';
@@ -779,6 +780,52 @@ class MyApp extends StatelessWidget {
             presets: ctx.read<PresetProvider>(),
             users: ctx.read<UserProvider>(),
             settings: ctx.read<TavernSettings>(),
+            generateRaw: (config) async {
+              final settings = ctx.read<SettingsProvider>();
+              final providerKey = settings.currentModelProvider;
+              final modelId = settings.currentModelId;
+              if (providerKey == null ||
+                  providerKey.isEmpty ||
+                  modelId == null ||
+                  modelId.isEmpty) {
+                throw StateError('No active model selected for generateRaw');
+              }
+              final messages = <Map<String, dynamic>>[];
+              final ordered = config['ordered_prompts'];
+              if (ordered is List) {
+                for (final item in ordered) {
+                  if (item is Map) {
+                    final role = (item['role'] ?? 'user').toString();
+                    final content = (item['content'] ?? '').toString();
+                    if (content.isNotEmpty) {
+                      messages.add({'role': role, 'content': content});
+                    }
+                  }
+                }
+              } else {
+                final systemPrompt = (config['system_prompt'] ?? '').toString();
+                if (systemPrompt.isNotEmpty) {
+                  messages.add({'role': 'system', 'content': systemPrompt});
+                }
+                final userPrompt =
+                    (config['user_input'] ?? config['prompt'] ?? '').toString();
+                if (userPrompt.isNotEmpty) {
+                  messages.add({'role': 'user', 'content': userPrompt});
+                }
+              }
+              if (messages.isEmpty) {
+                throw StateError('generateRaw requires non-empty prompt');
+              }
+              final result = await ChatApiService.generateMessage(
+                config: settings.getProviderConfig(providerKey),
+                modelId: modelId,
+                messages: messages,
+                temperature: (config['temperature'] as num?)?.toDouble(),
+                maxTokens: (config['max_tokens'] as num?)?.toInt(),
+                builtInSearchOnly: true,
+              );
+              return result.text;
+            },
           ),
         ),
         ChangeNotifierProvider(

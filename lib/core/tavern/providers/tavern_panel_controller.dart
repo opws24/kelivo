@@ -10,6 +10,7 @@ import '../../models/assistant_regex.dart';
 import '../../models/chat_message.dart';
 import '../../models/conversation.dart';
 import '../../models/preset/chat_preset.dart';
+import '../../models/world_book.dart';
 import '../../providers/assistant_provider.dart';
 import '../../providers/preset_provider.dart';
 import '../../providers/user_provider.dart';
@@ -29,6 +30,7 @@ import '../services/tavern_init_var_sources.dart';
 import '../services/tavern_mvu_parser.dart';
 import '../services/tavern_mvu_service.dart';
 import '../services/tavern_variable_store.dart';
+import '../services/tavern_worldbook_mapper.dart';
 import '../tavern_settings.dart';
 
 /// Owns the frontend-card runtime for the current chat.
@@ -47,6 +49,7 @@ class TavernPanelController extends ChangeNotifier {
     required this.presets,
     required this.users,
     required this.settings,
+    this.generateRaw,
   }) : _enabled = settings.enabled {
     _events = TavernEventBus.instance.stream.listen(_onTavernEvent);
     chatService.addListener(_onChatServiceChanged);
@@ -69,6 +72,7 @@ class TavernPanelController extends ChangeNotifier {
   final PresetProvider presets;
   final UserProvider users;
   final TavernSettings settings;
+  final TavernRawGenerator? generateRaw;
 
   bool _enabled;
   bool _disposed = false;
@@ -158,6 +162,14 @@ class TavernPanelController extends ChangeNotifier {
       replaceMvuData: _replaceMvuData,
       parseMvuMessage: _parseMvuMessage,
       log: log,
+      getWorldbookNames: _getWorldbookNames,
+      getWorldbook: _getWorldbook,
+      replaceWorldbook: _replaceWorldbook,
+      createWorldbookEntries: _createWorldbookEntries,
+      deleteWorldbookEntries: _deleteWorldbookEntries,
+      getCharWorldbookNames: _getCharWorldbookNames,
+      rebindCharWorldbooks: _rebindCharWorldbooks,
+      generateRaw: _generateRaw,
     );
     _bridges[id] = bridge;
     if (_state.isNotEmpty) unawaited(bridge.updateState(_state));
@@ -696,11 +708,46 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> _createChatMessages(List<dynamic> messages) async {
-    log('[chat.createMessages] unsupported in P1 (${messages.length} items)');
+    final cid = _conversationId;
+    if (cid == null || messages.isEmpty) return;
+    for (final raw in messages) {
+      if (raw is! Map) continue;
+      final role = (raw['role'] ?? 'assistant').toString().trim();
+      final content = (raw['message'] ?? raw['content'] ?? '').toString();
+      final added = await chatService.addMessage(
+        conversationId: cid,
+        role: role.isEmpty ? 'assistant' : role,
+        content: content,
+      );
+      if (raw['is_hidden'] == true) {
+        await chatService.updateMessageExtras(cid, added.id, <String, dynamic>{
+          ...added.extras,
+          'tavern.hidden': true,
+        });
+      }
+    }
+    await refresh();
   }
 
   Future<void> _deleteChatMessages(List<dynamic> ids) async {
-    log('[chat.deleteMessages] unsupported in P1 (${ids.length} items)');
+    final cid = _conversationId;
+    if (cid == null || ids.isEmpty) return;
+    final targetIds = <String>{};
+    for (final raw in ids) {
+      final floor = _floorFor(raw);
+      if (floor != null) {
+        targetIds.add(floor.messageId);
+      } else if (raw is String && raw.trim().isNotEmpty) {
+        targetIds.add(raw.trim());
+      }
+    }
+    if (targetIds.isEmpty) return;
+    await chatService.deleteMessages(
+      conversationId: cid,
+      messageIds: targetIds,
+      versionSelectionChanges: const <String, int?>{},
+    );
+    await refresh();
   }
 
   Future<String> _triggerSlash(String command) async {
@@ -714,9 +761,179 @@ class TavernPanelController extends ChangeNotifier {
       await _setHiddenForCurrent(false);
       return '';
     }
+    if (lower.startsWith('/send ')) {
+      final body = text.substring(6).trim();
+      if (body.isNotEmpty) await _sendComposerMessage(body);
+      return '';
+    }
+    if (lower.startsWith('/echo ')) {
+      final body = text.substring(6).trim();
+      log('[slash.echo] $body');
+      return body;
+    }
+    if (lower.startsWith('/getvar ')) {
+      final key = text.substring(8).trim();
+      final ctx = _context;
+      if (ctx == null || key.isEmpty) return '';
+      final vars = await store.read(TavernVariableScope.chat, ctx);
+      final value = vars[key];
+      return value == null ? '' : value.toString();
+    }
+    if (lower.startsWith('/setvar ')) {
+      final rest = text.substring(8).trim();
+      final ctx = _context;
+      if (ctx == null || rest.isEmpty) return '';
+      String? key;
+      String value = '';
+      if (rest.startsWith('key=')) {
+        final space = rest.indexOf(' ');
+        if (space > 4) {
+          key = rest.substring(4, space).trim();
+          value = rest.substring(space + 1).trim();
+        }
+      } else {
+        final space = rest.indexOf(' ');
+        if (space > 0) {
+          key = rest.substring(0, space).trim();
+          value = rest.substring(space + 1).trim();
+        }
+      }
+      if (key != null && key.isNotEmpty) {
+        final vars = Map<String, dynamic>.from(
+          await store.read(TavernVariableScope.chat, ctx),
+        );
+        vars[key] = value;
+        await store.replace(TavernVariableScope.chat, ctx, vars);
+        await refresh();
+      }
+      return value;
+    }
     throw UnsupportedError(
       'slash command not supported yet: ${text.split(' ').first}',
     );
+  }
+
+  WorldBook? _findWorldBookByName(String name) {
+    final target = name.trim();
+    if (target.isEmpty) return null;
+    for (final book in worldBooks.books) {
+      if (book.name == target || book.id == target) return book;
+    }
+    return null;
+  }
+
+  String? get _activeAssistantId {
+    final raw = _context?.assistantId.trim() ?? '';
+    return raw.isEmpty ? null : raw;
+  }
+
+  Future<List<String>> _getWorldbookNames() async {
+    return worldBooks.books.map((b) => b.name).toList(growable: false);
+  }
+
+  Future<List<Map<String, dynamic>>> _getWorldbook(String name) async {
+    final book = _findWorldBookByName(name);
+    if (book == null) return const <Map<String, dynamic>>[];
+    return TavernWorldbookMapper.bookToList(book);
+  }
+
+  Future<void> _replaceWorldbook(String name, List<dynamic> rawEntries) async {
+    final existing = _findWorldBookByName(name);
+    final entries = <WorldBookEntry>[
+      for (var i = 0; i < rawEntries.length; i++)
+        if (rawEntries[i] is Map)
+          TavernWorldbookMapper.entryFromMap(
+            (rawEntries[i] as Map).cast<String, dynamic>(),
+            fallbackId: 'wb-$i',
+          ),
+    ];
+    if (existing == null) {
+      final created = WorldBook(
+        id: 'wb-${DateTime.now().microsecondsSinceEpoch}',
+        name: name.trim().isEmpty ? 'Untitled' : name.trim(),
+        entries: entries,
+      );
+      await worldBooks.addBook(created);
+    } else {
+      await worldBooks.updateBook(existing.copyWith(entries: entries));
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _createWorldbookEntries(
+    String name,
+    List<dynamic> rawEntries,
+  ) async {
+    final created = <WorldBookEntry>[
+      for (var i = 0; i < rawEntries.length; i++)
+        if (rawEntries[i] is Map)
+          TavernWorldbookMapper.entryFromMap(
+            (rawEntries[i] as Map).cast<String, dynamic>(),
+            fallbackId: 'wb-${DateTime.now().microsecondsSinceEpoch}-$i',
+          ),
+    ];
+    if (created.isEmpty) return const <Map<String, dynamic>>[];
+    final existing = _findWorldBookByName(name);
+    if (existing == null) {
+      final book = WorldBook(
+        id: 'wb-${DateTime.now().microsecondsSinceEpoch}',
+        name: name.trim().isEmpty ? 'Untitled' : name.trim(),
+        entries: created,
+      );
+      await worldBooks.addBook(book);
+    } else {
+      await worldBooks.updateBook(
+        existing.copyWith(entries: [...existing.entries, ...created]),
+      );
+    }
+    return <Map<String, dynamic>>[
+      for (var i = 0; i < created.length; i++)
+        TavernWorldbookMapper.entryToMap(created[i], i),
+    ];
+  }
+
+  Future<void> _deleteWorldbookEntries(String name, List<dynamic> uids) async {
+    final existing = _findWorldBookByName(name);
+    if (existing == null || uids.isEmpty) return;
+    final targets = uids.map((e) => e.toString()).toSet();
+    final remaining = <WorldBookEntry>[];
+    for (var i = 0; i < existing.entries.length; i++) {
+      final entry = existing.entries[i];
+      if (targets.contains(entry.id) || targets.contains(i.toString())) {
+        continue;
+      }
+      remaining.add(entry);
+    }
+    await worldBooks.updateBook(existing.copyWith(entries: remaining));
+  }
+
+  Future<Map<String, dynamic>> _getCharWorldbookNames() async {
+    final activeIds = worldBooks.activeBookIdsFor(_activeAssistantId);
+    final names = <String>[];
+    for (final id in activeIds) {
+      final book = worldBooks.getById(id);
+      if (book != null) names.add(book.name);
+    }
+    return <String, dynamic>{
+      'primary': names.isEmpty ? null : names.first,
+      'additional': names.length > 1 ? names.sublist(1) : const <String>[],
+    };
+  }
+
+  Future<void> _rebindCharWorldbooks(List<dynamic> names) async {
+    final ids = <String>[];
+    for (final raw in names) {
+      final book = _findWorldBookByName(raw.toString());
+      if (book != null) ids.add(book.id);
+    }
+    await worldBooks.setActiveBookIds(ids, assistantId: _activeAssistantId);
+  }
+
+  Future<String> _generateRaw(Map<String, dynamic> config) async {
+    final generator = generateRaw;
+    if (generator == null) {
+      throw UnsupportedError('generateRaw is not configured');
+    }
+    return generator(config);
   }
 
   Future<void> _setHiddenForCurrent(bool hidden) async {

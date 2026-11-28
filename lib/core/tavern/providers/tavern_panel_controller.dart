@@ -30,6 +30,7 @@ import '../services/tavern_html_builder.dart';
 import '../services/tavern_init_var_sources.dart';
 import '../services/tavern_mvu_parser.dart';
 import '../services/tavern_mvu_service.dart';
+import '../services/tavern_variable_snapshot.dart';
 import '../services/tavern_variable_store.dart';
 import '../services/tavern_worldbook_mapper.dart';
 import '../tavern_settings.dart';
@@ -465,7 +466,17 @@ class TavernPanelController extends ChangeNotifier {
     _context = context;
 
     final shouldBackfill = settings.mvuEnabled && _backfilled.add(cid);
-    final snapshot = await store.snapshot(context);
+    final rawSnapshot = await store.snapshot(context);
+    final extVars = extensions?.activeVariables() ?? const <String, dynamic>{};
+    final snapshot = extVars.isEmpty
+        ? rawSnapshot
+        : TavernVariableSnapshot(
+            global: <String, dynamic>{...extVars, ...rawSnapshot.global},
+            chat: rawSnapshot.chat,
+            character: rawSnapshot.character,
+            preset: rawSnapshot.preset,
+            message: rawSnapshot.message,
+          );
     var userName = users.name.trim().isEmpty ? 'User' : users.name.trim();
     final assistantLabel = (assistant?.name ?? '').trim();
     final assistantName = assistantLabel.isEmpty ? 'Assistant' : assistantLabel;

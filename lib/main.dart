@@ -78,6 +78,7 @@ import 'core/services/chat/chat_service.dart';
 import 'core/tavern/providers/tavern_panel_controller.dart';
 import 'core/tavern/services/tavern_mvu_service.dart';
 import 'core/tavern/services/tavern_variable_store.dart';
+import 'core/tavern/services/tavern_extension_store.dart';
 import 'core/tavern/tavern_settings.dart';
 import 'core/services/app_exit_flush.dart';
 import 'core/services/backup/restore_archive_pruner.dart';
@@ -771,6 +772,9 @@ class MyApp extends StatelessWidget {
         Provider<TavernSettings>(
           create: (_) => TavernSettings(businessPreferences),
         ),
+        ChangeNotifierProvider<TavernExtensionStore>(
+          create: (_) => TavernExtensionStore(businessPreferences),
+        ),
         ChangeNotifierProvider<TavernPanelController>(
           create: (ctx) => TavernPanelController(
             chatService: ctx.read<ChatService>(),
@@ -781,6 +785,7 @@ class MyApp extends StatelessWidget {
             presets: ctx.read<PresetProvider>(),
             users: ctx.read<UserProvider>(),
             settings: ctx.read<TavernSettings>(),
+            extensions: ctx.read<TavernExtensionStore>(),
             generateRaw: (config) async {
               final settings = ctx.read<SettingsProvider>();
               final chatService = ctx.read<ChatService>();

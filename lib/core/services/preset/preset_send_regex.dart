@@ -16,12 +16,17 @@ class PresetSendRegex {
     List<Map<String, dynamic>> messages, {
     required ChatPreset? preset,
     List<AssistantRegex> assistantRules = const <AssistantRegex>[],
+    List<AssistantRegex> extensionRules = const <AssistantRegex>[],
   }) {
     if (messages.isEmpty) return;
     final presetRules = mapPresetRegexScripts(
       preset,
     ).where((rule) => rule.enabled).toList(growable: false);
-    if (presetRules.isEmpty && assistantRules.isEmpty) return;
+    if (presetRules.isEmpty &&
+        assistantRules.isEmpty &&
+        extensionRules.isEmpty) {
+      return;
+    }
 
     // SillyTavern depth is the distance from the newest chat message. System
     // and tool rows do not consume a depth slot; the empty assistant
@@ -43,6 +48,7 @@ class PresetSendRegex {
           // only ever applied to assistant turns.
           if (scope == AssistantRegexScope.assistant) ...assistantRules,
           ...presetRules,
+          ...extensionRules,
         ];
         if (rules.isNotEmpty) {
           messages[i]['content'] = applyRegexRules(

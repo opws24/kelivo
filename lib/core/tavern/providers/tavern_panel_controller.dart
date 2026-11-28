@@ -25,6 +25,7 @@ import '../models/tavern_floor.dart';
 import '../models/tavern_variable_scope.dart';
 import '../services/tavern_bridge.dart';
 import '../services/tavern_event_bus.dart';
+import '../services/tavern_extension_store.dart';
 import '../services/tavern_html_builder.dart';
 import '../services/tavern_init_var_sources.dart';
 import '../services/tavern_mvu_parser.dart';
@@ -49,12 +50,14 @@ class TavernPanelController extends ChangeNotifier {
     required this.presets,
     required this.users,
     required this.settings,
+    this.extensions,
     this.generateRaw,
   }) : _enabled = settings.enabled {
     _events = TavernEventBus.instance.stream.listen(_onTavernEvent);
     chatService.addListener(_onChatServiceChanged);
     presets.addListener(_onBindingChanged);
     assistants.addListener(_onBindingChanged);
+    extensions?.addListener(_onBindingChanged);
     // The controller is first read during HomePage build; defer so the first
     // notify cannot run while that build is still in progress.
     scheduleMicrotask(() {
@@ -72,6 +75,7 @@ class TavernPanelController extends ChangeNotifier {
   final PresetProvider presets;
   final UserProvider users;
   final TavernSettings settings;
+  final TavernExtensionStore? extensions;
   final TavernRawGenerator? generateRaw;
 
   bool _enabled;
@@ -112,14 +116,15 @@ class TavernPanelController extends ChangeNotifier {
   bool get loading => _refreshing && !_initialized;
   List<TavernCard> get cards => _cards;
   Map<String, int> get cardCountsByMessage => _cardCountsByMessage;
-  List<AssistantRegex> get presetVisualRules => _presetRules
-      .where(
-        (rule) =>
-            rule.enabled &&
-            rule.visualOnly &&
-            rule.scopes.contains(AssistantRegexScope.assistant),
-      )
-      .toList(growable: false);
+  List<AssistantRegex> get presetVisualRules => <AssistantRegex>[
+    ..._presetRules.where(
+      (rule) =>
+          rule.enabled &&
+          rule.visualOnly &&
+          rule.scopes.contains(AssistantRegexScope.assistant),
+    ),
+    ...(extensions?.activeVisualRegexRules() ?? const <AssistantRegex>[]),
+  ];
   int get stateRevision => _stateRevision;
 
   /// Bumped when the deferred MVU backfill finishes; live cards reload once so
@@ -1112,6 +1117,7 @@ class TavernPanelController extends ChangeNotifier {
     chatService.removeListener(_onChatServiceChanged);
     presets.removeListener(_onBindingChanged);
     assistants.removeListener(_onBindingChanged);
+    extensions?.removeListener(_onBindingChanged);
     _bridges.clear();
     super.dispose();
   }

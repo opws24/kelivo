@@ -8,6 +8,7 @@ import '../../../core/tavern/providers/tavern_panel_controller.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../widgets/tavern_protection_sheet.dart';
+import 'tavern_extensions_page.dart';
 import 'tavern_prompt_inspector_page.dart';
 import 'tavern_route_report_page.dart';
 import '../widgets/tavern_variable_viewer.dart';
@@ -97,6 +98,16 @@ class TavernSettingsPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const TavernPromptInspectorPage(),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Lucide.Package),
+                title: const Text('声明式扩展包'),
+                subtitle: const Text('导入与管理提示词、正则与变量扩展（零代码执行）'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TavernExtensionsPage(),
                   ),
                 ),
               ),

@@ -23,6 +23,7 @@ import '../../../core/services/preset/tavern_protection_resolver.dart';
 import '../../../core/services/preset/tavern_request_enricher.dart';
 import '../../../core/services/sillytavern/st_macro_renderer.dart';
 import '../../../core/tavern/models/tavern_context.dart';
+import '../../../core/tavern/services/tavern_extension_store.dart';
 import '../../../core/tavern/services/tavern_prompt_capture.dart';
 import '../../../core/tavern/tavern_settings.dart';
 import '../../../core/tavern/services/tavern_variable_snapshot.dart';
@@ -238,6 +239,13 @@ class MessageGenerationService {
     // back to the assistant's own system prompt.
     final preset = await _resolvePreset(assistant, currentConversation);
 
+    TavernExtensionStore? extensionStore;
+    if (contextProvider.mounted) {
+      try {
+        extensionStore = contextProvider.read<TavernExtensionStore>();
+      } catch (_) {}
+    }
+
     // Send-time `promptOnly` rules: both the assistant's own rules and the
     // preset's `extensions.regex_scripts`. The renderer applies preset rules
     // for display only, so without this pass "hide the thought chain from the
@@ -246,6 +254,8 @@ class MessageGenerationService {
       apiMessages,
       preset: preset,
       assistantRules: assistant?.regexRules ?? const <AssistantRegex>[],
+      extensionRules:
+          extensionStore?.activeSendRegexRules() ?? const <AssistantRegex>[],
     );
     var sampling = PresetGenerationResolver.resolve(
       assistant: assistant,
@@ -532,6 +542,13 @@ class MessageGenerationService {
       );
     }
     messageBuilderService.stripInternalRevisionIds(apiMessages);
+
+    if (extensionStore != null) {
+      TavernExtensionInjector.applyPrompts(
+        apiMessages,
+        extensionStore.activePrompts(),
+      );
+    }
 
     // Tavern protection runs last: the injected blocks must sit after every
     // other pass (preset, persona, world book, trim) so nothing can cut them,

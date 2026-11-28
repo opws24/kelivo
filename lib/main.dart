@@ -26,6 +26,7 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'core/providers/user_provider.dart';
 import 'core/providers/settings_provider.dart';
 import 'core/services/api/chat_api_service.dart';
+import 'features/home/utils/model_display_helper.dart';
 import 'core/providers/mcp_provider.dart';
 import 'core/providers/tts_provider.dart';
 import 'core/providers/asr_provider.dart';
@@ -782,13 +783,30 @@ class MyApp extends StatelessWidget {
             settings: ctx.read<TavernSettings>(),
             generateRaw: (config) async {
               final settings = ctx.read<SettingsProvider>();
-              final providerKey = settings.currentModelProvider;
-              final modelId = settings.currentModelId;
+              final chatService = ctx.read<ChatService>();
+              final assistants = ctx.read<AssistantProvider>();
+              final cid = chatService.currentConversationId;
+              final conv = cid == null
+                  ? null
+                  : chatService.getConversation(cid);
+              final assistantId = conv?.assistantId;
+              final assistant = assistantId != null
+                  ? assistants.getById(assistantId)
+                  : assistants.currentAssistant;
+              final resolved = resolveChatModel(
+                settings,
+                conversation: conv,
+                assistant: assistant,
+              );
+              final providerKey = resolved.providerKey;
+              final modelId = resolved.modelId;
               if (providerKey == null ||
                   providerKey.isEmpty ||
                   modelId == null ||
                   modelId.isEmpty) {
-                throw StateError('No active model selected for generateRaw');
+                throw StateError(
+                  'No active model selected for generateRaw (select a model in chat or assistant settings)',
+                );
               }
               final messages = <Map<String, dynamic>>[];
               final ordered = config['ordered_prompts'];

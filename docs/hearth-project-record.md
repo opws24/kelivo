@@ -34,6 +34,28 @@
 > **约定**：每次完成一版可交付的迭代（功能或修复已出包），在本节**最上面**追加一条，
 > 写清目标、改动、验证、产物、提交；未出包的中间过程不单独记。更早的历史见 §2。
 
+#### 2026-11-28 · TavernBridge v2 + 声明式扩展包（dev 共存测试版）
+
+**目标**：在不复制 `JS-Slash-Runner` 代码的前提下补齐前端卡高频 Bridge API，落地零代码执行的声明式扩展包系统，并提供不覆盖手机正式版的独立测试 APK。
+
+**改动**（分支 `feat/tavern-bridge-v2`，提交 `5856ada6` ~ `27cd0512`）：
+
+- **Phase 1 Bridge API 补齐**：
+  - 新增 `TavernWorldbookMapper` 与世界书 CRUD/绑定接口（`getWorldbookNames`/`getWorldbook`/`replaceWorldbook`/`createWorldbookEntries`/`deleteWorldbookEntries`/`getCharWorldbookNames`/`rebindCharWorldbooks`）；
+  - 接入 `createChatMessages` / `deleteChatMessages`；
+  - 新增后台静默生成 `generateRaw`（通过 `resolveChatModel` 解析对话/助手/全局模型，调用 `ChatApiService.generateMessage(..., stream: false)`）；
+  - `_triggerSlash` 扩展 `/send`、`/echo`、`/getvar`、`/setvar`。
+- **Phase 2 声明式扩展包**：
+  - 新增 `TavernExtensionPack`、`TavernExtensionStore`、`TavernExtensionInjector` 与管理页 `TavernExtensionsPage`（设置 → 酒馆前端 → 声明式扩展包）；
+  - 支持导入 `hearth_extension_v1` 与 SillyTavern 正则脚本 JSON，覆盖提示词注入（`system_head`/`system_tail`/`chat_depth`）、发送/显示正则及全局变量默认值。
+- **Android 共存配置**：新增 `prod` / `dev` flavor，测试版包名 `io.github.opws24.hearth.dev`（桌面名「炉边测试版」）。
+- **测试辅助与调研**：拉取 `LittleWhiteBox` 与 `JS-Slash-Runner` 至 `research/`；新增 `presets/test-bridge-v2-card.json`。
+
+**验证**：新增 `tavern_bridge_v2_test.dart`（3 项）与 `tavern_extension_pack_test.dart`（3 项）；预设 + 酒馆 + 续写共 **106 项全绿**；改动范围 `dart analyze --fatal-infos` 零问题；`verify_apk.sh` 校验通过。
+
+**产物**：`release/1.2.7-dev/hearth-1.2.7-dev-74-2026-11-28-27cd0512.apk`
+（36,043,197 bytes，sha256 `7d1b50176fe0dfb8d6fd784d1c62a344696bbf17aec86b06ba6bac3edb33d529`）。
+
 #### 2026-11-25 · 本轮提示词查看器
 
 **目标**：让用户直接看到「模型到底读到了什么」，而不是猜或翻日志。

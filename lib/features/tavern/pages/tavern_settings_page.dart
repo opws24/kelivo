@@ -111,6 +111,32 @@ class TavernSettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+              const Divider(),
+              SwitchListTile(
+                value: controller.settings.bridgeAllowWrite,
+                title: const Text('允许前端卡修改世界书与消息'),
+                subtitle: const Text('控制世界书增删改、角色绑定及创建/删除消息'),
+                onChanged: (v) => controller.setBridgeAllowWrite(v),
+              ),
+              SwitchListTile(
+                value: controller.settings.bridgeAllowGenerateRaw,
+                title: const Text('允许前端卡后台静默生成'),
+                subtitle: Text(
+                  '今日已用 ${controller.settings.generateRawUsedToday()} / '
+                  '${controller.settings.bridgeGenerateRawDailyLimit == 0 ? '不限' : '${controller.settings.bridgeGenerateRawDailyLimit} 次'}',
+                ),
+                onChanged: (v) => controller.setBridgeAllowGenerateRaw(v),
+              ),
+              ListTile(
+                leading: const Icon(Lucide.Gauge),
+                title: const Text('静默生成每日上限'),
+                subtitle: Text(
+                  controller.settings.bridgeGenerateRawDailyLimit == 0
+                      ? '不限制'
+                      : '每天最多 ${controller.settings.bridgeGenerateRawDailyLimit} 次（防恶意脚本刷额度）',
+                ),
+                onTap: () => _pickGenerateRawLimit(context, controller),
+              ),
               if (controller.supported)
                 _DiagnosticsSection(controller: controller),
               const Divider(),
@@ -163,6 +189,35 @@ class TavernSettingsPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _pickGenerateRawLimit(
+    BuildContext context,
+    TavernPanelController controller,
+  ) async {
+    final options = <int>[20, 50, 100, 0];
+    final current = controller.settings.bridgeGenerateRawDailyLimit;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('静默生成每日上限'),
+        children: [
+          for (final limit in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(limit),
+              child: Row(
+                children: [
+                  Expanded(child: Text(limit == 0 ? '不限制' : '每天 $limit 次')),
+                  if (current == limit) const Icon(Lucide.Check, size: 18),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) {
+      await controller.setBridgeGenerateRawDailyLimit(picked);
+    }
   }
 
   Future<bool> _confirmEnable(BuildContext context) async {

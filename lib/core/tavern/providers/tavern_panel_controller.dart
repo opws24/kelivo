@@ -251,6 +251,21 @@ class TavernPanelController extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> setBridgeAllowWrite(bool value) async {
+    await settings.setBridgeAllowWrite(value);
+    notifyListeners();
+  }
+
+  Future<void> setBridgeAllowGenerateRaw(bool value) async {
+    await settings.setBridgeAllowGenerateRaw(value);
+    notifyListeners();
+  }
+
+  Future<void> setBridgeGenerateRawDailyLimit(int limit) async {
+    await settings.setBridgeGenerateRawDailyLimit(limit);
+    notifyListeners();
+  }
+
   /// Clears chat-scoped and per-message variables for the current chat.
   Future<void> clearChatVariables() async {
     final cid = _conversationId;
@@ -723,7 +738,14 @@ class TavernPanelController extends ChangeNotifier {
     await refresh();
   }
 
+  void _requireWritePermission(String action) {
+    if (!settings.bridgeAllowWrite) {
+      throw StateError('已禁止前端卡执行 $action（可在 设置 → 酒馆前端 中开启）');
+    }
+  }
+
   Future<void> _createChatMessages(List<dynamic> messages) async {
+    _requireWritePermission('创建消息');
     final cid = _conversationId;
     if (cid == null || messages.isEmpty) return;
     for (final raw in messages) {
@@ -746,6 +768,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> _deleteChatMessages(List<dynamic> ids) async {
+    _requireWritePermission('删除消息');
     final cid = _conversationId;
     if (cid == null || ids.isEmpty) return;
     final targetIds = <String>{};
@@ -854,6 +877,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> _replaceWorldbook(String name, List<dynamic> rawEntries) async {
+    _requireWritePermission('覆盖世界书');
     final existing = _findWorldBookByName(name);
     final entries = <WorldBookEntry>[
       for (var i = 0; i < rawEntries.length; i++)
@@ -879,6 +903,7 @@ class TavernPanelController extends ChangeNotifier {
     String name,
     List<dynamic> rawEntries,
   ) async {
+    _requireWritePermission('写入世界书条目');
     final created = <WorldBookEntry>[
       for (var i = 0; i < rawEntries.length; i++)
         if (rawEntries[i] is Map)
@@ -908,6 +933,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> _deleteWorldbookEntries(String name, List<dynamic> uids) async {
+    _requireWritePermission('删除世界书条目');
     final existing = _findWorldBookByName(name);
     if (existing == null || uids.isEmpty) return;
     final targets = uids.map((e) => e.toString()).toSet();
@@ -936,6 +962,7 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<void> _rebindCharWorldbooks(List<dynamic> names) async {
+    _requireWritePermission('修改角色绑定世界书');
     final ids = <String>[];
     for (final raw in names) {
       final book = _findWorldBookByName(raw.toString());
@@ -945,6 +972,15 @@ class TavernPanelController extends ChangeNotifier {
   }
 
   Future<String> _generateRaw(Map<String, dynamic> config) async {
+    if (!settings.bridgeAllowGenerateRaw) {
+      throw StateError('已禁止前端卡调用后台静默生成（可在 设置 → 酒馆前端 中开启）');
+    }
+    final allowed = await settings.consumeGenerateRawQuota();
+    if (!allowed) {
+      throw StateError(
+        '今日前端卡静默生成次数已达上限（${settings.bridgeGenerateRawDailyLimit} 次），可在 设置 → 酒馆前端 调整',
+      );
+    }
     final generator = generateRaw;
     if (generator == null) {
       throw UnsupportedError('generateRaw is not configured');

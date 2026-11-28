@@ -91,4 +91,71 @@ class TavernSettings {
   }
 
   Future<void> clearRouteChecks() => preferences.setString(routeChecksKey, '');
+
+  // ---------------------------------------------------------------------------
+  // Frontend card bridge permission gates & generateRaw daily quota
+  // ---------------------------------------------------------------------------
+
+  static const String bridgeAllowWriteKey = 'tavern.bridge.allow_write';
+  static const String bridgeAllowGenerateRawKey =
+      'tavern.bridge.allow_generate_raw';
+  static const String bridgeGenerateRawLimitKey =
+      'tavern.bridge.generate_raw_daily_limit';
+  static const String bridgeGenerateRawUsageKey =
+      'tavern.bridge.generate_raw_usage';
+  static const int defaultGenerateRawDailyLimit = 50;
+
+  bool get bridgeAllowWrite => preferences.getBool(bridgeAllowWriteKey) ?? true;
+
+  Future<void> setBridgeAllowWrite(bool value) =>
+      preferences.setBool(bridgeAllowWriteKey, value);
+
+  bool get bridgeAllowGenerateRaw =>
+      preferences.getBool(bridgeAllowGenerateRawKey) ?? true;
+
+  Future<void> setBridgeAllowGenerateRaw(bool value) =>
+      preferences.setBool(bridgeAllowGenerateRawKey, value);
+
+  int get bridgeGenerateRawDailyLimit =>
+      preferences.getInt(bridgeGenerateRawLimitKey) ??
+      defaultGenerateRawDailyLimit;
+
+  Future<void> setBridgeGenerateRawDailyLimit(int limit) =>
+      preferences.setInt(bridgeGenerateRawLimitKey, limit < 0 ? 0 : limit);
+
+  int generateRawUsedToday({DateTime? now}) {
+    final raw = preferences.getString(bridgeGenerateRawUsageKey) ?? '';
+    return parseDailyQuotaCount(raw, now ?? DateTime.now());
+  }
+
+  Future<bool> consumeGenerateRawQuota({DateTime? now}) async {
+    final limit = bridgeGenerateRawDailyLimit;
+    if (limit <= 0) return true;
+    final current = now ?? DateTime.now();
+    final used = generateRawUsedToday(now: current);
+    if (used >= limit) return false;
+    final next = formatDailyQuotaUsage(current, used + 1);
+    await preferences.setString(bridgeGenerateRawUsageKey, next);
+    return true;
+  }
+
+  static String dateKey(DateTime time) {
+    final y = time.year.toString().padLeft(4, '0');
+    final m = time.month.toString().padLeft(2, '0');
+    final d = time.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static int parseDailyQuotaCount(String raw, DateTime now) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return 0;
+    final sep = trimmed.indexOf(':');
+    if (sep <= 0) return 0;
+    final day = trimmed.substring(0, sep);
+    if (day != dateKey(now)) return 0;
+    return int.tryParse(trimmed.substring(sep + 1)) ?? 0;
+  }
+
+  static String formatDailyQuotaUsage(DateTime now, int count) =>
+      '${dateKey(now)}:$count';
 }

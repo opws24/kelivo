@@ -68,3 +68,6 @@ internationalization.md
 /skills-lock.json
 /.scratch/
 /.grok/
+android/key.properties
+*.jks
+*.keystore

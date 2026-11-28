@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:Kelivo/core/models/world_book.dart';
 import 'package:Kelivo/core/tavern/services/tavern_bridge.dart';
 import 'package:Kelivo/core/tavern/services/tavern_worldbook_mapper.dart';
+import 'package:Kelivo/core/tavern/tavern_settings.dart';
 
 void main() {
   group('TavernWorldbookMapper', () {
@@ -123,6 +124,18 @@ void main() {
         jsonEncode({'id': 9, 'method': 'generate.raw', 'args': []}),
       );
       expect(executed.last, contains('generate.raw unavailable'));
+    });
+  });
+
+  group('TavernSettings daily quota helpers', () {
+    test('parses same-day count and resets on a new day', () {
+      final today = DateTime(2026, 11, 28, 20, 30);
+      final tomorrow = DateTime(2026, 11, 29, 0, 5);
+      final encoded = TavernSettings.formatDailyQuotaUsage(today, 12);
+      expect(encoded, '2026-11-28:12');
+      expect(TavernSettings.parseDailyQuotaCount(encoded, today), 12);
+      expect(TavernSettings.parseDailyQuotaCount(encoded, tomorrow), 0);
+      expect(TavernSettings.parseDailyQuotaCount('corrupt', today), 0);
     });
   });
 }

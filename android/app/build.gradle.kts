@@ -51,16 +51,23 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    val keystorePropertiesFile = rootProject.file("key.properties")
+    val keystoreCandidates = listOfNotNull(
+        System.getenv("HEARTH_KEY_PROPERTIES")?.takeIf { it.isNotBlank() }?.let { file(it) },
+        file("${System.getProperty("user.home")}/.android/hearth/key.properties"),
+        rootProject.file("key.properties"),
+    )
+    val keystorePropertiesFile = keystoreCandidates.firstOrNull { it.exists() }
     val keystoreProperties = Properties()
-    if (keystorePropertiesFile.exists()) {
+    if (keystorePropertiesFile != null) {
         keystoreProperties.load(keystorePropertiesFile.inputStream())
     }
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                storeFile = file(keystoreProperties["storeFile"] as String)
+            if (keystorePropertiesFile != null) {
+                val rawStoreFile = keystoreProperties["storeFile"] as String
+                val externalStore = File(keystorePropertiesFile.parentFile, rawStoreFile)
+                storeFile = if (externalStore.exists()) externalStore else file(rawStoreFile)
                 storePassword = keystoreProperties["storePassword"] as String
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
@@ -70,7 +77,7 @@ android {
 
     buildTypes {
         getByName("release") {
-            if (keystorePropertiesFile.exists()) {
+            if (keystorePropertiesFile != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
